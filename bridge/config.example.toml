@@ -1,0 +1,23 @@
+# Copy to config.local.toml (git-ignored) and edit. Every setting except address is optional.
+# There is no activation code here on purpose: the bridge only reads from the treadmill.
+
+address = "AA:BB:CC:DD:EE:FF"  # from `ifit scan`
+
+ema_s = 1.0           # speed smoothing, in seconds
+stale_s = 2.0         # release all input after this long without a good reading
+read_timeout_s = 3.0  # a treadmill read slower than this has failed
+panic_key = "end"     # end, pause, f8, f9, f10 or f12
+
+[pad]
+# Belt speed (m/s) to left-stick push (0 to 1). 1 m/s = 3.6 km/h = 2.24 mph.
+# The jump between 1.79 and 1.83 is walk (4.0 mph) to jog (4.1 mph).
+# The push values are starting guesses: tune them until the avatar's gait feels right.
+stick = [[0.22, 0.35], [1.79, 0.55], [1.83, 0.8], [3.5, 1.0]]
+jog_mph = 4.1         # hold A from this speed
+sprint_mph = 8.0      # tap A repeatedly from this speed
+
+[keys]
+jog_mph = 4.1         # tap Shift once to switch between walking and jogging
+sprint_mph = 8.0      # hold Shift from this speed
+forward = "w"
+sprint = "shiftleft"
