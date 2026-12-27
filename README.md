@@ -64,7 +64,12 @@ animations look slow at true speed. The speed, pace and distance on screen are a
 
 - **Courses** in the menu takes you to the start and follows its checkpoints. It lists the 14 marked for running;
   "Show all courses" adds the other 26. You can resume an unfinished course.
-- **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. Without it, you steer.
+- **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. With neither, it just
+  follows the road you are on. Without autopilot, you steer.
+- **Autopilot walks on** in the menu: *Roads* keeps to the road's edge, *Sidewalks* uses them where there are any and the
+  road's edge elsewhere, and *Direct* goes the shortest way over any ground. Off-road checkpoints are always direct.
+- **Look around on autopilot** in the menu slowly turns the camera left, right, up or ahead every 30 to 40 seconds.
+  Move the camera yourself and it leaves it alone for that long.
 - **Wander** sends the autopilot to one random place after another.
 
 The autopilot does not watch for traffic. The courses come from [GTBikeV](https://github.com/gtbikev/courses).
@@ -102,6 +107,7 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
   `BridgePort` in the mod's.
 - **`No signal from treadmill`:** close the iFit app, wake the treadmill, and wait 30 seconds. Windows can hold on to
   an old connection if the bridge was killed instead of stopped.
+- **The mod stops or its menu closes by itself:** look in `Documents\Rockstar Games\GTAV Enhanced\GTRunV\errors.log`.
 - **No message when the game loads:** look in `ScriptHookV.log` and `ScriptHookVDotNet.log` in the game folder.
 
 ## Without the mod

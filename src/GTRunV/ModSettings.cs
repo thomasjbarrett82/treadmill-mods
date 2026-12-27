@@ -15,6 +15,7 @@ public sealed class ModSettings
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rockstar Games", "GTAV Enhanced");
     static readonly string FilePath = Path.Combine(GameFolder, "ModSettings", "GTRunVConfig.ini");
     public static readonly string ActivityFolder = Path.Combine(GameFolder, "GTRunV", "Activities");
+    public static readonly string LogFile = Path.Combine(GameFolder, "GTRunV", "errors.log");
     public static readonly string ProgressFile = Path.Combine(GameFolder, "GTRunV", "course-progress.txt");
 
     /// Our courses, then any GTBikeV ones (it uses the Legacy folder name), then the user's own.
@@ -27,6 +28,8 @@ public sealed class ModSettings
 
     public Keys MenuKey = Keys.F9, ToggleKey = Keys.Home, AutopilotKey = Keys.Delete, StopKey = Keys.End;
     public Units Units = Units.Imperial;
+    public WalkOn WalkOn = WalkOn.Roads;
+    public bool LookAround = false;
     public bool ShowHud = true;
     public int BridgePort = 47800;
     public bool PeopleIgnoreMe = true, NoWantedLevel = true, NoRagdoll = false;
@@ -52,6 +55,8 @@ public sealed class ModSettings
             s.AutopilotKey = ini.Choice("MAIN.AutopilotKey", s.AutopilotKey);
             s.StopKey = ini.Choice("MAIN.StopKey", s.StopKey);
             s.Units = ini.Choice("MAIN.Units", s.Units);
+            s.WalkOn = ini.Choice("MAIN.WalkOn", s.WalkOn);
+            s.LookAround = ini.Flag("MAIN.LookAround", s.LookAround);
             s.ShowHud = ini.Flag("MAIN.ShowHud", s.ShowHud);
             s.BridgePort = ini.Whole("DEVICES.BridgePort", s.BridgePort, 1, 65535);
             s.PeopleIgnoreMe = ini.Flag("SAFETY.PeopleIgnoreMe", s.PeopleIgnoreMe);
@@ -93,6 +98,10 @@ public sealed class ModSettings
             ; Imperial or Metric
             Units={Units}
             ShowHud={ShowHud}
+            ; Where the autopilot walks: Roads, Sidewalks (where there are any) or Direct
+            WalkOn={WalkOn}
+            ; Turn the camera now and then while the autopilot walks
+            LookAround={LookAround}
 
             [DEVICES]
             ; Must match "port" in the bridge's config.local.toml

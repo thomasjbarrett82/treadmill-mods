@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.IO;
+using System.Threading;
 using System.Windows.Forms;
 using GTA;
 using GTA.UI;
@@ -36,7 +37,7 @@ public sealed class Runner : Script
         bridge = new BridgeClient(settings.BridgePort);
         mover = new Mover(settings);
         incline = new InclineControl(settings, bridge);
-        navigator = new Navigator(mover) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
+        navigator = new Navigator(mover, settings) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
         menu = new ModMenu(settings, navigator, SetActive, DiscardActivity);
         Tick += OnTick;
@@ -86,9 +87,37 @@ public sealed class Runner : Script
 
     void OnTick(object sender, EventArgs e)
     {
+        try { Step(); }
+        catch (Exception error)
+        {
+            // Includes being stopped by SHVDN for taking too long. It then ends the script.
+            Log("Stopped by an error", error);
+            throw;
+        }
+    }
+
+    static void Log(string what, Exception error)
+    {
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(ModSettings.LogFile)!);
+            File.AppendAllText(ModSettings.LogFile, $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {what}: {error}\r\n\r\n");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
+    }
+
+    void Step()
+    {
         double elapsed = frame.Elapsed.TotalSeconds;
         frame.Restart();
-        menu.Process(active);
+        try { menu.Process(active); }
+        catch (Exception error) when (error is not ThreadAbortException)
+        {
+            // A broken menu must not end the run.
+            Log("Menu error", error);
+            menu.Hide();
+            Notification.PostTicker("GTRunV menu error. Details are in " + Path.GetFileName(ModSettings.LogFile), true);
+        }
         if (mover.SwitchedCharacter) mover.Halt();
         bool canMove = Mover.CanMove;
         navigator.Update(active && canMove);

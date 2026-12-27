@@ -15,17 +15,17 @@ namespace GTRunV;
 /// or by the camera.
 public sealed class Navigator
 {
-    const float Lookahead = 25f;
-    // GET_POS_ALONG_GPS_TYPE_ROUTE route kinds. The numbers are from memory, so every answer
-    // is checked, and the display shows whether a route is being followed.
-    const int WaypointRoute = 0, BlipRoute = 1;
-
+    readonly ModSettings settings;
+    readonly RoadGuide guide = new();
     readonly Mover mover;
     readonly ProgressStore store = new(ModSettings.ProgressFile);
     readonly Random random = new();
+    readonly LookAround lookAround = new(new Random());
+    readonly Stopwatch sinceLook = Stopwatch.StartNew();
     readonly List<Prop> props = new();
     readonly Stopwatch sinceProgress = Stopwatch.StartNew();
 
+    bool autopilot;
     CourseProgress? course;
     Destination? wander;
     bool wandering;
@@ -35,10 +35,18 @@ public sealed class Navigator
     Vector3 progressFrom;
     int stuck;
 
-    public Navigator(Mover mover) => this.mover = mover;
+    public Navigator(Mover mover, ModSettings settings) => (this.mover, this.settings) = (mover, settings);
 
     public CourseLibrary Library { get; set; } = new();
-    public bool Autopilot { get; set; }
+    public bool Autopilot
+    {
+        get => autopilot;
+        set
+        {
+            if (value != autopilot) guide.Reset();
+            autopilot = value;
+        }
+    }
     public string Status { get; private set; } = "";
 
     /// Called with the course name when one is finished.
@@ -88,7 +96,11 @@ public sealed class Navigator
         ClearBlip();
     }
 
-    public void Dispose() => StopCourse();
+    public void Dispose()
+    {
+        StopCourse();
+        guide.Reset();
+    }
 
     void SpawnProps(Course c)
     {
@@ -158,7 +170,10 @@ public sealed class Navigator
     /// Moves the character for this frame.
     public void Steer(PaceSelector pace)
     {
-        if (!Autopilot || !TryGetTarget(out var target, out bool routed, out int routeKind))
+        Vector3? target = null;
+        bool offRoad = false;
+        if (Autopilot) target = Target(out offRoad);
+        if (!Autopilot) // not else: arriving switches it off
         {
             ResetStuck();
             mover.Towards(GameplayCamera.Direction, pace);
@@ -166,63 +181,83 @@ public sealed class Navigator
         }
 
         var here = Me.Position;
-        var ahead = target - here;
-        ahead.Z = 0;
-        Vector3 aim = target;
-        if (!routed) mover.Towards(ahead, pace);
+        Vector3 aim;
+        if (target is { } straight && offRoad)
+        {
+            aim = straight;
+            mover.Towards(aim - here, pace);
+        }
+        else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, settings.WalkOn, out aim))
+        {
+            mover.Along(aim, guide.OnPavement, pace);
+            Status += guide.OnPavement ? "   (sidewalk)" : "   (road)";
+        }
+        else if (target is { } end)
+        {
+            var ahead = end - here;
+            ahead.Z = 0;
+            if (end.Z == 0) end.Z = here.Z;
+            aim = OnGround(ahead.Length() > 40f ? here + Vector3.Normalize(ahead) * 40f : end, ahead.Length() > 40f ? 50f : 5f);
+            mover.Along(aim, false, pace);
+            if (settings.WalkOn != WalkOn.Direct && guide.Problem != "") Status += $"   ({guide.Problem})";
+        }
         else
         {
-            bool onRoute = TryGetRoutePoint(routeKind, here, out aim);
-            if (!onRoute) aim = ahead.Length() > 40f ? OnGround(here + Vector3.Normalize(ahead) * 40f, 50f) : target;
-            mover.Along(aim, pace);
-            Status += onRoute ? "" : "   (no road route: heading straight there)";
+            Status = $"Autopilot: {guide.Problem}. Steer with the camera";
+            ResetStuck();
+            mover.Towards(GameplayCamera.Direction, pace);
+            return;
         }
         Status = "Autopilot   " + Status;
         Unstick(here, aim, pace);
+        if (settings.LookAround) Look();
     }
 
-    bool TryGetTarget(out Vector3 target, out bool routed, out int routeKind)
+    /// Only ever called while the autopilot is steering: otherwise the camera sets the direction.
+    void Look()
     {
-        routed = true;
-        routeKind = BlipRoute;
-        target = default;
+        double elapsed = sinceLook.Elapsed.TotalSeconds;
+        sinceLook.Restart();
+        if (elapsed > 0.5) // back from a stop, or just switched on
+        {
+            lookAround.Stop();
+            elapsed = 0;
+        }
+        bool userIsLooking = Math.Abs(Game.GetControlValueNormalized(Control.LookLeftRight)) > 0.05f
+            || Math.Abs(Game.GetControlValueNormalized(Control.LookUpDown)) > 0.05f
+            || GameplayCamera.IsLookingBehind;
+        if (lookAround.Update(elapsed, Me.Heading, GameplayCamera.RelativeHeading, GameplayCamera.RelativePitch, userIsLooking) is not { } look) return;
+        GameplayCamera.RelativeHeading = (float)look.Side;
+        GameplayCamera.RelativePitch = (float)look.Up;
+    }
+
+    /// Where the autopilot should go, or null to just follow the road.
+    Vector3? Target(out bool offRoad)
+    {
+        offRoad = false;
         if (course?.Next is { } next)
         {
-            target = V(next);
-            routed = next.Routed;
-            return true;
+            offRoad = !next.Routed;
+            return V(next);
         }
-        if (wander != null)
-        {
-            target = V(wander);
-            return true;
-        }
+        if (wander != null) return V(wander);
         if (!Game.IsWaypointActive)
         {
-            Status = "No destination: set a waypoint on the map, or steer with the camera";
-            return false;
+            Status = "Following the road";
+            return null;
         }
-        target = World.WaypointPosition;
-        routeKind = WaypointRoute;
+        // The game does not know a waypoint's height until the ground there has loaded. 0 = unknown.
+        var target = World.WaypointPosition;
+        target.Z = 0;
         if (Me.Position.DistanceTo2D(target) < 15f)
         {
             World.RemoveWaypoint();
             Autopilot = false;
             Notification.PostTicker("You have arrived.", true);
-            return false;
+            return null;
         }
         Status = "To your waypoint";
-        return true;
-    }
-
-    static bool TryGetRoutePoint(int kind, Vector3 here, out Vector3 point)
-    {
-        using var result = new OutputArgument();
-        point = default;
-        if (!Function.Call<bool>(Hash.GET_POS_ALONG_GPS_TYPE_ROUTE, result, true, Lookahead, kind)) return false;
-        point = result.GetResult<Vector3>();
-        float distance = point.DistanceTo2D(here);
-        return point != Vector3.Zero && distance > 3f && distance < 80f;
+        return target;
     }
 
     /// Looks for ground from the given height above the point down.

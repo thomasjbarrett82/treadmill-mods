@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using GTRunV.Core;
 using LemonUI;
@@ -13,8 +14,9 @@ public sealed class ModMenu
     readonly Navigator navigator;
     readonly NativeMenu main = Menu("GTRunV", "Treadmill mod");
     readonly NativeMenu courses = Menu("Courses", "Courses");
+    bool refillCourses;
     readonly NativeCheckboxItem follow = new("Follow the treadmill", "Your character moves when the belt does.");
-    readonly NativeCheckboxItem autopilot = new("Autopilot", "Steers to your course, or to the waypoint on your map. Otherwise you steer with the camera.");
+    readonly NativeCheckboxItem autopilot = new("Autopilot", "Steers to your course or map waypoint, or along the road if you have neither. Otherwise you steer with the camera.");
 
     public ModMenu(ModSettings settings, Navigator navigator, Action<bool> setActive, Action discard)
     {
@@ -28,8 +30,13 @@ public sealed class ModMenu
         follow.Activated += (_, _) => setActive(follow.Checked);
         main.Add(autopilot);
         autopilot.Activated += (_, _) => navigator.Autopilot = autopilot.Checked;
+        var walkOn = new NativeListItem<WalkOn>("Autopilot walks on", "Sidewalks: uses the road where there is none. Direct: the shortest way over any ground.",
+            WalkOn.Roads, WalkOn.Sidewalks, WalkOn.Direct) { SelectedItem = settings.WalkOn };
+        walkOn.ItemChanged += (_, e) => { settings.WalkOn = e.Object; settings.Save(); };
+        main.Add(walkOn);
+        Option(main, "Look around on autopilot", "Every 30 to 40 seconds the camera slowly turns left, right, up or ahead. Move the camera yourself to take over.", settings.LookAround, v => settings.LookAround = v);
         main.AddSubMenu(courses);
-        courses.Shown += (_, _) => FillCourses();
+        courses.Shown += (_, _) => refillCourses = true;
         Button(main, "Wander", "Autopilot to one random place after another.", navigator.Wander);
         Button(main, "Stop course or wandering", "", () => { navigator.StopCourse(); navigator.StopWandering(); });
         main.AddSubMenu(incline);
@@ -77,21 +84,25 @@ public sealed class ModMenu
 
     void FillCourses()
     {
-        courses.Clear();
+        var items = new List<NativeItem>();
         var all = new NativeCheckboxItem("Show all courses", "Include those not marked as suitable for running.", settings.ShowAllCourses);
-        all.CheckboxChanged += (_, _) => { settings.ShowAllCourses = all.Checked; settings.Save(); };
-        all.Activated += (_, _) => FillCourses();
-        courses.Add(all);
+        all.CheckboxChanged += (_, _) => { settings.ShowAllCourses = all.Checked; settings.Save(); refillCourses = true; };
+        items.Add(all);
         foreach (var course in navigator.Library.Courses.Where(c => c.ForRunning || settings.ShowAllCourses))
         {
             int saved = navigator.SavedProgress(course), count = course.WayPointList.Count;
-            if (saved > 0 && saved < count) AddCourse(course, saved, $"Resume at {saved + 1}/{count}");
-            AddCourse(course, 0, saved > 0 ? "Start again" : $"{count} waypoints");
+            if (saved > 0 && saved < count) items.Add(CourseItem(course, saved, $"Resume at {saved + 1}/{count}"));
+            items.Add(CourseItem(course, 0, saved > 0 ? "Start again" : $"{count} waypoints"));
         }
-        if (courses.Items.Count == 1) courses.Add(new NativeItem("No courses found", "Run deploy.ps1 to install them.") { Enabled = false });
+        if (items.Count == 1) items.Add(new NativeItem("No courses found", "Run deploy.ps1 to install them.") { Enabled = false });
+
+        // Add() lays the whole menu out again, so use it only for the last item.
+        courses.Clear();
+        courses.Items.AddRange(items.Take(items.Count - 1));
+        courses.Add(items[items.Count - 1]);
     }
 
-    void AddCourse(Course course, int index, string note)
+    NativeItem CourseItem(Course course, int index, string note)
     {
         var item = new NativeItem(course.Name, course.Description, note);
         item.Activated += (_, _) =>
@@ -99,8 +110,10 @@ public sealed class ModMenu
             pool.HideAll();
             navigator.StartCourse(course, index);
         };
-        courses.Add(item);
+        return item;
     }
+
+    public void Hide() => pool.HideAll();
 
     public void Toggle()
     {
@@ -112,6 +125,12 @@ public sealed class ModMenu
     {
         follow.Checked = active; // these can also change by key
         autopilot.Checked = navigator.Autopilot;
+        if (refillCourses)
+        {
+            // Not from the menu's own events: it is still using the old items then.
+            refillCourses = false;
+            FillCourses();
+        }
         pool.Process();
     }
 }

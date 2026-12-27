@@ -53,12 +53,14 @@ public sealed class Mover
     }
 
     /// To a point some way ahead, walking around obstacles.
-    public void Along(Vector3 point, PaceSelector pace)
+    public void Along(Vector3 point, bool pavement, PaceSelector pace)
     {
-        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 12f))
+        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 9f))
         {
             taskTarget = point;
-            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Me, point.X, point.Y, point.Z, pace.Blend, -1, 1f, 0, 40000f);
+            // NoStopping: keep walking while the game works out the path to the next point.
+            var flags = FollowNavMeshFlags.NoStopping | (pavement ? FollowNavMeshFlags.KeepToPavements : 0);
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Me, point.X, point.Y, point.Z, pace.Blend, -1, 1f, (int)flags, 40000f);
         }
         Apply(pace);
     }

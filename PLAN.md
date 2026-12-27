@@ -228,10 +228,15 @@ other hardware, deferred until someone can test it.
 ### 3. Steering (`Navigator.cs`)
 - **Manual**: `TASK_GO_STRAIGHT_TO_COORD` toward a point 60 m along the camera's direction, sent again only when the
   direction changes by 3 degrees, the point gets close or the game drops the task.
-- **Autopilot**: `GET_POS_ALONG_GPS_TYPE_ROUTE` gives a point 25 m ahead on the road route, and
-  `TASK_FOLLOW_NAV_MESH_TO_COORD` walks to it. The navmesh is only loaded near the player, so long navmesh paths are
-  avoided. Without a route it heads straight there and says so. A checkpoint with `Routed:"False"` gets a straight line.
+- **Autopilot** (`RoadGuide.cs`, `Core/Roads.cs`): our own A* search over the game's road nodes, all loaded with
+  `LOAD_ALL_PATH_NODES`. `TASK_FOLLOW_NAV_MESH_TO_COORD` walks to a point 25 m ahead, at the road's edge or on its
+  sidewalk (`WalkOn` setting). The navmesh is only loaded near the player, so long navmesh paths are avoided. Without a
+  destination it follows the road, straight on at junctions. Without a road it heads straight there and says so. A
+  checkpoint with `Routed:"False"` gets a straight line. The first version used `GET_POS_ALONG_GPS_TYPE_ROUTE`; a
+  recorded run (2026-12-27) went straight to the checkpoint instead of along the road.
   After about 12 s without progress, the character hops a few metres ahead.
+- **Look around** (`Core/LookAround.cs`, optional): moves the camera up to 30 degrees while the autopilot steers, never
+  when the camera sets the direction.
 - Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.
 
 ### 4. Courses (`Core/Course.cs`, `Navigator.cs`)
@@ -330,8 +335,8 @@ design sections 1–3 and 6.
 **Goal:** feature parity with GTBikeV, for running. Maps to Core design sections 3 (autopilot), 4, 5 and 7.
 
 **Built**
-1. **Autopilot** (`Navigator.cs`, `Mover.cs`): map waypoint, random destinations and course checkpoints; follows the
-   game's road route with a point 25 m ahead, straight lines for off-road checkpoints, and a hop when stuck.
+1. **Autopilot** (`Navigator.cs`, `Mover.cs`): map waypoint, random destinations and course checkpoints; follows
+   roads or sidewalks, with straight lines for off-road checkpoints, and a hop when stuck.
 2. **Courses** (`Core/Course.cs`): the 40 GTBikeV courses (CC0, in `courses/`), filtered to those marked for running;
    teleport to the start, props, checkpoints, route on the map, resume.
 3. **FIT recording** (`Core/Activity.cs`): our own small encoder, checked with Garmin's decoder; one record a second,
@@ -349,7 +354,7 @@ priority ordering (Core design section 1).
 - **Automated:** all 40 courses load; progress and resume; the incline limiter; FIT files decode with Garmin's SDK; the
   bridge writes nothing but a clamped `Incline`, refuses other commands, and resets it.
 - **In the game with `--sim`:** autopilot to a waypoint; the Alamo Sea course; wandering; practice mode; a saved FIT
-  file opens in another program. Check that `GET_POS_ALONG_GPS_TYPE_ROUTE` finds the route: the display says so if not.
+  file opens in another program. Autopilot on roads and on sidewalks, with and without a destination.
 - **On the treadmill:** compare the console's distance with the FIT file over 10 minutes; then incline control, **only
   with someone at the treadmill**, starting with a low limit.
 
