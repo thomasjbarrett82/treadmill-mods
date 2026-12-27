@@ -146,7 +146,8 @@ def main() -> int:
         if not args.sim and not config.address:
             raise ValueError("no treadmill address: copy config.example.toml to config.local.toml")
         tracker = SpeedTracker(config.ema_s, config.stale_s)
-        HidingFormatter.secret = bytes.fromhex(config.incline.activation_code or "").hex()
+        if config.incline.enabled:
+            HidingFormatter.secret = bytes.fromhex(config.incline.activation_code).hex()
         source = make_source(args, config, log_changes(tracker.update))
         output = make_output(args, config, tracker, source)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:

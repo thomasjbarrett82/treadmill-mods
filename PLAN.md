@@ -64,7 +64,7 @@ the 0.8 km/h minimum, and starting the belt is a real physical action).
 - **BattlEye off:** launch with `-nobattleye`. Never use the bridge or the mod in GTA Online.
 - **Paths:** Enhanced uses `Documents\Rockstar Games\GTAV Enhanced\`, not `GTA V\`. The code gets this folder
   from one place; it is not hard-coded elsewhere.
-- **To verify early in Phase 2:** LemonUI under SHVDNE. GTBikeV on Enhanced is also unconfirmed.
+- **Still to verify in the game:** LemonUI under SHVDNE.
 
 ## Phased roadmap (overview)
 
@@ -114,7 +114,7 @@ How it reads the treadmill:
 
 Socket protocol (mode `socket`), telemetry bridge→game, one JSON object per line:
 ```json
-{"t":1735249200123,"speed_mps":1.61,"distance_m":42.0,"incline_pct":2.0,"source":"ifit","belt_moving":true,"stale":false}
+{"t":1735249200123,"speed_mps":1.61,"distance_m":42.0,"incline_pct":2.0,"source":"ifit","belt_moving":true,"stale":false,"can_incline":false}
 ```
 The bridge keeps sending lines while the treadmill is unreachable, with `"stale":true` and zero speed, since
 the socket can stay open after Bluetooth is lost.
@@ -123,6 +123,9 @@ Optional control game→bridge (Phase 3 incline only), one JSON object per line:
 ```json
 {"cmd":"set_incline","pct":2.0}
 ```
+`"pct":null` means "put it back". A client that sends anything else is disconnected, so a web page that posts to the
+port cannot slip a command in. Without `[incline] enabled` the bridge never reads from the socket at all.
+
 **The bridge only ever accepts `set_incline`, clamps it to a configured range, and refuses any speed or
 start/stop command** — the safety rule is enforced in the bridge, not just the game. It calls
 `client.set_incline(pct)` on the **connection it already holds**; running `ifit set` would open a second BLE
@@ -134,13 +137,12 @@ exposes only reads and `set_incline`, with a test that no other characteristic i
 - **Phase 1 (MVP):** Python 3.11 (`ifit` requires `>=3.11,<3.12`), the `ifit` package, and **`vgamepad`** (a
   virtual Xbox controller; needs the ViGEmBus driver). Fallback: **`pydirectinput`** for scancode keys.
 - **Phases 2–3 (mod):** C#, **.NET Framework 4.8**, the **ScriptHookVDotNet v3 API** run by **SHVDNE**.
-  **LemonUI.SHVDN3** for menus. **Newtonsoft.Json** for course files and the bridge protocol. The
-  **Garmin FIT SDK** (NuGet `Garmin.FIT.Sdk`) for activity files.
+  **LemonUI.SHVDN3** for menus. JSON uses .NET's own `DataContractJsonSerializer`, and FIT files our own small encoder,
+  so LemonUI is the only extra DLL. The tests check FIT files with `Garmin.FIT.Sdk`.
 - **Deferred**, for **standard** hardware (not our iFit): BLE through the WinRT APIs (`Windows.Devices.Bluetooth`) via
   NuGet `Microsoft.Windows.SDK.Contracts`, in-process; GTBikeV's `BLE_Receiver` proves this works. ANT+
   through the ANT Windows SDK managed wrapper (`ANT_NET.dll` / `ANT_WrappedLib.dll`).
-- Sensor code lives in its own library with **no SHVDN dependency**, so it can be tested outside the game
-  with a console tool.
+- Logic that does not need the game lives in `src/GTRunV/Core/` with **no SHVDN dependency**, so it is tested outside it.
 
 ## Solution layout (new, at the repo root `gtav-treadmill/`)
 
@@ -153,10 +155,11 @@ gtav-treadmill/
     pyproject.toml              uv project; `ifit` is still a local path (to become a pinned fork commit)
     tools/measure_poll.py       treadmill poll-rate test
     config.example.toml         device address, thresholds, port, incline limits
-    tests/                      pytest: speed mapping, EMA, belt-stopped, stale watchdog, write allowlist, socket
-  src/GTRunV/                   net48 SHVDN script: Runner, ModMenu, ModSettings
-    Core/                       game-free logic (telemetry, bridge client, pace, trip, units, INI)
+    tests/                      pytest: speed mapping, EMA, belt-stopped, stale watchdog, socket, incline safety
+  src/GTRunV/                   net48 SHVDN script: Runner, Mover, Navigator, InclineControl, ModMenu, ModSettings
+    Core/                       game-free logic (telemetry, bridge client, pace, trip, courses, FIT, incline limits, units, INI)
   tests/GTRunV.Core.Tests/      xUnit; compiles Core/ directly, so it needs no game files
+  courses/                      GTBikeV's courses and index (CC0), installed by deploy.ps1
   spikes/Locomotion/            the speed test mod and its measurements
   deploy.ps1               build, then copy DLLs to <GTA dir>\scripts (`-GtaDir` for another location)
   .gitignore               ignores reference/, .venv, build output, the local GTA-path file, activation secrets
@@ -173,18 +176,20 @@ git-ignored local config, never in a committed file.
 
 ## Core design
 
-### 1. Sensor layer (`GTRunV.Sensors`)
+### 1. Sensor layer
+Built: `BridgeClient` and `Telemetry` in `Core/`, for the iFit bridge only. The rest of this section is the design for
+other hardware, deferred until someone can test it.
+
 - `ISensorSource` raises samples into a `SensorHub` that holds the latest
   `RunnerData { SpeedMps, TotalDistanceM?, CadenceSpm?, HeartRate?, TreadmillInclinePct?, Timestamp, Source }`.
   Access is thread-safe through a lock or a swapped immutable record. **BLE, ANT and socket callbacks
   never call game natives**; the game tick reads the snapshot.
-- **`IfitBridgeSource`** (primary for our hardware): a TCP client to the Python bridge's `socket` mode;
+- **iFit bridge** (primary for our hardware): a TCP client to the Python bridge's `socket` mode;
   parses the JSON lines above into `RunnerData`. If the socket drops, a line says `"stale":true`, or no line
   arrives for 2 s, it marks the source stale and the game falls back to idle (belt stopped) until it reconnects.
 - Each data field gets a priority per source, as GTBikeV does with its
   `Power/Cadence/HeartRate/RunningSpeed` "Auto" device config. Speed priority: iFit bridge, then FTMS,
   then RSC, then ANT FE-C, then ANT SDM, then simulated.
-- *The FTMS, RSC, BLE HR and ANT+ sources below are deferred until someone has the hardware to test them.*
 - **FTMS** (service 0x1826): Treadmill Data 0x2ACD, notify. Parse the flags field and its optional
   fields: speed (uint16, 0.01 km/h), total distance (uint24, m), inclination (sint16, 0.1 %), HR and so
   on. For control, use the Feature characteristic 0x2ACC, Supported Inclination Range 0x2AD5, Control
@@ -195,12 +200,11 @@ git-ignored local config, never in a committed file.
 - **BLE HR** (0x180D / 0x2A37).
 - **ANT+**: SDM (device type 124), FE-C treadmill (type 17; General FE page 0x10 for speed, treadmill
   page 0x13), HRM (type 120). Read only; FE-C treadmills have no incline control.
-- **Simulated**: keyboard keys raise and lower speed. Used for development and in-game testing without a
-  treadmill.
+- **Simulated**: the bridge's `--sim`.
 - Speed smoothing and the "belt stopped" detector follow the rules in **The iFit bridge**.
   (The bridge already does this for iFit; native sources do it here.)
 
-### 2. Locomotion: speed to on-foot movement (`LocomotionController`), the highest-risk piece
+### 2. Locomotion: speed to on-foot movement (`Pace.cs`, `Mover.cs`)
 - **Gait selection with hysteresis** from the smoothed speed: idle, walk, or run (thresholds
   configurable), and sprint. **Walk up to 4.0 mph, jog from 4.1 mph, sprint from 8 mph** (the user's
   definition). The hysteresis must be under 0.1 mph, the console's step, so both speeds get the right gait.
@@ -215,68 +219,51 @@ git-ignored local config, never in a committed file.
   looks like slow motion. HUD and recorded figures always come from the treadmill.
 - **Which distance is "truth"**: the activity's distance and pace come from the treadmill, using the
   device's total distance when it reports one and integrated belt speed otherwise. Movement in the game
-  is a best-effort visual match and is shown separately in the debug overlay.
+  is a best-effort visual match.
 - **Player safety in the game**: refill stamina every tick (`RESTORE_PLAYER_STAMINA`), keep the wanted
   level at 0, optionally make everyone ignore the player, optionally disable ragdoll so cars do not knock
   you over, and disable the on-foot movement, sprint and jump controls while the mod is active (camera
   look stays enabled).
 
-### 3. Steering (`ISteeringProvider`): how the movement task is issued
-- **Manual**: the character runs where the gameplay camera looks; the mouse, the right stick or A/D
-  nudge the camera heading. Every ~250 ms, `TASK_GO_STRAIGHT_TO_COORD` is sent toward a point about 15 m
-  ahead along that heading.
-- **Autopilot ("carrot following")**: set a GPS route to the current target, then sample a lookahead
-  point about 30–50 m ahead with `GET_POS_ALONG_GPS_TYPE_ROUTE`, and send
-  `TASK_FOLLOW_NAV_MESH_TO_COORD` toward it. The navmesh is only loaded near the player, so long navmesh
-  paths are avoided. A waypoint with `Routed:"False"` gets a straight-line `TASK_GO_STRAIGHT_TO_COORD`
-  instead, for off-road segments, matching GTBikeV's meaning. If the character makes no progress for
-  several seconds, it is unstuck (re-tasked, then teleported a short distance forward).
-- Autopilot targets: the map waypoint, random destinations (from `DestinationList` or road nodes), or a
-  course.
-- A hotkey switches between the modes at any time, like GTBikeV's NumPad1 autopilot toggle.
+### 3. Steering (`Navigator.cs`)
+- **Manual**: `TASK_GO_STRAIGHT_TO_COORD` toward a point 60 m along the camera's direction, sent again only when the
+  direction changes by 3 degrees, the point gets close or the game drops the task.
+- **Autopilot**: `GET_POS_ALONG_GPS_TYPE_ROUTE` gives a point 25 m ahead on the road route, and
+  `TASK_FOLLOW_NAV_MESH_TO_COORD` walks to it. The navmesh is only loaded near the player, so long navmesh paths are
+  avoided. Without a route it heads straight there and says so. A checkpoint with `Routed:"False"` gets a straight line.
+  After about 12 s without progress, the character hops a few metres ahead.
+- Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.
 
-### 4. Courses (`CourseLoader` in Core, `CourseRunner` in the script)
-- Parse the GTBikeV JSON exactly (all fields above) and the `courses.json` index. Default the list
-  filter to `Type` containing `"run"`, with a "show all" toggle.
-- Course folders come from config. By default they include the mod's own `ModSettings\GTRunV\Courses`
-  and the GTBikeV `ModSettings` folder under **both `GTAV Enhanced` and `GTA V`**, so installed GTBikeV courses and
-  route-builder output appear automatically.
-- `CourseRunner`: teleport to `StartPoint`, spawn the `Props` (banners or gates), draw checkpoints and
-  markers using `WayPointConfig` or the defaults, show the route on the minimap with
-  `START_GPS_MULTI_ROUTE`, advance waypoints within `CloseByRange` (default 20 m), and on completion show
-  a summary.
-- **Resume and partial runs:** most `run` courses are 3.6–7.7 km in a straight line between waypoints, so
-  progress is saved and a course can start from any waypoint.
+### 4. Courses (`Core/Course.cs`, `Navigator.cs`)
+- Reads GTBikeV's JSON and the `courses.json` index. The menu lists those with `Type` containing `"run"`, or all.
+- Folders: the mod's own `ModSettings\GTRunV\Courses`, `ModSettings` under **both `GTAV Enhanced` and `GTA V`** (where
+  GTBikeV and the route builder put theirs), and any in the settings.
+- Starting one teleports to the start, places the props, and shows the next checkpoint and its route. A checkpoint
+  counts within `CloseByRange` (default 20 m, at least 5 m), only while following the treadmill on foot.
+  `WayPointConfig` (used by 2 of the 40 files) is ignored.
+- Most `run` courses are 3.6 to 7.7 km in a straight line between waypoints, so progress is saved and can be resumed.
 
-### 5. Incline control (`InclineController`), opt-in
-- Game grade is sampled ahead of the runner from ground Z (`GET_GROUND_Z_FOR_3D_COORD` at about 10 m and
-  20 m) and smoothed over about 5 s.
-- Target = grade × `InclineScale` (default 1.0), clamped to [`MinInclinePct` (default 0),
-  `MaxInclinePct` (default 10)] and to the device's Supported Inclination Range. A command is sent only
-  when the change is at least 0.5 % and at least `InclineMinIntervalSec` (default 10 s) has passed since
-  the last one.
-- **For our iFit treadmill, incline is sent through the bridge** (`{"cmd":"set_incline","pct":N}`), which
-  calls `client.set_incline(N)` on its open connection.
-  For standard FTMS, it uses the FTMS Control Point as above. Either way
-  the limiter and the no-speed rule are identical.
-- Off by default. A `DryRun` option logs the commands without sending them. When the mod is deactivated
-  or exits cleanly, incline returns to `ResetInclinePct` (default 0). If the game crashes or the socket drops,
-  the **bridge** performs that reset after 10 s. If Bluetooth is lost, nothing can be sent: the incline stays
-  where it is, and the bridge says so on the console.
+### 5. Incline control (`Core/Incline.cs`, `InclineControl.cs`), opt-in
+- The slope is measured from ground height 10 m and 20 m ahead, and smoothed over about 5 s.
+- Target = slope × scale (default 1), within the mod's limits (default 0 to 6 %), the bridge's (default 0 to 10 %) and
+  the treadmill's own. Each change is 0.5 to 2 %, at most every 10 s, and only while the belt moves. It works from the
+  incline the treadmill reports, so a lost request is made again.
+- Off by default on both sides. Practice mode shows the changes without sending any.
+- The bridge puts the incline back to `reset_pct` when following stops, incline control is turned off, the bridge quits
+  (End or Ctrl+C), or 10 s after the game that asked disconnects. It never touches an incline it did not change. If
+  Bluetooth is lost it cannot, and says so when it quits.
+- For standard FTMS (deferred), the Control Point would be used under the same limits.
 
 ### 6. HUD, menus and config
-- HUD: pace (min/km or min/mi), speed, distance, elapsed time, HR, cadence, game grade and treadmill
-  incline, gait, and source status. There is also a debug overlay (target speed against measured speed,
-  blend ratio, rate override, current task). Units can be metric or imperial.
+- HUD: speed, pace, distance, moving time, gait or what is wrong, slope, incline and where the autopilot is going.
 - LemonUI menu (F9 by default).
 - Config file `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`, with a small reader of our own that
   reports bad values. `ModSettings.cs` lists the settings.
 
-### 7. Activity recording (`ActivityRecorder` in Core)
-- The FIT file uses `sport=running`, `sub_sport=virtual_activity`, with records at 1 Hz: distance (from
-  the treadmill), speed, HR, cadence, altitude (game Z), and lat/long mapped from game X/Y through
-  `InitialGPSPointLat/Long`, as GTBikeV does. It has a lap at course completion and an automatic pause
-  while the belt is stopped. Files are saved under `Documents\Rockstar Games\GTAV Enhanced\GTRunV\Activities\`.
+### 7. Activity recording (`Core/Activity.cs`)
+- FIT, `sport=running`, `sub_sport=virtual_activity`, one record a second: the treadmill's distance and speed, the game's
+  altitude and slope, and lat/long mapped from game X/Y as GTBikeV does. A lap ends with each finished course, and the
+  timer stops with the belt. No heart rate or cadence. Files go in `GTAV Enhanced\GTRunV\Activities\`.
 
 ---
 
@@ -341,7 +328,6 @@ design sections 1–3 and 6.
 ## Phase 3 — Full GTBikeV-grade: autopilot, courses, FIT, incline
 
 **Goal:** feature parity with GTBikeV, for running. Maps to Core design sections 3 (autopilot), 4, 5 and 7.
-Each step is a project of its own; re-check that it is worth doing before starting it.
 
 **Built**
 1. **Autopilot** (`Navigator.cs`, `Mover.cs`): map waypoint, random destinations and course checkpoints; follows the
@@ -373,7 +359,7 @@ priority ordering (Core design section 1).
 
 - **Safety is enforced in two places:** the bridge connects read-only until incline is enabled, then
   refuses anything but clamped `set_incline`, and the
-  mod's `InclineController` is the only thing allowed to request incline. Belt speed and start/stop are
+  mod's `InclineFollower` is the only thing allowed to request incline. Belt speed and start/stop are
   never sent from software.
 - **Secrets:** the treadmill's activation code lives only in a git-ignored local config, never committed.
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.

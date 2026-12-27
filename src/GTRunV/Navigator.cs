@@ -55,7 +55,7 @@ public sealed class Navigator
     public void StartCourse(Course chosen, int index)
     {
         StopCourse();
-        wandering = false;
+        StopWandering();
         var progress = new CourseProgress(chosen, index);
         var start = V(chosen.StartFor(progress.Index));
         mover.Teleport(start, (V(progress.Next!) - start).ToHeading());
