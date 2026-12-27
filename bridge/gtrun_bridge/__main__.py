@@ -1,4 +1,4 @@
-"""Run with: python -m gtrun_bridge [--mode pad|keys] [--sim] [--dry-run]"""
+"""Run with: python -m gtrun_bridge [--mode socket|pad|keys] [--sim] [--dry-run]"""
 
 from __future__ import annotations
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 from .config import PANIC_KEYS, Config, load
 from .core import MPS_PER_MPH, Sample, SpeedTracker
-from .outputs import EVENTS, DryRunOutput, KeysOutput, PadOutput
+from .outputs import EVENTS, DryRunOutput, KeysOutput, PadOutput, SocketOutput
 from .sources import ReadOnlyTreadmill, SimSource, TreadmillSource
 
 TICK_S = 0.05
@@ -89,7 +89,7 @@ def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(
         prog="gtrun_bridge", description="Walk in GTA V Story Mode with an iFit treadmill."
     )
-    parser.add_argument("--mode", choices=["pad", "keys"], default="pad")
+    parser.add_argument("--mode", choices=["socket", "pad", "keys"], default="socket")
     parser.add_argument("--sim", action="store_true", help="simulated speeds, no treadmill")
     parser.add_argument("--dry-run", action="store_true", help="show speeds, send no input")
     parser.add_argument("--log", action="store_true", help="record readings and key presses")
@@ -98,9 +98,11 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def make_output(args: argparse.Namespace, config: Config):
+def make_output(args: argparse.Namespace, config: Config, tracker: SpeedTracker):
     if args.dry_run:
         return DryRunOutput()
+    if args.mode == "socket":
+        return SocketOutput(config.port, tracker)
     return PadOutput(config.pad) if args.mode == "pad" else KeysOutput(config.keys)
 
 
@@ -112,12 +114,12 @@ def main() -> int:
         config = load(path) if args.config or path.exists() else Config()
         if not args.sim and not config.address:
             raise ValueError("no treadmill address: copy config.example.toml to config.local.toml")
-        output = make_output(args, config)
+        tracker = SpeedTracker(config.ema_s, config.stale_s)
+        output = make_output(args, config, tracker)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
-    tracker = SpeedTracker(config.ema_s, config.stale_s)
     if args.log:
         print(f"Logging to {start_event_log()}")
     on_sample = log_changes(tracker.update)

@@ -1,0 +1,199 @@
+using System;
+using System.Diagnostics;
+using System.Net;
+using System.Net.Sockets;
+using System.Text;
+using System.Threading;
+using GTRunV.Core;
+using Xunit;
+
+public class CoreTests
+{
+    const string Good = "{\"t\":1735249200123,\"speed_mps\":1.61,\"distance_m\":42,\"incline_pct\":2.0,\"source\":\"ifit\",\"belt_moving\":true,\"stale\":false}";
+
+    [Fact]
+    public void Parses_a_full_line_and_nulls()
+    {
+        var t = Telemetry.Parse(Good)!;
+        Assert.Equal((1.61, 42.0, 2.0, false), (t.SpeedMps, t.DistanceM!.Value, t.InclinePct!.Value, t.Stale));
+        Assert.Null(Telemetry.Parse("{\"speed_mps\":0,\"distance_m\":null,\"stale\":true}")!.DistanceM);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("garbage")]
+    [InlineData("null")]
+    [InlineData("{\"speed_mps\":1.6")]
+    [InlineData("{\"speed_mps\":1.6}")]
+    [InlineData("{\"speed_mps\":-1,\"stale\":false}")]
+    [InlineData("{\"speed_mps\":99,\"stale\":false}")]
+    [InlineData("{\"speed_mps\":\"fast\",\"stale\":false}")]
+    public void Rejects_bad_lines(string line) => Assert.Null(Telemetry.Parse(line));
+
+    [Fact]
+    public void Gaits_follow_the_users_definition()
+    {
+        var p = new PaceSelector();
+        foreach (var (mph, gait) in new[] {
+            (0.5, Gait.Walk), (4.0, Gait.Walk), (4.1, Gait.Jog), (4.0, Gait.Walk), (7.9, Gait.Jog),
+            (8.0, Gait.Sprint), (7.9, Gait.Jog), (12.0, Gait.Sprint), (0.0, Gait.Stopped), (2.0, Gait.Walk) })
+        {
+            p.Update(mph);
+            Assert.Equal(gait, p.Gait);
+        }
+    }
+
+    [Fact]
+    public void Walking_is_exact_and_faster_gaits_are_never_in_slow_motion()
+    {
+        var p = new PaceSelector();
+        // Belt speed, and the speed it should play at in the game over that gait's own speed.
+        foreach (var (mph, rate) in new[] {
+            (2.0, 2 / 3.89), (4.1, 7.4 / 10.61), (7.9, 9.5 / 10.61), (8.0, 12.7 / 15.78), (12.0, 15.8 / 15.78) })
+        {
+            p.Update(mph);
+            Assert.Equal(rate, p.Rate, 3);
+        }
+        for (double mph = 4.1; mph < 13; mph += 0.1)
+        {
+            p.Update(mph);
+            Assert.InRange(p.Rate, 0.69, 1.1);
+        }
+    }
+
+    [Fact]
+    public void Gait_does_not_flicker_at_a_threshold()
+    {
+        var p = new PaceSelector();
+        foreach (var (mph, gait) in new[] {
+            (4.05, Gait.Jog), (4.04, Gait.Jog), (4.02, Gait.Walk), (4.04, Gait.Walk),
+            (7.95, Gait.Sprint), (7.94, Gait.Sprint), (7.92, Gait.Jog), (7.94, Gait.Jog) })
+        {
+            p.Update(mph);
+            Assert.Equal(gait, p.Gait);
+        }
+    }
+
+    [Fact]
+    public void Trip_counts_from_switch_on_and_survives_a_counter_reset()
+    {
+        var trip = new Trip();
+        trip.Update(null, false, 1);
+        trip.Update(100, true, 1);
+        trip.Update(150, true, 1);
+        trip.Update(null, false, 1);
+        trip.Update(150, false, 1);
+        trip.Update(10, true, 1);
+        Assert.Equal((60.0, 3.0), (trip.Metres, trip.MovingSeconds));
+    }
+
+    static bool Eventually(Func<bool> condition, int ms = 5000)
+    {
+        var clock = Stopwatch.StartNew();
+        while (clock.ElapsedMilliseconds < ms) { if (condition()) return true; Thread.Sleep(10); }
+        return condition();
+    }
+
+    [Fact]
+    public void Client_reads_goes_stale_and_reconnects()
+    {
+        var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        using var client = new BridgeClient(((IPEndPoint)server.LocalEndpoint).Port);
+        void Send(TcpClient to, string text) => to.GetStream().Write(Encoding.UTF8.GetBytes(text), 0, text.Length);
+
+        using (var peer = server.AcceptTcpClient())
+        {
+            Send(peer, "damaged\n" + Good.Substring(0, 20));
+            Thread.Sleep(50);
+            Assert.Null(client.Current);
+            Send(peer, Good.Substring(20) + "\n");
+            Assert.True(Eventually(() => client.Current?.SpeedMps == 1.61));
+            Send(peer, Good.Replace("false", "true") + "\n");
+            Assert.True(Eventually(() => client.Current == null));
+            Send(peer, Good + "\n");
+            Assert.True(Eventually(() => client.Current != null));
+            var silent = Stopwatch.StartNew(); // still connected, but nothing arrives
+            Assert.True(Eventually(() => client.Current == null));
+            Assert.InRange(silent.ElapsedMilliseconds, 1500, 2600);
+        }
+        using (var peer = server.AcceptTcpClient())
+        {
+            Send(peer, Good + "\n");
+            Assert.True(Eventually(() => client.Current != null));
+        }
+        Assert.True(Eventually(() => client.Current == null, 500)); // dropped: at once
+        using (server.AcceptTcpClient()) // reconnected, but nothing sent: the old speed must not return
+        {
+            Assert.True(Eventually(() => client.Connected));
+            Assert.Null(client.Current);
+        }
+        server.Stop();
+    }
+
+    [Fact]
+    public void Disposing_during_a_connect_is_safe()
+    {
+        var server = new TcpListener(IPAddress.Loopback, 0);
+        server.Start();
+        for (int i = 0; i < 300; i++)
+        {
+            var client = new BridgeClient(((IPEndPoint)server.LocalEndpoint).Port);
+            Thread.SpinWait(i * 100);
+            client.Dispose(); // an escaped exception would end the test run
+        }
+        Thread.Sleep(200);
+        server.Stop();
+    }
+
+    sealed class BridgeFactAttribute : FactAttribute
+    {
+        public BridgeFactAttribute()
+        {
+            if (Environment.GetEnvironmentVariable("GTRUN_TEST_PORT") == null) Skip = "Set GTRUN_TEST_PORT to the port of a bridge running with --sim.";
+        }
+    }
+
+    [BridgeFact]
+    public void Reads_the_real_bridge()
+    {
+        int port = int.Parse(Environment.GetEnvironmentVariable("GTRUN_TEST_PORT"));
+        using var client = new BridgeClient(port);
+        Assert.True(Eventually(() => client.Current is { SpeedMps: > 0.1 }, 10000));
+    }
+
+    [Fact]
+    public void Ini_reads_values_and_reports_bad_ones()
+    {
+        var ini = IniFile.Parse("\uFEFF; note\r\n[Main]\r\nUnits = metric\r\nHud=maybe\r\nPort=99999\r\nScale=1.5\r\nKey=7\r\n");
+        Assert.Equal(Units.Metric, ini.Choice("MAIN.units", Units.Imperial));
+        Assert.Equal(1.5, ini.Number("MAIN.Scale", 1, 0, 2));
+        Assert.True(ini.Flag("MAIN.Hud", true));
+        Assert.Equal(47800, ini.Whole("MAIN.Port", 47800, 1, 65535));
+        Assert.Equal(Units.Imperial, ini.Choice("MAIN.Key", Units.Imperial));
+        Assert.True(ini.Flag("MAIN.Missing", true));
+        Assert.Equal(3, ini.Problems.Count);
+    }
+
+    [Fact]
+    public void Ini_write_replaces_the_file()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "a.ini");
+        IniFile.Write(path, "one");
+        IniFile.Write(path, "two");
+        Assert.Equal("two", System.IO.File.ReadAllText(path));
+        Assert.Single(System.IO.Directory.GetFiles(System.IO.Path.GetDirectoryName(path)!));
+        System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(path)!, true);
+    }
+
+    [Fact]
+    public void Text_uses_the_chosen_units()
+    {
+        Assert.Equal("4.0 mph", UnitText.Speed(1.788, Units.Imperial));
+        Assert.Equal("15:00 /mi", UnitText.Pace(1.78816, Units.Imperial));
+        Assert.Equal("6.4 km/h", UnitText.Speed(1.788, Units.Metric));
+        Assert.Equal("-- /km", UnitText.Pace(0, Units.Metric));
+        Assert.Equal("1:00:05", UnitText.Duration(3605));
+        Assert.Equal("1.00 mi", UnitText.Distance(1609.344, Units.Imperial));
+    }
+}

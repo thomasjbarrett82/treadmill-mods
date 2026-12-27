@@ -55,8 +55,10 @@ the 0.8 km/h minimum, and starting the belt is a real physical action).
   The original SHVDN targets Legacy. SHVDNE says it runs v3 scripts built for Legacy unchanged, as long as
   they do not use their own memory patterns, so **this mod uses natives and the v3 API only, never memory
   patterns**.
-- **Current state of this PC (2026-12-26):** Enhanced 1.0.1158.16 is installed. ScriptHookV is 3889.0/1158.13,
-  so it may reject this newer build; check `ScriptHookV.log` after the first launch. Phase 1 does not need it.
+- **Current state of this PC (2026-12-26):** Enhanced 1.0.1158.16 with ScriptHookV 3889.0/1158.13. It is not
+  officially listed for .16, but it loads: the log says `Success, game version is VER_EN_1_0_1158_13` and
+  NativeTrainer registers. SHVDNE v1.1.0.6 (also made for .13) is installed and
+  loads scripts. Its console key is F3, because NativeTrainer uses F4. Mods go in `scripts\`.
 - **Version matching:** a game update can break ScriptHookV and SHVDNE until both are updated. Record the
   working trio (game, ScriptHookV, SHVDNE) in the README and hold back Steam updates while developing.
 - **BattlEye off:** launch with `-nobattleye`. Never use the bridge or the mod in GTA Online.
@@ -81,9 +83,9 @@ a full mod for — before writing any C#. Phases 2 and 3 are the full mod; their
 A small Python program in this repo that depends on the `ifit` package and turns the treadmill into a
 simple, game-agnostic telemetry source. One program, three modes:
 
-- `--mode pad` (Phase 1, default): map speed to the left stick of a virtual Xbox controller.
+- `--mode pad` (Phase 1): map speed to the left stick of a virtual Xbox controller.
 - `--mode keys` (Phase 1 fallback): map speed to keystrokes, if the virtual controller driver is a problem.
-- `--mode socket` (Phase 2+): serve line-delimited JSON telemetry on `127.0.0.1` for the mod to read.
+- `--mode socket` (Phase 2+, default): serve line-delimited JSON telemetry on `127.0.0.1` for the mod to read.
 
 How it reads the treadmill:
 - **It polls; there is no push stream.** `IFitBleClient.start_watch` is a loop that sends the same read
@@ -112,7 +114,7 @@ How it reads the treadmill:
 
 Socket protocol (mode `socket`), telemetry bridge→game, one JSON object per line:
 ```json
-{"t":1735249200123,"speed_mps":1.61,"distance_m":42.0,"incline_pct":2.0,"cadence_spm":null,"hr":null,"source":"ifit","belt_moving":true,"stale":false}
+{"t":1735249200123,"speed_mps":1.61,"distance_m":42.0,"incline_pct":2.0,"source":"ifit","belt_moving":true,"stale":false}
 ```
 The bridge keeps sending lines while the treadmill is unreachable, with `"stale":true` and zero speed, since
 the socket can stay open after Bluetooth is lost.
@@ -152,15 +154,11 @@ gtav-treadmill/
     tools/measure_poll.py       treadmill poll-rate test
     config.example.toml         device address, thresholds, port, incline limits
     tests/                      pytest: speed mapping, EMA, belt-stopped, stale watchdog, write allowlist, socket
-  GTRunV.sln                    (Phase 2)
-  src/GTRunV.Core/        net48 pure logic: models, parsers, gait mapping, incline limiter, course loader, FIT writer, config
-  src/GTRunV.Sensors/     net48 ISensorSource + IfitBridgeSource (socket client), SimulatedSource, SensorHub
-                                (deferred: FTMS, RSC, BLE HR and ANT+ sources)
-  src/GTRunV/             net48 SHVDN Script: RunnerScript (onTick), LocomotionController, SteeringProvider
-                                (Manual/Autopilot), CourseRunner, InclineController, Hud, Menus, ActivityRecorder glue
-  tools/GTRunV.SensorTool/ net48 console: scan, connect, print live data, --set-incline test (explicit flag)
-  tests/GTRunV.Core.Tests/ xUnit (net48)
-  deploy.ps1               build, then copy DLLs to <GTA dir>\scripts (GTA path from a local, git-ignored file)
+  src/GTRunV/                   net48 SHVDN script: Runner, ModMenu, ModSettings
+    Core/                       game-free logic (telemetry, bridge client, pace, trip, units, INI)
+  tests/GTRunV.Core.Tests/      xUnit; compiles Core/ directly, so it needs no game files
+  spikes/Locomotion/            the speed test mod and its measurements
+  deploy.ps1               build, then copy DLLs to <GTA dir>\scripts (`-GtaDir` for another location)
   .gitignore               ignores reference/, .venv, build output, the local GTA-path file, activation secrets
 ```
 Write `.gitignore` **before** `git init`. This repo currently holds a 149 MB `reference/` copy, including the
@@ -206,17 +204,15 @@ git-ignored local config, never in a committed file.
 - **Gait selection with hysteresis** from the smoothed speed: idle, walk, or run (thresholds
   configurable), and sprint. **Walk up to 4.0 mph, jog from 4.1 mph, sprint from 8 mph** (the user's
   definition). The hysteresis must be under 0.1 mph, the console's step, so both speeds get the right gait.
-- **Clipset** per gait and ped gender, loaded with `REQUEST_CLIP_SET` and applied with
-  `SET_PED_MOVEMENT_CLIPSET`. Examples: `move_m@generic` / `move_f@generic` for walking, `move_m@jog@` /
-  `move_f@runner` for running. This is the same idea GTBikeV uses.
-- **Continuous speed control**: the ped is always driven by a movement task. Each tick,
-  `SET_PED_DESIRED_MOVE_BLEND_RATIO` sets the move blend ratio, taken from a **calibration table** (blend
-  ratio against measured ground speed, per clipset). A small closed-loop correction then trims it with
-  `SET_PED_MOVE_RATE_OVERRIDE`, clamped to about [0.8, 1.15] so the animation still looks right. The loop
-  measures horizontal ground speed from position deltas and uses a low gain.
-- **Built-in calibration command** (debug menu): on a flat road it sweeps the blend ratio from 1.0 to
-  3.0 for each clipset and writes the measured speeds to `calibration.json`. Default values ship with the
-  mod.
+- **Clipsets** (running styles) are not used: the default ones look natural.
+- **Speed control (measured on Enhanced 2026-12-26, `spikes/Locomotion/results-2026-12-26.csv`).** The blend
+  ratio is not continuous: `TASK_GO_STRAIGHT_TO_COORD` gives three fixed gaits, walk (1.0) 1.741 m/s = 3.89 mph,
+  run (2.0) 4.742 m/s = 10.61 mph, sprint (3.0) 7.055 m/s = 15.78 mph. `SET_PED_MOVE_RATE_OVERRIDE` scales
+  each one linearly (tested 0.3 to 1.5, within 1 %), so `rate = target speed / gait speed` with **no closed
+  loop and no calibration command**.
+- **Lively speeds (the user's choice).** Walking matches the belt. A 4.1 to 7.9 mph jog plays at 7.4 to 9.5 mph in
+  the game, and an 8 to 12 mph sprint at 12.7 to 15.8, because true speeds need the animations at 39 to 74 %, which
+  looks like slow motion. HUD and recorded figures always come from the treadmill.
 - **Which distance is "truth"**: the activity's distance and pace come from the treadmill, using the
   device's total distance when it reports one and integrated belt speed otherwise. Movement in the game
   is a best-effort visual match and is shown separately in the debug overlay.
@@ -272,12 +268,9 @@ git-ignored local config, never in a committed file.
 - HUD: pace (min/km or min/mi), speed, distance, elapsed time, HR, cadence, game grade and treadmill
   incline, gait, and source status. There is also a debug overlay (target speed against measured speed,
   blend ratio, rate override, current task). Units can be metric or imperial.
-- LemonUI menu (F5 by default): activate/deactivate, sensors (scan and pick per function), mode, course
-  or destination, incline control settings, character/ped choice, and end activity (save or discard).
-- Config file `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`, read with SHVDN
-  `ScriptSettings`, in sections like GTBikeV's: `[MAIN]` (keys, units, debug), `[USER]` (weight, ped),
-  `[DEVICES]` (bridge host/port, BLE addresses / ANT ids, 0 = first found), `[LOCOMOTION]` (thresholds,
-  clipsets), `[INCLINE]`, `[COURSES]` (folders, `InitialGPSPointLat/Long`).
+- LemonUI menu (F9 by default).
+- Config file `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`, with a small reader of our own that
+  reports bad values. `ModSettings.cs` lists the settings.
 
 ### 7. Activity recording (`ActivityRecorder` in Core)
 - The FIT file uses `sport=running`, `sub_sport=virtual_activity`, with records at 1 Hz: distance (from
@@ -294,15 +287,15 @@ zero C#. An analogue stick gives graded speed, so the MVP can test feel; the gam
 deflection maps to walking and running, and accurate speed is Phase 2's job.
 
 **Steps**
-1. **Prepare the game and repo.** Done, except: check that ScriptHookV loads (needed for Phase 2), and fork
-   `ifit` and pin it (needed before anyone else can install this).
+1. **Prepare the game and repo.** Done, except: fork `ifit` and pin it (needed before anyone else can install this).
 2. **Measure the treadmill. Done 2026-12-26** with `bridge/tools/measure_poll.py`; results are in **The iFit
    bridge**. Not yet seen: warmup (`Mode` 10), the safety key (`Mode` 8), and jogging speeds.
 3. **Config. Done.** `config.example.toml`, copied to a git-ignored `config.local.toml`. No activation code.
 4. **Bridge core. Done.** The treadmill is polled on its own thread; the output loop decides staleness itself,
    so a hung read cannot hold input down.
-5. **`--mode pad` and `--mode keys`. Done.** `keys` moved the avatar in the game with `--sim`
-   (2026-12-26). Still to try: `keys` with the treadmill, and `pad` at all. The stick table is a guess.
+5. **`--mode pad` and `--mode keys`. Done.** `keys` works in the game with the treadmill; `pad` is untried (no
+   driver). **Known issue, not being fixed:** in `keys` mode walk and jog can be swapped after a start, because
+   Shift is a toggle the bridge cannot see. Tap Shift once by hand. Phase 2 sets the pace directly instead.
 6. **Safety. Done.** Panic key (`End`), release on every exit path, live status line.
 7. **README. Done.**
 8. **Try GTBikeV 0.8's running mode for comparison**, if it runs on Enhanced. `ifit relay` on a second
@@ -328,42 +321,20 @@ deflection maps to walking and running, and accurate speed is Phase 2's job.
 bridge socket, with manual steering, a HUD, a menu and config. This is the usable product. Maps to Core
 design sections 1–3 and 6.
 
-**Steps** (each ends with something runnable; order is risk-first)
-1. **Scaffold the solution.** `GTRunV.sln` with `GTRunV.Core`, `GTRunV.Sensors`, `GTRunV` (v3 API),
-   `tools/GTRunV.SensorTool`, `tests/GTRunV.Core.Tests`; `deploy.ps1` reading the GTA path from a
-   git-ignored file. Result: an empty script that loads under SHVDNE on Enhanced, shows a
-   notification and opens an empty LemonUI menu.
-2. **Locomotion spike with `SimulatedSource`** (highest risk, so first). Implement
-   `LocomotionController`: clipset load/apply, blend-ratio from a calibration table, the closed-loop
-   rate-override trim, and the calibration command. Tune gait thresholds and hysteresis. **Fallback if
-   blend ratio can't be driven reliably on the player ped:** inject control input
-   (`SET_CONTROL_NORMAL` on `MoveUpDown` with a partial value for walking, `Sprint` for sprinting), still
-   trimmed by the rate override — essentially the MVP's idea but inside the mod with finer values.
-   **Time box: one week. Pass mark:** on flat ground, measured speed within ±10 % of target from 3 to
-   15 km/h, no gait flicker, and a recorded top speed. If neither approach passes, stop and reassess before
-   building steps 3–4.
-3. **Bridge source + socket mode.** Add `--mode socket` to `gtrun_bridge.py` (serve the JSON lines) and
-   `IfitBridgeSource` in `GTRunV.Sensors` (TCP client → `SensorHub`), with stale-source fallback to idle.
-   `SensorTool` connects to the bridge and prints live `RunnerData`.
-4. **Manual mode, HUD, menu, config.** `SteeringProvider` (Manual), the LemonUI menu (activate, pick
-   source, units), the HUD, and `GTRunVConfig.ini`. Player-safety natives (stamina, wanted level,
-   control suppression) enabled here.
+**Steps**
+1. **Locomotion spike. Done** (`spikes/Locomotion`): three fixed gaits scaled by the rate override. The user chose
+   **lively** speeds.
+2. **Bridge socket mode and client. Done.** One mod DLL with a game-free `Core/` folder, instead of separate Core and
+   Sensors projects. `--sim` on the bridge replaces `SimulatedSource`, and the bridge's status line `SensorTool`.
+3. **Mod: manual steering, HUD, menu, config, player safety. Written**, not yet confirmed in the game.
 
 **Validation**
-- **Unit tests** (`GTRunV.Core.Tests`): gait hysteresis and the speed→blend-ratio interpolation; the
-  bridge JSON-line parser on crafted payloads (including missing optional fields and a dropped/partial
-  line); config parsing.
-- **SensorTool + bridge, no game:** start the bridge in `socket` mode against the real treadmill, run
-  `SensorTool`, confirm live speed/distance/incline match the treadmill console within rounding, and that
-  killing/restarting the bridge makes the source go stale then recover.
-- **In game with `SimulatedSource`:** a speed ramp 3→15 km/h gives a walk→run transition without flicker;
-  the debug overlay shows measured ground speed within ~±10 % of target on flat ground; manual steering
-  follows the camera.
-- **Stale data:** killing the bridge, or turning off Bluetooth while the bridge runs, idles the avatar within
-  ~2 s.
-- **In game with the real treadmill through the bridge:** a short walk/run session where the avatar's
-  gait tracks the belt, stopping the belt idles the avatar within ~2 s, and the panic/deactivate path
-  restores normal control. **Decision gate:** locomotion quality good enough to add navigation/courses?
+- **Automated:** `pytest` (bridge) and xUnit (mod logic): gait thresholds, lively rates, telemetry lines, lost and silent
+  connections, reconnecting, settings, units. With `GTRUN_TEST_PORT` set, one test reads a real bridge.
+- **In the game with `--sim`:** walk, jog, sprint and back without flicker; steering follows the camera; the menu
+  opens; Home and End work; the avatar stops when the simulated signal is lost.
+- **In the game with the treadmill:** the gait tracks the belt, stopping it idles the avatar within about 2 s, and so
+  does closing the bridge.
 
 ---
 
@@ -413,6 +384,5 @@ priority ordering (Core design section 1).
   never sent from software.
 - **Secrets:** the treadmill's activation code lives only in a git-ignored local config, never committed.
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.
-- **Status (2026-12-26):** Phase 1 code is written and unit-tested, and reads the real treadmill. Next: install
-  the ViGEmBus driver, run the in-game checks under Phase 1 **Validation**, tune the stick table, then take
-  the decision gate.
+- **Status (2026-12-26):** Phase 1 done. Phase 2 written, tested outside the game and reviewed; it still needs its
+  in-game checks. Phase 3 next.

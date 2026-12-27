@@ -1,4 +1,6 @@
 import asyncio
+import json
+import socket
 import time
 import tomllib
 from pathlib import Path
@@ -8,7 +10,7 @@ import pytest
 from gtrun_bridge.__main__ import drive
 from gtrun_bridge.config import KeysConfig, PadConfig, parse
 from gtrun_bridge.core import Sample, SpeedTracker
-from gtrun_bridge.outputs import KeysOutput, PadOutput
+from gtrun_bridge.outputs import KeysOutput, PadOutput, SocketOutput
 from gtrun_bridge.sources import READS, ReadOnlyTreadmill, SimSource, TreadmillSource
 
 
@@ -165,6 +167,45 @@ def test_pad_holds_a_to_jog_and_taps_it_to_sprint():
     assert pad.sent == (0, set())
 
 
+def test_socket_sends_readings_and_a_final_stale_line():
+    tracker, now = SpeedTracker(0, 2), [0.0]
+    output = SocketOutput(0, tracker, lambda: now[0])
+    with socket.create_connection(("127.0.0.1", output.port), 2) as game:
+        lines = game.makefile()
+        while output.apply(0) == "waiting for game":
+            time.sleep(0.01)
+        now[0] += 1
+        output.apply(0)
+        first = json.loads(lines.readline())
+        assert first["stale"] and first["distance_m"] is None
+        tracker.update(Sample(now[0], 3.6, 2, 54, 1.5))
+        now[0] += 0.2
+        output.apply(1.0)
+        *_, moving = [json.loads(lines.readline()) for _ in range(1)]
+        while moving["stale"]:
+            moving = json.loads(lines.readline())
+        assert (moving["speed_mps"], moving["distance_m"], moving["incline_pct"]) == (1.0, 54, 1.5)
+        output.close()
+        output.close()  # harmless twice
+        last = json.loads(lines.readlines()[-1])
+        assert last["stale"] and last["speed_mps"] == 0
+
+
+def test_socket_survives_the_game_leaving():
+    output = SocketOutput(0, SpeedTracker(0, 2), lambda: time.monotonic() * 100)
+    game = socket.create_connection(("127.0.0.1", output.port), 2)
+    while output.apply(0) == "waiting for game":
+        time.sleep(0.01)
+    game.close()
+    deadline = time.monotonic() + 3
+    while output.apply(0) == "game connected" and time.monotonic() < deadline:
+        time.sleep(0.01)
+    assert output.apply(0) == "waiting for game"
+    with pytest.raises(RuntimeError, match="in use"):
+        SocketOutput(output.port, SpeedTracker(0, 2))
+    output.close()
+
+
 class World:
     """Fake clock that runs a script of events while drive() sleeps."""
 
@@ -298,6 +339,16 @@ def test_sim_covers_ramp_pause_and_lost_contact():
     assert SimSource.at(61) == (0.0, 3)
     assert SimSource.at(66) == (3.6, 2)
     assert SimSource.at(71) is None
+
+
+def test_sim_reports_distance(monkeypatch):
+    monkeypatch.setattr(SimSource, "at", classmethod(lambda cls, t: (36.0, 2)))  # 10 m/s
+    got = []
+    source = SimSource(got.append)
+    source.start()
+    time.sleep(1.1)
+    source.stop()
+    assert 5 <= got[-1].distance_m <= 11
 
 
 def test_example_config_is_valid():

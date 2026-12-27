@@ -7,6 +7,7 @@ import logging
 import threading
 import time
 from collections.abc import Callable
+from dataclasses import replace
 
 from .core import Sample
 
@@ -161,10 +162,14 @@ class SimSource:
         return (3.6, 2) if t < cls.PAUSE_S + 5 else None  # walk, then vanish mid-walk
 
     def _run(self) -> None:
-        start = time.monotonic()
+        start = last = time.monotonic()
+        metres = 0.0
         while not self._stop.wait(0.42):
             now = time.monotonic()
             state = self.at(now - start)
             self.status = "simulated" if state else "simulated: contact lost"
             if state:
-                self._on_sample(Sample(now, *state))
+                sample = Sample(now, *state)
+                metres += sample.belt_mps * (now - last)
+                self._on_sample(replace(sample, distance_m=int(metres), incline_pct=0.0))
+            last = now

@@ -74,6 +74,8 @@ def test_sprint_does_not_flicker():
         {"keys": {"jog_mph": 9}},
         {"panic_key": "w"},
         {"stale_s": 0},
+        {"port": 0},
+        {"port": 99999},
         {"pad": {"stick": [[1, 0.5], [1, 0.6]]}},
         {"pad": {"stick": [[1, 1.5]]}},
     ],

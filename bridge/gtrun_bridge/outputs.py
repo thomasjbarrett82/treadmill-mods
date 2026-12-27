@@ -2,11 +2,13 @@
 
 from __future__ import annotations
 
+import json
 import logging
+import socket
 import time
 
 from .config import KeysConfig, PadConfig
-from .core import PaceLatch, stick_for
+from .core import PaceLatch, SpeedTracker, stick_for
 
 TAP_S = 0.1
 
@@ -24,7 +26,7 @@ EVENTS = logging.getLogger("gtrun_bridge.events")  # written to a file by --log
 
 DRIVER_HELP = (
     "The virtual controller could not start: {error}\n"
-    "It needs the ViGEmBus driver; see 'Controller driver' in the README.\n"
+    "It needs the ViGEmBus driver; see 'Without the mod' in the README.\n"
     "Without it, use --mode keys."
 )
 
@@ -37,6 +39,76 @@ class DryRunOutput:
 
     def close(self) -> None:
         pass
+
+
+class SocketOutput:
+    """Sends readings to the game mod as JSON lines on 127.0.0.1. Never reads anything back."""
+
+    SEND_S = 0.1
+
+    def __init__(self, port: int, tracker: SpeedTracker, clock=time.monotonic) -> None:
+        self._tracker = tracker
+        self._clock = clock
+        self._next_send = 0.0
+        self._clients: list[socket.socket] = []
+        self._server = socket.socket()
+        # Windows would otherwise let two bridges share the port.
+        self._server.setsockopt(socket.SOL_SOCKET, socket.SO_EXCLUSIVEADDRUSE, 1)
+        try:
+            self._server.bind(("127.0.0.1", port))
+        except OSError as exc:
+            self._server.close()
+            raise RuntimeError(f"port {port} is in use; is another bridge running? ({exc})") from exc
+        self._server.listen()
+        self._server.setblocking(False)
+
+    @property
+    def port(self) -> int:
+        return self._server.getsockname()[1]
+
+    def apply(self, speed: float) -> str:
+        try:
+            client, _ = self._server.accept()
+            client.setblocking(False)
+            client.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+            self._clients.append(client)
+        except BlockingIOError:
+            pass
+        now = self._clock()
+        if now >= self._next_send:
+            self._next_send = now + self.SEND_S
+            self._send(speed, self._tracker.is_stale(now))
+        return "game connected" if self._clients else "waiting for game"
+
+    def _send(self, speed: float, stale: bool) -> None:
+        sample = self._tracker.sample
+        message = {
+            "t": int(time.time() * 1000),
+            "speed_mps": round(speed, 3),
+            "distance_m": sample.distance_m if sample else None,
+            "incline_pct": sample.incline_pct if sample else None,
+            "source": "ifit",
+            "belt_moving": speed > 0,
+            "stale": stale,
+        }
+        data = (json.dumps(message, separators=(",", ":")) + "\n").encode()
+        for client in self._clients[:]:
+            try:
+                if client.send(data) == len(data):
+                    continue
+            except OSError:  # gone, or not reading
+                pass
+            client.close()
+            self._clients.remove(client)
+
+    def close(self) -> None:
+        if self._server.fileno() == -1:
+            return
+        self._send(0.0, stale=True)
+        for client in self._clients:
+            client.close()
+        self._clients.clear()
+        self._server.close()
 
 
 class PadOutput:

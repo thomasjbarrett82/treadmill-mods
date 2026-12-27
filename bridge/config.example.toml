@@ -7,6 +7,7 @@ ema_s = 1.0           # speed smoothing, in seconds
 stale_s = 2.0         # release all input after this long without a good reading
 read_timeout_s = 3.0  # a treadmill read slower than this has failed
 panic_key = "end"     # end, pause, f8, f9, f10 or f12
+port = 47800           # where the game mod connects, on this PC only
 
 [pad]
 # Belt speed (m/s) to left-stick push (0 to 1). 1 m/s = 3.6 km/h = 2.24 mph.

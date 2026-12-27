@@ -3,8 +3,8 @@
 Walk or run on an iFit treadmill to move your character in **GTA V Enhanced, Story Mode**.
 See [PLAN.md](PLAN.md) for the roadmap.
 
-**Status: Phase 1.** A Python bridge reads the treadmill over Bluetooth and moves the left stick of a virtual
-Xbox controller. You steer with the mouse or a second person does. It is not a game mod yet.
+A Python **bridge** reads the treadmill over Bluetooth, and a **mod** inside the game moves your character at
+the matching pace: a walk up to 4.0 mph, a jog from 4.1 and a sprint from 8. You steer with the camera.
 
 > **Never use this in GTA Online.** It needs BattlEye off, and simulated input can get you banned.
 
@@ -17,9 +17,17 @@ Xbox controller. You steer with the mouse or a second person does. It is not a g
 
 ## Setup
 
-You need Windows, Bluetooth, [uv](https://docs.astral.sh/uv/) and the `ifit` project in `../ifit-main`.
+You need Windows, Bluetooth, [uv](https://docs.astral.sh/uv/), the .NET SDK, the `ifit` project in
+`../ifit-main`, and these in the game folder:
+
+- [ScriptHookV](https://www.dev-c.com/gtav/scripthookv/)
+- [ScriptHookVDotNet Enhanced](https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced/releases)
+
+Tested together: GTA V Enhanced 1.0.1158.16, ScriptHookV 3889.0/1158.13, SHVDN Enhanced 1.1.0.6. A game update
+can break them, so hold back updates.
 
 ```powershell
+.\deploy.ps1       # builds the mod and installs it; close GTA first. Game elsewhere? Add -GtaDir
 cd bridge
 uv sync
 Copy-Item config.example.toml config.local.toml   # then set your treadmill's address
@@ -27,57 +35,56 @@ Copy-Item config.example.toml config.local.toml   # then set your treadmill's ad
 
 `uv run ifit scan` shows the address.
 
-### Controller driver
+## Play
 
-`--mode pad` needs the ViGEmBus driver. `uv sync` deliberately does not install it, but the signed installer
-comes with the `vgamepad` package. It asks for administrator rights:
+1. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
+2. Close the iFit app, which can hold the treadmill's Bluetooth connection.
+3. In `bridge`, run `uv run python -m gtrun_bridge` and wait for `[connected]`.
+4. Start Story Mode, stand somewhere open, and press **Home**.
+5. Start the belt from the treadmill console at a slow walk.
+
+To try it without the treadmill, add `--sim`. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
+loses its signal, and repeats.
+
+| Key | What it does |
+|---|---|
+| Home | Follow the treadmill, or stop following |
+| F9 | Menu |
+| End | Stop following, and quit the bridge |
+
+While the belt is stopped you have your normal controls back. While it is moving you, people ignore you and you
+cannot get a wanted level; both can be turned off in the menu.
+
+**Speeds:** walking matches the belt. Jogging and sprinting are faster in the game than on the belt, because GTA's
+animations look slow at true speed. The speed, pace and distance on screen are always the treadmill's.
+
+## Settings
+
+- The menu, or `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`. Press Insert in the game to
+  reload after editing, before using the menu, which saves over the file.
+- `bridge\config.local.toml` for the treadmill address and speed smoothing.
+
+## Troubleshooting
+
+- **`Bridge not running` in the game:** start the bridge, and check that `port` in its config matches
+  `BridgePort` in the mod's.
+- **`No signal from treadmill`:** close the iFit app, wake the treadmill, and wait 30 seconds. Windows can hold on to
+  an old connection if the bridge was killed instead of stopped.
+- **No message when the game loads:** look in `ScriptHookV.log` and `ScriptHookVDotNet.log` in the game folder.
+
+## Without the mod
+
+`--mode keys` and `--mode pad` move the character with simulated input instead. They came first and are only a
+fallback. `keys` can swap walking and jogging after a start; tap `Shift` once to fix it. `pad` needs the ViGEmBus
+driver, which `uv sync` deliberately does not install:
 
 ```powershell
 msiexec /i (Resolve-Path .venv\Lib\site-packages\vgamepad\win\vigem\install\x64\ViGEmBusSetup_x64.msi)
 ```
 
-Without it, use `--mode keys`, which has three paces: jog (`W`), walk up to 4.0 mph (one tap of
-`Shift`, since the game starts every move at a jog) and sprint from 8 mph (hold `Shift`).
-
-## Try it without the treadmill
-
-```powershell
-uv run python -m gtrun_bridge --sim --dry-run      # shows speeds, sends nothing
-uv run python -m gtrun_bridge --sim --delay 10     # moves the avatar; switch to the game within 10 s
-```
-
-The simulation speeds up to 9 mph over 30 seconds, slows down, pauses, walks, loses its signal, and repeats.
-
-## Play
-
-1. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
-2. Close the iFit app, which can hold the treadmill's Bluetooth connection.
-3. Start Story Mode and stand somewhere open and safe.
-4. Run `uv run python -m gtrun_bridge` and wait for `[connected]`.
-5. Switch to the game, then start the belt from the treadmill console at a slow walk.
-
-Press **End** anywhere to release all input and quit.
-
-**`--mode keys` only:** use borderless windowed mode and keep the game focused, because keys go to whichever
-window is active. If the game runs as administrator, run the bridge as administrator too.
-
-## Tuning
-
-Edit `config.local.toml`. `pad.stick` maps belt speed to stick push and is the main setting for feel. The
-defaults are guesses until they have been tried in the game.
-
-## Troubleshooting
-
-- **`NO SIGNAL` and `[reconnecting]`:** close the iFit app, wake the treadmill, and wait 30 seconds. Windows can
-  hold on to an old connection if the bridge was killed instead of stopped.
-- **The avatar ignores the bridge:** try `--sim --delay 10`. Unplug other controllers, since the game may be
-  listening to one of those.
-- **It jogs when you walk, and walks when you jog (`--mode keys`):** tap `Shift` once yourself, or pause the
-  belt for a moment. The game toggles between the two and starts every move at a jog; the bridge counts from there.
-- **End does nothing:** the game may be running as administrator. Press Ctrl+C in the bridge's window.
-
 ## Tests
 
 ```powershell
-uv run pytest
+cd bridge; uv run pytest; cd ..
+dotnet test tests\GTRunV.Core.Tests
 ```

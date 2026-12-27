@@ -33,6 +33,7 @@ class Config:
     stale_s: float = 2.0
     read_timeout_s: float = 3.0
     panic_key: str = "end"
+    port: int = 47800
     pad: PadConfig = field(default_factory=PadConfig)
     keys: KeysConfig = field(default_factory=KeysConfig)
 
@@ -54,6 +55,8 @@ def parse(data: dict) -> Config:
         raise ValueError(f"panic_key must be one of: {', '.join(PANIC_KEYS)}")
     if config.ema_s < 0 or config.stale_s <= 0 or config.read_timeout_s <= 0:
         raise ValueError("ema_s must not be negative; stale_s and read_timeout_s must be above 0")
+    if not 1 <= config.port <= 65535:
+        raise ValueError("port must be from 1 to 65535")
     table = config.pad.stick
     if not table or any(len(p) != 2 or not 0 <= p[1] <= 1 for p in table):
         raise ValueError("pad.stick must be a list of [speed, push] pairs, with push from 0 to 1")
