@@ -10,6 +10,8 @@
     <Compile Include="..\..\src\GTRunV\Core\*.cs" LinkBase="Core" />
     <Reference Include="System.Runtime.Serialization" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
+    <!-- Only checks our own files; the mod does not ship it. -->
+    <PackageReference Include="Garmin.FIT.Sdk" Version="21.223.0" />
     <PackageReference Include="xunit" Version="2.*" />
     <PackageReference Include="xunit.runner.visualstudio" Version="2.*" />
   </ItemGroup>

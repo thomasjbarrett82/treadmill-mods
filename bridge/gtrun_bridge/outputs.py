@@ -4,10 +4,11 @@ from __future__ import annotations
 
 import json
 import logging
+import math
 import socket
 import time
 
-from .config import KeysConfig, PadConfig
+from .config import InclineConfig, KeysConfig, PadConfig
 from .core import PaceLatch, SpeedTracker, stick_for
 
 TAP_S = 0.1
@@ -22,6 +23,7 @@ def pace_name(speed: float, jog: bool, sprint: bool) -> str:
     return "sprint" if sprint else "jog" if jog else "walk" if speed > 0 else "stopped"
 
 
+LOG = logging.getLogger(__name__)
 EVENTS = logging.getLogger("gtrun_bridge.events")  # written to a file by --log
 
 DRIVER_HELP = (
@@ -42,12 +44,31 @@ class DryRunOutput:
 
 
 class SocketOutput:
-    """Sends readings to the game mod as JSON lines on 127.0.0.1. Never reads anything back."""
+    """Sends readings to the game mod as JSON lines on 127.0.0.1.
+
+    With an incline source it also accepts {"cmd":"set_incline","pct":N}, where null means "put it
+    back". Anything else gets the sender disconnected, so that a web page cannot slip a command in.
+    Without one it never reads from the game at all.
+    """
 
     SEND_S = 0.1
+    GAME_GONE_S = 10.0
+    MAX_LINE = 4096
 
-    def __init__(self, port: int, tracker: SpeedTracker, clock=time.monotonic) -> None:
+    def __init__(
+        self,
+        port: int,
+        tracker: SpeedTracker,
+        clock=time.monotonic,
+        incline_source=None,
+        incline: InclineConfig | None = None,
+    ) -> None:
         self._tracker = tracker
+        self._incline_source = incline_source
+        self._incline = incline or InclineConfig()
+        self._requester: socket.socket | None = None  # whoever last asked for an incline
+        self._gone_at: float | None = None  # when they disconnected
+        self._received: dict[socket.socket, bytes] = {}
         self._clock = clock
         self._next_send = 0.0
         self._clients: list[socket.socket] = []
@@ -75,6 +96,8 @@ class SocketOutput:
         except BlockingIOError:
             pass
         now = self._clock()
+        if self._incline_source:
+            self._read_requests(now)
         if now >= self._next_send:
             self._next_send = now + self.SEND_S
             self._send(speed, self._tracker.is_stale(now))
@@ -90,6 +113,7 @@ class SocketOutput:
             "source": "ifit",
             "belt_moving": speed > 0,
             "stale": stale,
+            "can_incline": self._incline_source is not None,
         }
         data = (json.dumps(message, separators=(",", ":")) + "\n").encode()
         for client in self._clients[:]:
@@ -98,8 +122,56 @@ class SocketOutput:
                     continue
             except OSError:  # gone, or not reading
                 pass
-            client.close()
-            self._clients.remove(client)
+            self._drop(client)
+
+    def _drop(self, client: socket.socket) -> None:
+        client.close()
+        self._clients.remove(client)
+        self._received.pop(client, None)
+        if client is self._requester:
+            self._requester = None
+            self._gone_at = self._clock()
+
+    def _read_requests(self, now: float) -> None:
+        for client in self._clients[:]:
+            try:
+                data = client.recv(self.MAX_LINE)
+            except BlockingIOError:
+                continue
+            except OSError:
+                data = b""
+            *lines, rest = (self._received.get(client, b"") + data).split(b"\n")
+            if not data or len(rest) > self.MAX_LINE:
+                self._drop(client)
+                continue
+            self._received[client] = rest
+            for line in lines:
+                if not self._handle(client, line):
+                    self._drop(client)
+                    break
+        if self._gone_at is not None and now - self._gone_at > self.GAME_GONE_S:
+            self._gone_at = None
+            self._incline_source.reset_incline()
+
+    def _handle(self, client: socket.socket, line: bytes) -> bool:
+        try:
+            message = json.loads(line)
+            pct = message["pct"]
+            if message["cmd"] != "set_incline" or type(pct) not in (int, float, type(None)):
+                raise ValueError("not an incline request")
+            if pct is not None and not math.isfinite(pct):
+                raise ValueError("not a number")
+        except (ValueError, KeyError, TypeError, OverflowError, RecursionError) as exc:
+            LOG.warning("Disconnected a program that sent something unexpected: %s", exc)
+            return False
+        self._requester = client
+        self._gone_at = None
+        if pct is None:
+            self._incline_source.reset_incline()
+            return True
+        pct = min(max(pct, self._incline.min_pct), self._incline.max_pct)
+        self._incline_source.request_incline(pct)
+        return True
 
     def close(self) -> None:
         if self._server.fileno() == -1:

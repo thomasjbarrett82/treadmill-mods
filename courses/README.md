@@ -1,0 +1,2 @@
+Courses from the GTBikeV project (https://github.com/gtbikev/courses), released under CC0 1.0. `courses.json` is their
+index: it names each author, marks which courses suit running, and lists destinations. `deploy.ps1` installs them.

@@ -343,36 +343,29 @@ design sections 1–3 and 6.
 **Goal:** feature parity with GTBikeV, for running. Maps to Core design sections 3 (autopilot), 4, 5 and 7.
 Each step is a project of its own; re-check that it is worth doing before starting it.
 
-**Steps** (in order; each shippable)
-1. **Autopilot** (`SteeringProvider` Autopilot): map waypoint and random destinations first (carrot
-   following over navmesh, off-road straight lines, stuck recovery), then course targets.
-2. **Courses** (`CourseLoader` + `CourseRunner`): parse all GTBikeV course JSON and `courses.json`,
-   default-filter to `Type` containing `"run"`, read from both the mod's and GTBikeV's folders, run a
-   course (teleport to start, props, checkpoints, minimap route, waypoint advance, resume from any
-   waypoint, completion summary).
-3. **FIT activity recording** (`ActivityRecorder`): 1 Hz records, treadmill distance as truth, auto-pause
-   on belt stop, lap on course completion, game X/Y→lat/long mapping, save under `GTRunV\Activities\`.
-4. **Incline control** (`InclineController`), opt-in: game-grade sampling, the limiter (clamp, step,
-   rate), `DryRun`, reset on exit; sent via the bridge's `set_incline`. This is the first step that loads the
-   activation code. Includes the bridge-side reset after a game crash. **Never emits a speed/start/stop command.**
-5. **Polish:** running outfits and ped selection, sidewalk offset for autopilot, bots, localisation
-   (optional).
+**Built**
+1. **Autopilot** (`Navigator.cs`, `Mover.cs`): map waypoint, random destinations and course checkpoints; follows the
+   game's road route with a point 25 m ahead, straight lines for off-road checkpoints, and a hop when stuck.
+2. **Courses** (`Core/Course.cs`): the 40 GTBikeV courses (CC0, in `courses/`), filtered to those marked for running;
+   teleport to the start, props, checkpoints, route on the map, resume.
+3. **FIT recording** (`Core/Activity.cs`): our own small encoder, checked with Garmin's decoder; one record a second,
+   paused with the belt, a lap for each course finished, saved every minute.
+4. **Incline control** (`InclineControl.cs`, `Core/Incline.cs`, `InclineTreadmill` in the bridge): off by default on
+   both sides, with practice mode, limits and resets.
+
+**Not built (optional polish):** running outfits, sidewalk offset, bots, localisation.
 
 **Deferred until someone has the hardware to test it:** `FtmsTreadmillSource`, `RscFootPodSource`,
 `BleHeartRateSource`, `AntSdmSource`, `AntFecTreadmillSource`, `AntHrmSource`, FTMS incline control, and their
 priority ordering (Core design section 1).
 
 **Validation**
-- **Unit tests:** the incline limiter (clamping, step size, rate limit, and that it
-  only ever emits `set_incline`); the bridge wrapper (writes nothing but `Incline`); course
-  loader **parses all 40 files in `reference-gtbv/courses-master/courses/` and `api/courses.json`**; FIT
-  writer output decodes cleanly with the FIT SDK decoder.
-- **In game (simulated source first):** autopilot to a map waypoint; completing a `"run"` course (Alamo
-  Sea, id 1); a saved FIT file that opens in GoldenCheetah or fitfiletools; incline commands checked in
-  `DryRun` logs before enabling them.
-- **On the real treadmill:** a 10-minute walk/run session comparing the treadmill console distance
-  against the FIT file; `--set-incline 2` (via `SensorTool` or the opt-in control path) tested **only
-  with someone at the treadmill**, honouring the device's incline limits and the no-speed rule.
+- **Automated:** all 40 courses load; progress and resume; the incline limiter; FIT files decode with Garmin's SDK; the
+  bridge writes nothing but a clamped `Incline`, refuses other commands, and resets it.
+- **In the game with `--sim`:** autopilot to a waypoint; the Alamo Sea course; wandering; practice mode; a saved FIT
+  file opens in another program. Check that `GET_POS_ALONG_GPS_TYPE_ROUTE` finds the route: the display says so if not.
+- **On the treadmill:** compare the console's distance with the FIT file over 10 minutes; then incline control, **only
+  with someone at the treadmill**, starting with a low limit.
 
 ---
 
@@ -384,5 +377,5 @@ priority ordering (Core design section 1).
   never sent from software.
 - **Secrets:** the treadmill's activation code lives only in a git-ignored local config, never committed.
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.
-- **Status (2026-12-26):** Phase 1 done. Phase 2 written, tested outside the game and reviewed; it still needs its
-  in-game checks. Phase 3 next.
+- **Status (2026-12-26):** Phases 1 to 3 written and tested outside the game. Phases 2 and 3 still need their in-game
+  checks, and incline control has never been tried on the real treadmill.

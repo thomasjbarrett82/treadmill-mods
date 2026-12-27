@@ -104,6 +104,8 @@ public class CoreTests
 
         using (var peer = server.AcceptTcpClient())
         {
+            Assert.True(Eventually(() => client.RequestIncline(2.5)));
+            Assert.Equal("{\"cmd\":\"set_incline\",\"pct\":2.5}", new System.IO.StreamReader(peer.GetStream()).ReadLine());
             Send(peer, "damaged\n" + Good.Substring(0, 20));
             Thread.Sleep(50);
             Assert.Null(client.Current);
@@ -160,6 +162,9 @@ public class CoreTests
         int port = int.Parse(Environment.GetEnvironmentVariable("GTRUN_TEST_PORT"));
         using var client = new BridgeClient(port);
         Assert.True(Eventually(() => client.Current is { SpeedMps: > 0.1 }, 10000));
+        Assert.True(client.Current!.CanIncline); // --sim always allows it
+        Assert.True(client.RequestIncline(2.5));
+        Assert.True(Eventually(() => client.Current?.InclinePct == 2.5));
     }
 
     [Fact]

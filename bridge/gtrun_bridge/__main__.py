@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import ctypes
 import logging
+import re
 import sys
 import time
 from collections.abc import Callable
@@ -14,7 +15,7 @@ from pathlib import Path
 from .config import PANIC_KEYS, Config, load
 from .core import MPS_PER_MPH, Sample, SpeedTracker
 from .outputs import EVENTS, DryRunOutput, KeysOutput, PadOutput, SocketOutput
-from .sources import ReadOnlyTreadmill, SimSource, TreadmillSource
+from .sources import InclineTreadmill, ReadOnlyTreadmill, SimSource, TreadmillSource
 
 TICK_S = 0.05
 PRINT_S = 0.5
@@ -98,39 +99,66 @@ def parse_args() -> argparse.Namespace:
     return parser.parse_args()
 
 
-def make_output(args: argparse.Namespace, config: Config, tracker: SpeedTracker):
+class HidingFormatter(logging.Formatter):
+    """Keeps the activation code out of messages; ifit logs it when the treadmill rejects it."""
+
+    secret = ""
+
+    def format(self, record: logging.LogRecord) -> str:
+        text = super().format(record)
+        return re.sub(re.escape(self.secret), "<hidden>", text, flags=re.I) if self.secret else text
+
+
+def make_source(args: argparse.Namespace, config: Config, on_sample):
+    if args.sim:
+        return SimSource(on_sample)
+
+    def connect() -> ReadOnlyTreadmill:
+        if config.incline.enabled and args.mode == "socket" and not args.dry_run:
+            return InclineTreadmill(config.address, config.read_timeout_s, config.incline)
+        return ReadOnlyTreadmill(config.address, config.read_timeout_s)
+
+    return TreadmillSource(connect, on_sample, incline_reset_pct=config.incline.reset_pct)
+
+
+def make_output(args: argparse.Namespace, config: Config, tracker: SpeedTracker, source):
     if args.dry_run:
         return DryRunOutput()
     if args.mode == "socket":
-        return SocketOutput(config.port, tracker)
+        allowed = args.sim or config.incline.enabled
+        return SocketOutput(
+            config.port,
+            tracker,
+            incline_source=source if allowed else None,
+            incline=config.incline,
+        )
     return PadOutput(config.pad) if args.mode == "pad" else KeysOutput(config.keys)
 
 
 def main() -> int:
     args = parse_args()
-    logging.basicConfig(level=logging.WARNING, format="\n%(levelname)s: %(message)s")
+    console = logging.StreamHandler()
+    console.setFormatter(HidingFormatter("\n%(levelname)s: %(message)s"))
+    logging.basicConfig(level=logging.WARNING, handlers=[console])
     try:
         path = args.config or LOCAL_CONFIG
         config = load(path) if args.config or path.exists() else Config()
         if not args.sim and not config.address:
             raise ValueError("no treadmill address: copy config.example.toml to config.local.toml")
         tracker = SpeedTracker(config.ema_s, config.stale_s)
-        output = make_output(args, config, tracker)
+        HidingFormatter.secret = bytes.fromhex(config.incline.activation_code or "").hex()
+        source = make_source(args, config, log_changes(tracker.update))
+        output = make_output(args, config, tracker, source)
     except (OSError, ValueError, TypeError, RuntimeError) as exc:
         print(f"Error: {exc}", file=sys.stderr)
         return 1
 
+    code = PANIC_KEYS[config.panic_key]
     if args.log:
         print(f"Logging to {start_event_log()}")
-    on_sample = log_changes(tracker.update)
-    if args.sim:
-        source = SimSource(on_sample)
-    else:
-        source = TreadmillSource(
-            lambda: ReadOnlyTreadmill(config.address, config.read_timeout_s), on_sample
-        )
-
-    code = PANIC_KEYS[config.panic_key]
+    if config.incline.enabled and not args.sim and not args.dry_run and args.mode == "socket":
+        low, high = config.incline.min_pct, config.incline.max_pct
+        print(f"INCLINE CONTROL IS ON: the game may tilt the treadmill from {low:g}% to {high:g}%.")
     print(f"Press {config.panic_key.upper()} (anywhere) or Ctrl+C (here) to stop.")
     started = False
     reason = "Ctrl+C"

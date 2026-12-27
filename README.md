@@ -4,14 +4,15 @@ Walk or run on an iFit treadmill to move your character in **GTA V Enhanced, Sto
 See [PLAN.md](PLAN.md) for the roadmap.
 
 A Python **bridge** reads the treadmill over Bluetooth, and a **mod** inside the game moves your character at
-the matching pace: a walk up to 4.0 mph, a jog from 4.1 and a sprint from 8. You steer with the camera.
+the matching pace: a walk up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let the
+autopilot follow a course or your map waypoint. Sessions are saved as FIT files.
 
 > **Never use this in GTA Online.** It needs BattlEye off, and simulated input can get you banned.
 
 ## Safety
 
-- The bridge only reads from the treadmill. It connects without the activation code, so it cannot start,
-  stop or change the speed of the belt. **Use the treadmill's own controls, and wear the safety key.**
+- The bridge never starts, stops or changes the speed of the belt. Unless you turn on
+  [incline control](#incline-control), it only reads, and connects without the activation code. **Use the treadmill's own controls, and wear the safety key.**
 - Stopping the bridge stops the avatar, **not the belt**.
 - If readings stop for 2 seconds, all input is released.
 
@@ -49,6 +50,7 @@ loses its signal, and repeats.
 | Key | What it does |
 |---|---|
 | Home | Follow the treadmill, or stop following |
+| Delete | Autopilot on or off |
 | F9 | Menu |
 | End | Stop following, and quit the bridge |
 
@@ -57,6 +59,36 @@ cannot get a wanted level; both can be turned off in the menu.
 
 **Speeds:** walking matches the belt. Jogging and sprinting are faster in the game than on the belt, because GTA's
 animations look slow at true speed. The speed, pace and distance on screen are always the treadmill's.
+
+## Courses and autopilot
+
+- **Courses** in the menu takes you to the start and follows its checkpoints. It lists the 14 marked for running;
+  "Show all courses" adds the other 26. You can resume an unfinished course.
+- **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. Without it, you steer.
+- **Wander** sends the autopilot to one random place after another.
+
+The autopilot does not watch for traffic. The courses come from [GTBikeV](https://github.com/gtbikev/courses).
+To add more, put the files in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunV\Courses`.
+
+## Activities
+
+Each session with a minute or more of movement is saved to
+`Documents\Rockstar Games\GTAV Enhanced\GTRunV\Activities` when you stop following, and once a minute until then.
+Distance and speed are the treadmill's. The route is the one you took in the game, placed on the Pacific Ocean.
+
+## Incline control
+
+**This moves the treadmill.** It is off until you turn it on in two places:
+
+1. In `bridge\config.local.toml`, under `[incline]`: `enabled = true` and your `activation_code`, which
+   `uv run ifit activate <address>` finds. Start with a low `max_pct`. Keep the code secret.
+2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
+
+Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
+most every 10 seconds, and only while the belt is moving. It goes back to `reset_pct` when you stop following, when
+you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
+
+**If Bluetooth drops, or you close the bridge's window, the incline stays where it is.** Use the console.
 
 ## Settings
 

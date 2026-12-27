@@ -27,6 +27,15 @@ class KeysConfig:
 
 
 @dataclass
+class InclineConfig:
+    enabled: bool = False
+    activation_code: str = field(default="", repr=False)
+    min_pct: float = 0.0
+    max_pct: float = 10.0
+    reset_pct: float = 0.0
+
+
+@dataclass
 class Config:
     address: str = ""
     ema_s: float = 1.0
@@ -36,6 +45,7 @@ class Config:
     port: int = 47800
     pad: PadConfig = field(default_factory=PadConfig)
     keys: KeysConfig = field(default_factory=KeysConfig)
+    incline: InclineConfig = field(default_factory=InclineConfig)
 
 
 def _build(cls: type, data: dict, where: str):
@@ -49,6 +59,7 @@ def parse(data: dict) -> Config:
     data = dict(data)
     data["pad"] = _build(PadConfig, data.get("pad", {}), "[pad]")
     data["keys"] = _build(KeysConfig, data.get("keys", {}), "[keys]")
+    data["incline"] = _build(InclineConfig, data.get("incline", {}), "[incline]")
     config = _build(Config, data, "the config file")
 
     if config.panic_key not in PANIC_KEYS:
@@ -65,6 +76,18 @@ def parse(data: dict) -> Config:
     for name, mode in (("pad", config.pad), ("keys", config.keys)):
         if not 0 < mode.jog_mph < mode.sprint_mph:
             raise ValueError(f"{name}.jog_mph must be above 0 and below {name}.sprint_mph")
+    incline = config.incline
+    if not isinstance(incline.enabled, bool):
+        raise ValueError("incline.enabled must be true or false")
+    if not 0 <= incline.min_pct <= incline.reset_pct <= incline.max_pct <= 15:
+        raise ValueError("incline limits must be: 0 <= min_pct <= reset_pct <= max_pct <= 15")
+    if incline.enabled:
+        try:
+            valid = len(bytes.fromhex(incline.activation_code)) > 0
+        except (TypeError, ValueError):
+            valid = False
+        if not valid:
+            raise ValueError("incline.enabled needs incline.activation_code (from `ifit activate`)")
     return config
 
 

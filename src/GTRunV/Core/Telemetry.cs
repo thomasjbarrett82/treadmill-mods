@@ -17,6 +17,9 @@ public sealed class Telemetry
     [DataMember(Name = "distance_m")] public double? DistanceM { get; private set; }
     [DataMember(Name = "incline_pct")] public double? InclinePct { get; private set; }
 
+    /// The bridge will accept incline requests.
+    [DataMember(Name = "can_incline")] public bool CanIncline { get; private set; }
+
     /// Null if the line is damaged or makes no sense.
     public static Telemetry? Parse(string line)
     {

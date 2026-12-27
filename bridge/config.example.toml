@@ -1,5 +1,5 @@
 # Copy to config.local.toml (git-ignored) and edit. Every setting except address is optional.
-# There is no activation code here on purpose: the bridge only reads from the treadmill.
+# The bridge only reads from the treadmill unless you enable [incline].
 
 address = "AA:BB:CC:DD:EE:FF"  # from `ifit scan`
 
@@ -22,3 +22,12 @@ jog_mph = 4.1         # tap Shift once to switch between walking and jogging
 sprint_mph = 8.0      # hold Shift from this speed
 forward = "w"
 sprint = "shiftleft"
+
+[incline]
+# Lets the game raise and lower the treadmill as the road climbs. THIS MOVES THE TREADMILL.
+# It also has to be turned on in the mod's menu. Speed and start/stop are never sent.
+enabled = false
+activation_code = ""  # from `ifit activate <address>`; keep it secret
+min_pct = 0.0
+max_pct = 10.0        # try a low limit first
+reset_pct = 0.0       # goes back to this when you stop, or 10 s after the game disappears

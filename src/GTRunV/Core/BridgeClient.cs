@@ -1,7 +1,9 @@
 using System;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
+using System.Text;
 using System.Threading;
 
 namespace GTRunV.Core;
@@ -23,6 +25,7 @@ public sealed class BridgeClient : IDisposable
     readonly ManualResetEventSlim stop = new(false);
     readonly object gate = new();
     TcpClient? socket;
+    NetworkStream? stream; // set only while connected; guarded by gate
     volatile Reading? latest;
     volatile bool connected;
 
@@ -44,7 +47,7 @@ public sealed class BridgeClient : IDisposable
         {
             try
             {
-                using var client = new TcpClient { ReceiveTimeout = StaleMs };
+                using var client = new TcpClient { ReceiveTimeout = StaleMs, SendTimeout = 200, NoDelay = true };
                 lock (gate)
                 {
                     if (stop.IsSet) return;
@@ -52,6 +55,7 @@ public sealed class BridgeClient : IDisposable
                 }
                 client.Connect("127.0.0.1", port);
                 using var reader = new StreamReader(client.GetStream());
+                lock (gate) stream = client.GetStream();
                 connected = true;
                 while (reader.ReadLine() is { } line)
                     if (Telemetry.Parse(line) is { } data)
@@ -63,8 +67,22 @@ public sealed class BridgeClient : IDisposable
                 // exception that escapes a background thread takes the whole game down.
             }
             connected = false;
+            lock (gate) stream = null;
             latest = null; // or the old speed would come back on reconnecting
             stop.Wait(RetryMs);
+        }
+    }
+
+    /// Asks for a treadmill incline, or with null for it to be put back. The bridge applies its own limits.
+    public bool RequestIncline(double? pct)
+    {
+        string value = pct?.ToString("0.0", CultureInfo.InvariantCulture) ?? "null";
+        byte[] line = Encoding.ASCII.GetBytes("{\"cmd\":\"set_incline\",\"pct\":" + value + "}\n");
+        lock (gate)
+        {
+            if (stream == null) return false;
+            try { stream.Write(line, 0, line.Length); return true; }
+            catch (Exception e) when (e is IOException or ObjectDisposedException or InvalidOperationException) { return false; }
         }
     }
 

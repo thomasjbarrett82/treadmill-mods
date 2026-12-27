@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using GTRunV.Core;
 
@@ -12,12 +14,28 @@ public sealed class ModSettings
     public static readonly string GameFolder = Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Rockstar Games", "GTAV Enhanced");
     static readonly string FilePath = Path.Combine(GameFolder, "ModSettings", "GTRunVConfig.ini");
+    public static readonly string ActivityFolder = Path.Combine(GameFolder, "GTRunV", "Activities");
+    public static readonly string ProgressFile = Path.Combine(GameFolder, "GTRunV", "course-progress.txt");
 
-    public Keys MenuKey = Keys.F9, ToggleKey = Keys.Home, StopKey = Keys.End;
+    /// Our courses, then any GTBikeV ones (it uses the Legacy folder name), then the user's own.
+    public IEnumerable<string> AllCourseFolders => new[]
+    {
+        Path.Combine(GameFolder, "ModSettings", "GTRunV", "Courses"),
+        Path.Combine(GameFolder, "ModSettings"),
+        Path.Combine(Path.GetDirectoryName(GameFolder)!, "GTA V", "ModSettings"),
+    }.Concat(CourseFolders.Split(new[] { ';' }, StringSplitOptions.RemoveEmptyEntries).Select(f => f.Trim()));
+
+    public Keys MenuKey = Keys.F9, ToggleKey = Keys.Home, AutopilotKey = Keys.Delete, StopKey = Keys.End;
     public Units Units = Units.Imperial;
     public bool ShowHud = true;
     public int BridgePort = 47800;
     public bool PeopleIgnoreMe = true, NoWantedLevel = true, NoRagdoll = false;
+    public bool InclineControl = false, InclineDryRun = false;
+    public double InclineScale = 1, InclineMin = 0, InclineMax = 6;
+    public string CourseFolders = "";
+    public bool ShowAllCourses = false;
+    public bool RecordActivities = true;
+    public double GpsLat = GeoMap.DefaultLat, GpsLong = GeoMap.DefaultLong;
 
     public string? Problem { get; private set; }
     bool readFailed; // then never overwrite the file with defaults
@@ -31,6 +49,7 @@ public sealed class ModSettings
             var ini = IniFile.Parse(File.ReadAllText(FilePath));
             s.MenuKey = ini.Choice("MAIN.MenuKey", s.MenuKey);
             s.ToggleKey = ini.Choice("MAIN.ToggleKey", s.ToggleKey);
+            s.AutopilotKey = ini.Choice("MAIN.AutopilotKey", s.AutopilotKey);
             s.StopKey = ini.Choice("MAIN.StopKey", s.StopKey);
             s.Units = ini.Choice("MAIN.Units", s.Units);
             s.ShowHud = ini.Flag("MAIN.ShowHud", s.ShowHud);
@@ -38,6 +57,17 @@ public sealed class ModSettings
             s.PeopleIgnoreMe = ini.Flag("SAFETY.PeopleIgnoreMe", s.PeopleIgnoreMe);
             s.NoWantedLevel = ini.Flag("SAFETY.NoWantedLevel", s.NoWantedLevel);
             s.NoRagdoll = ini.Flag("SAFETY.NoRagdoll", s.NoRagdoll);
+            s.InclineControl = ini.Flag("INCLINE.Control", s.InclineControl);
+            s.InclineDryRun = ini.Flag("INCLINE.DryRun", s.InclineDryRun);
+            s.InclineScale = ini.Number("INCLINE.Scale", s.InclineScale, 0, 2);
+            s.InclineMin = ini.Number("INCLINE.MinPct", s.InclineMin, 0, 15);
+            s.InclineMax = ini.Number("INCLINE.MaxPct", s.InclineMax, s.InclineMin, 15);
+            s.CourseFolders = ini.Text("COURSES.Folders", s.CourseFolders);
+            s.ShowAllCourses = ini.Flag("COURSES.ShowAll", s.ShowAllCourses);
+            s.RecordActivities = ini.Flag("ACTIVITY.Record", s.RecordActivities);
+            s.GpsLat = ini.Number("ACTIVITY.InitialGPSPointLat", s.GpsLat, -80, 80);
+            s.GpsLong = ini.Number("ACTIVITY.InitialGPSPointLong", s.GpsLong, -179, 179);
+            if (s.InclineMax < s.InclineMin) s.InclineMax = s.InclineMin;
             if (ini.Problems.Count > 0) s.Problem = "Ignored bad settings: " + string.Join(", ", ini.Problems);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException)
@@ -51,13 +81,14 @@ public sealed class ModSettings
     public void Save()
     {
         if (readFailed) return;
-        string text = $"""
+        string text = FormattableString.Invariant($"""
             ; GTRunV settings. Press Insert in the game to reload after editing.
             ; Key names: https://learn.microsoft.com/dotnet/api/system.windows.forms.keys
 
             [MAIN]
             MenuKey={MenuKey}
             ToggleKey={ToggleKey}
+            AutopilotKey={AutopilotKey}
             StopKey={StopKey}
             ; Imperial or Metric
             Units={Units}
@@ -73,7 +104,28 @@ public sealed class ModSettings
             NoWantedLevel={NoWantedLevel}
             NoRagdoll={NoRagdoll}
 
-            """;
+            [INCLINE]
+            ; Tilts the real treadmill to match the road. The bridge must allow it too.
+            Control={InclineControl}
+            ; Show the changes on screen without sending them
+            DryRun={InclineDryRun}
+            Scale={InclineScale}
+            MinPct={InclineMin}
+            MaxPct={InclineMax}
+
+            [COURSES]
+            ; More folders to search, separated by semicolons
+            Folders={CourseFolders}
+            ; Include courses not marked as suitable for running
+            ShowAll={ShowAllCourses}
+
+            [ACTIVITY]
+            Record={RecordActivities}
+            ; Where on Earth the middle of the game map goes in activity files
+            InitialGPSPointLat={GpsLat}
+            InitialGPSPointLong={GpsLong}
+
+            """);
         try { IniFile.Write(FilePath, text); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { Problem = "Could not save the settings: " + e.Message; }
     }
