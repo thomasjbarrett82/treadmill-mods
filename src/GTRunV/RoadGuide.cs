@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Linq;
+using System.Runtime.InteropServices;
 using GTA;
 using GTA.Math;
 using GTA.Native;
@@ -47,7 +48,9 @@ sealed class GameRoads : IRoadMap
     {
         if (known.TryGetValue(node.Handle, out var entry)) return entry.Road;
         var flags = node.GetVehicleNodePropertyFlags();
-        double cost = (flags & VehiclePathNodePropertyFlags.Highway) != 0 ? 4 : (flags & VehiclePathNodePropertyFlags.TunnelOrInterior) != 0 ? 2 : 1;
+        // SHVDN 3.9.0.6 reports every road as a highway, so read the flag itself.
+        bool highway = (Marshal.ReadByte(node.MemoryAddress, 36) & 0x40) != 0;
+        double cost = highway ? 4 : (flags & VehiclePathNodePropertyFlags.TunnelOrInterior) != 0 ? 2 : 1;
         int lanes = 1;
         foreach (var link in node.GetAllPathNodeLinks() ?? Array.Empty<PathNodeLink>())
             lanes = Math.Max(lanes, link.ForwardLaneCount + link.BackwardLaneCount);
@@ -55,6 +58,71 @@ sealed class GameRoads : IRoadMap
         var road = new RoadNode(node.Handle, at.X, at.Y, at.Z, cost, Math.Min(lanes, 6) * 2.7); // lanes are 5.4 m wide
         known[node.Handle] = (node, road);
         return road;
+    }
+
+    /// The streets and crosswalks around a point.
+    public StreetMap Streets(Vector3 at, float radius)
+    {
+        var map = new StreetMap();
+        // Alleys and driveways are switched off for traffic. People just walk across those.
+        foreach (var node in PathFind.GetNearbyVehicleNodes(at, radius, Usable).Where(n => !n.IsSwitchedOff))
+            foreach (var link in node.GetAllPathNodeLinks())
+                if (link.TargetPathNode is { IsLoaded: true, IsSwitchedOff: false } target && Math.Abs(node.Position.Z - at.Z) < 8)
+                    map.AddStreet(ToSpot(node.Position), ToSpot(target.Position));
+
+        foreach (int area in Areas(at, radius))
+            foreach (var (id, a, other, b) in Crosswalks(area))
+                if (a.DistanceTo2D(at) < radius && Math.Abs(a.Z - at.Z) < 8) map.AddCrosswalk(id, ToSpot(a), other, ToSpot(b));
+        return map;
+    }
+
+    static Spot ToSpot(Vector3 v) => new(v.X, v.Y, v.Z);
+
+    /// The map is divided into squares of 512 m, numbered in rows of 32.
+    static IEnumerable<int> Areas(Vector3 at, float radius)
+    {
+        static int Index(float v) => Math.Max(0, Math.Min(31, (int)((v + 8192) / 512)));
+        for (int y = Index(at.Y - radius); y <= Index(at.Y + radius); y++)
+            for (int x = Index(at.X - radius); x <= Index(at.X + radius); x++)
+                yield return y * 32 + x;
+    }
+
+    readonly Dictionary<int, List<(int, Vector3, int, Vector3)>> crosswalks = new();
+    PathNode? reader;
+
+    /// Crosswalks are road nodes too, but of a kind that SHVDN does not list, so look through them all.
+    List<(int Id, Vector3 At, int Other, Vector3 OtherAt)> Crosswalks(int area)
+    {
+        if (crosswalks.TryGetValue(area, out var found)) return found;
+        found = new();
+        reader ??= PathFind.GetClosestVehicleNode(Game.Player.Character.Position, 1000f); // any node will do
+        if (reader == null) return found;
+        for (int i = 0; i < 65536; i++)
+        {
+            int id = (i << 16) + area + 1;
+            if (!IsCrosswalk(id)) { if (reader.IsLoaded) continue; else break; }
+            var at = reader.Position;
+            foreach (var link in reader.GetAllPathNodeLinks())
+            {
+                if (link.TargetPathNode is not { } target) continue;
+                int other = target.Handle;
+                if (IsCrosswalk(other)) found.Add((id, at, other, reader.Position));
+                Select(id);
+            }
+        }
+        if (found.Count > 0) crosswalks[area] = found;
+        return found;
+    }
+
+    void Select(int handle) => reader!.NativeValue = unchecked((ulong)handle);
+
+    bool IsCrosswalk(int handle)
+    {
+        Select(handle);
+        var address = reader!.MemoryAddress;
+        if (address == IntPtr.Zero) return false;
+        // The kind of node, in the top 5 bits: 10 = crosswalk, 18 = crosswalk without waiting.
+        return ((ushort)Marshal.ReadInt16(address, 32) >> 11) is 10 or 18;
     }
 }
 
@@ -78,14 +146,20 @@ public sealed class RoadGuide
     int side = 1; // 1 = left, facing the traffic
     int missed;
 
-    /// The current point is on a sidewalk.
-    public bool OnPavement { get; private set; }
+    SidewalkPlan? plan;
+    double laid, lastPavement; // metres along the route
+    Spot last;
+    StreetMap? streets;
+    Vector3 streetsAt;
+
+    /// What the way to the current point leads over.
+    public Surface Surface { get; private set; }
 
     /// What to show the user, or empty when all is well.
     public string Problem { get; private set; } = "";
 
     /// Finds the next point to walk to. destination null = follow the road. Returns false if there is none (yet).
-    public bool TryGetPoint(Vector3 here, Vector3? destination, WalkOn on, out Vector3 point)
+    public bool TryGetPoint(Vector3 here, Vector3? destination, WalkOn on, bool useCrosswalks, out Vector3 point)
     {
         point = aim;
         // The game only keeps nearby roads in memory. Ask for all of them, to plan further.
@@ -100,7 +174,7 @@ public sealed class RoadGuide
         bool lost = route != null && route.OffRoute > 60 + route.Nodes[0].HalfWidth && sincePlan.Elapsed.TotalSeconds > 5;
         bool retry = planned && route == null && search == null && sincePlan.Elapsed.TotalSeconds > 10;
         if (!planned || goal != destination || lost || retry) Plan(here, destination);
-        if (on != walkOn) (walkOn, aimAt) = (on, double.MinValue);
+        if (on != walkOn) (walkOn, aimAt, plan) = (on, double.MinValue, null);
 
         if (search != null)
         {
@@ -125,11 +199,24 @@ public sealed class RoadGuide
         // The last stretch leaves the road.
         if (destination is { } end && (route.Remaining < Lookahead || here.DistanceTo2D(end) < Lookahead)) return false;
 
+        if (on == WalkOn.Sidewalks)
+        {
+            LaySidewalk(here, useCrosswalks);
+            for (int i = 0; i < 5 && plan!.Empty; i++) LaySidewalk(here, useCrosswalks); // just started
+            if (plan!.Next(here.X, here.Y, route.Progress, 20, sincePlan.Elapsed.TotalSeconds) is { } next)
+            {
+                Surface = next.Surface;
+                point = aim = new Vector3((float)next.X, (float)next.Y, (float)next.Z);
+                return true;
+            }
+        }
+
+        Surface = Surface.Road;
         double ahead = route.Progress + Lookahead;
         if (aimAt == double.MinValue || ahead - aimAt >= Step || ahead < aimAt - Lookahead)
         {
             aimAt = ahead;
-            aim = Place(ahead);
+            aim = RoadEdge(ahead);
         }
         point = aim;
         return true;
@@ -139,13 +226,13 @@ public sealed class RoadGuide
     {
         if (loading != null) Function.Call<bool>(Hash.LOAD_ALL_PATH_NODES, false);
         (planned, loaded, loading, route, search, wanderer, goal) = (false, false, null, null, null, null, null);
-        (aim, aimAt, Problem, OnPavement) = (default, double.MinValue, "", false);
+        (aim, aimAt, Problem, plan, streets) = (default, double.MinValue, "", null, null);
         roads = new GameRoads();
     }
 
     void Plan(Vector3 here, Vector3? destination)
     {
-        (planned, goal, route, search, wanderer, aimAt) = (true, destination, null, null, null, double.MinValue);
+        (planned, goal, route, search, wanderer, aimAt, plan) = (true, destination, null, null, null, double.MinValue, null);
         sincePlan.Restart();
         Problem = "no road here";
         if (roads.Nearest(here) is not { } start) return;
@@ -164,29 +251,56 @@ public sealed class RoadGuide
         Problem = "";
     }
 
-    /// Picks the spot across the road's width: near its edge, or on the sidewalk if there is one.
-    Vector3 Place(double metres)
+    /// Plans the sidewalk about 60 m ahead, one step a frame.
+    void LaySidewalk(Vector3 here, bool useCrosswalks)
+    {
+        if (plan == null)
+        {
+            plan = new SidewalkPlan();
+            laid = lastPavement = route!.Progress;
+            last = new Spot(here.X, here.Y, here.Z);
+            missed = 0;
+            // Start on the side the walker is already on.
+            var near = route.PointAt(laid);
+            side = (here.X - near.X) * -near.DirY + (here.Y - near.Y) * near.DirX >= 0 ? 1 : -1;
+        }
+        if (laid >= Math.Min(route!.Progress + 60, route.Progress + route.Remaining)) return;
+        laid += Step;
+        var p = route.PointAt(laid);
+        var middle = new Vector3((float)p.X, (float)p.Y, (float)p.Z);
+        var left = new Vector3((float)-p.DirY, (float)p.DirX, 0);
+
+        var found = Pavement(middle, left, side, p.HalfWidth);
+        if (found != null) missed = 0;
+        // Change sides only if this one has had none for a while, not at every driveway.
+        else if (++missed >= 3 && Pavement(middle, left, -side, p.HalfWidth) is { } other) (found, side, missed) = (other, -side, 0);
+
+        if (found is { } at)
+        {
+            var next = new Spot(at.X, at.Y, at.Z);
+            if (useCrosswalks)
+            {
+                if (streets == null || streetsAt.DistanceTo2D(at) > 40) (streets, streetsAt) = (roads.Streets(at, 130f), at);
+                foreach (var via in streets.Via(last, next)) plan.Add(via, laid, true);
+            }
+            plan.Add(next, laid, false);
+            (last, lastPavement) = (next, laid);
+        }
+        else if (laid - lastPavement >= 40) // a junction has short gaps; this is a road without sidewalks
+        {
+            var edge = RoadEdge(laid);
+            last = new Spot(edge.X, edge.Y, edge.Z, Surface.Road);
+            plan.Add(last, laid, false);
+        }
+    }
+
+    /// A spot just inside the road's edge.
+    Vector3 RoadEdge(double metres)
     {
         var p = route!.PointAt(metres);
         var middle = new Vector3((float)p.X, (float)p.Y, (float)p.Z);
-        var left = new Vector3((float)-p.DirY, (float)p.DirX, 0);
-        OnPavement = false;
-        if (walkOn == WalkOn.Sidewalks)
-        {
-            if (Pavement(middle, left, side, p.HalfWidth) is { } same)
-            {
-                (missed, OnPavement) = (0, true);
-                return same;
-            }
-            // Cross over only if this side has had none for a while, not at every driveway.
-            if (++missed >= 3 && Pavement(middle, left, -side, p.HalfWidth) is { } other)
-            {
-                (side, missed, OnPavement) = (-side, 0, true);
-                return other;
-            }
-        }
-        double edge = Edge(middle, left * side, p.HalfWidth);
-        return OnGround(middle + left * side * (float)Math.Max(edge - 1.5, 0));
+        var across = new Vector3((float)-p.DirY, (float)p.DirX, 0) * (walkOn == WalkOn.Sidewalks ? side : 1);
+        return OnGround(middle + across * (float)Math.Max(Edge(middle, across, p.HalfWidth) - 1.5, 0));
     }
 
     /// The nearest sidewalk on one side of the road, or null.

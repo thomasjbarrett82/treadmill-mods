@@ -20,8 +20,8 @@ public sealed class Navigator
     readonly Mover mover;
     readonly ProgressStore store = new(ModSettings.ProgressFile);
     readonly Random random = new();
-    readonly LookAround lookAround = new(new Random());
-    readonly Stopwatch sinceLook = Stopwatch.StartNew();
+    readonly LookCamera camera;
+    readonly KeepAwake awake;
     readonly List<Prop> props = new();
     readonly Stopwatch sinceProgress = Stopwatch.StartNew();
 
@@ -35,7 +35,11 @@ public sealed class Navigator
     Vector3 progressFrom;
     int stuck;
 
-    public Navigator(Mover mover, ModSettings settings) => (this.mover, this.settings) = (mover, settings);
+    public Navigator(Mover mover, ModSettings settings, KeepAwake awake)
+    {
+        (this.mover, this.settings, this.awake) = (mover, settings, awake);
+        camera = new LookCamera(settings);
+    }
 
     public CourseLibrary Library { get; set; } = new();
     public bool Autopilot
@@ -66,11 +70,24 @@ public sealed class Navigator
         StopWandering();
         var progress = new CourseProgress(chosen, index);
         var start = V(chosen.StartFor(progress.Index));
+        camera.Stop();
         mover.Teleport(start, (V(progress.Next!) - start).ToHeading());
         course = progress;
         SpawnProps(chosen);
         ResetStuck();
         Notification.PostTicker($"{chosen.Name}: waypoint {progress.Index + 1} of {chosen.WayPointList.Count}.", true);
+    }
+
+    /// Only call this from Tick: it teleports. Ends any course, which can be resumed from the menu.
+    public void JumpTo(Place place)
+    {
+        StopCourse();
+        StopWandering();
+        guide.Reset();
+        camera.Stop();
+        mover.Teleport(V(place.At), 0);
+        ResetStuck();
+        Notification.PostTicker(place.Name, true);
     }
 
     public void StopCourse()
@@ -98,6 +115,7 @@ public sealed class Navigator
 
     public void Dispose()
     {
+        camera.Stop();
         StopCourse();
         guide.Reset();
     }
@@ -124,6 +142,7 @@ public sealed class Navigator
     public void Update(bool counts)
     {
         Status = "";
+        camera.Tick();
         var here = Me.Position;
 
         if (counts && course != null && course.Update(here.X, here.Y))
@@ -187,10 +206,10 @@ public sealed class Navigator
             aim = straight;
             mover.Towards(aim - here, pace);
         }
-        else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, settings.WalkOn, out aim))
+        else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, settings.WalkOn, settings.UseCrosswalks, out aim))
         {
-            mover.Along(aim, guide.OnPavement, pace);
-            Status += guide.OnPavement ? "   (sidewalk)" : "   (road)";
+            mover.Along(aim, guide.Surface == Surface.Sidewalk, pace);
+            Status += $"   ({guide.Surface.ToString().ToLowerInvariant()})";
         }
         else if (target is { } end)
         {
@@ -210,25 +229,7 @@ public sealed class Navigator
         }
         Status = "Autopilot   " + Status;
         Unstick(here, aim, pace);
-        if (settings.LookAround) Look();
-    }
-
-    /// Only ever called while the autopilot is steering: otherwise the camera sets the direction.
-    void Look()
-    {
-        double elapsed = sinceLook.Elapsed.TotalSeconds;
-        sinceLook.Restart();
-        if (elapsed > 0.5) // back from a stop, or just switched on
-        {
-            lookAround.Stop();
-            elapsed = 0;
-        }
-        bool userIsLooking = Math.Abs(Game.GetControlValueNormalized(Control.LookLeftRight)) > 0.05f
-            || Math.Abs(Game.GetControlValueNormalized(Control.LookUpDown)) > 0.05f
-            || GameplayCamera.IsLookingBehind;
-        if (lookAround.Update(elapsed, Me.Heading, GameplayCamera.RelativeHeading, GameplayCamera.RelativePitch, userIsLooking) is not { } look) return;
-        GameplayCamera.RelativeHeading = (float)look.Side;
-        GameplayCamera.RelativePitch = (float)look.Up;
+        camera.Update(awake.JustNudged);
     }
 
     /// Where the autopilot should go, or null to just follow the road.

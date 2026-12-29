@@ -14,7 +14,8 @@ public class Phase3Tests
     {
         var library = CourseLibrary.Load(new[] { Courses(), Courses(), @"C:\no such folder", "bad|path" });
         Assert.Equal(40, library.Courses.Count);
-        Assert.Equal(14, library.Courses.Count(c => c.ForRunning));
+        Assert.Equal(15, library.Courses.Count(c => c.ForRunning)); // 14, and one the index does not list
+        Assert.All(library.Courses, c => Assert.NotNull(c.Description)); // the menu fails on null
         Assert.Equal(155 * 2, library.Destinations.Count);
         var alamo = library.Courses.Single(c => c.Name == "Alamo Sea");
         Assert.Equal((17, 1988f, true), (alamo.WayPointList.Count, alamo.StartPoint.X, alamo.ForRunning));

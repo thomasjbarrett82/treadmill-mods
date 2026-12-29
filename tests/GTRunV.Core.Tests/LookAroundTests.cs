@@ -9,42 +9,30 @@ public class LookAroundTests
     const double Frame = 1 / 60.0;
 
     [Fact]
-    public void Looks_every_way_slowly_and_stays_within_30_degrees()
+    public void Glances_every_20_seconds_for_5_seconds_and_returns_to_the_front()
     {
         var look = new LookAround(new Random(1));
-        double side = 0, up = 0, movedAt = 0;
-        var moves = new List<double>();
-        bool still = true, left = false, right = false, high = false;
-        for (double t = 0; t < 3600; t += Frame)
+        double heading = 350, pitch = 0;
+        var kinds = new HashSet<string>();
+        for (int cycle = 0; cycle < 60; cycle++)
         {
-            var next = look.Update(Frame, 350, side, up, false)!.Value;
-            double speed = Math.Max(Math.Abs(next.Side - side), Math.Abs(next.Up - up)) / Frame;
-            Assert.InRange(speed, 0, 25); // degrees a second
-            (side, up) = next;
-            Assert.InRange(side, -30.01, 30.01);
-            Assert.InRange(up, -0.01, 30.01);
-            (left, right, high) = (left || side > 14, right || side < -14, high || up > 14);
-            if (still && speed > 0.05) { moves.Add(t - movedAt); movedAt = t; still = false; }
-            else if (speed < 0.001) still = true;
+            double held = 0, front = 0;
+            for (double t = 0; t < 20; t += Frame)
+            {
+                var next = look.Update(Frame, 350, heading, pitch, false)!.Value;
+                Assert.InRange(Math.Max(Math.Abs(next.Heading - heading), Math.Abs(next.Pitch - pitch)) / Frame, 0, 25); // degrees a second
+                (heading, pitch) = next;
+                double side = heading - 350;
+                Assert.InRange(side, -45.01, 45.01);
+                Assert.InRange(pitch, -0.01, 20.01);
+                if (Math.Abs(side) > 42 || pitch > 18.7) { held += Frame; kinds.Add(side > 1 ? "left" : side < -1 ? "right" : "up"); }
+                if (Math.Abs(side) < 1 && pitch < 1) front += Frame;
+            }
+            if (cycle == 0) { Assert.Equal(0, held); continue; } // starts by looking ahead
+            Assert.InRange(held, 4.5, 6.5);
+            Assert.InRange(front, 4, 9);
         }
-        Assert.True(left && right && high);
-        Assert.InRange(moves.Count, 85, 125);
-        Assert.All(moves, gap => Assert.InRange(gap, 29.5, 40.5));
-    }
-
-    [Fact]
-    public void Starts_from_the_current_view_and_softens_the_walkers_turns()
-    {
-        var look = new LookAround(new Random(1));
-        var first = look.Update(Frame, 350, 80, -20, false)!.Value;
-        Assert.InRange(first.Side, 79, 80);
-        Assert.InRange(first.Up, -20, -19);
-        for (int i = 0; i < 1200; i++) first = look.Update(Frame, 350, 0, 0, false)!.Value;
-        Assert.InRange(first.Side, -0.1, 0.1);
-        // The walker turns 90 degrees across north: the camera keeps its view, then follows.
-        Assert.InRange(look.Update(Frame, 80, 0, 0, false)!.Value.Side, -90, -89);
-        for (int i = 0; i < 500; i++) first = look.Update(Frame, 80, 0, 0, false)!.Value;
-        Assert.InRange(first.Side, -1, 1);
+        Assert.Equal(3, kinds.Count);
     }
 
     [Fact]
@@ -54,9 +42,36 @@ public class LookAroundTests
         look.Update(Frame, 0, 0, 0, false);
         Assert.Null(look.Update(Frame, 0, 100, 5, true));
         double t = 0;
-        (double Side, double Up)? back;
+        (double Heading, double Pitch)? back;
         while ((back = look.Update(Frame, 0, 100, 5, false)) == null) t += Frame;
-        Assert.InRange(t, 29.9, 40.1);
-        Assert.InRange(back.Value.Side, 99, 100); // no jump
+        Assert.InRange(t, 19.9, 20.1);
+        Assert.InRange(back.Value.Heading, 99, 100); // no jump
+    }
+
+    [Fact]
+    public void Glances_after_one_wait_not_two_once_the_user_lets_go()
+    {
+        var look = new LookAround(new Random(1));
+        look.Update(Frame, 0, 0, 0, true);
+        double heading = 0, pitch = 0;
+        for (double t = 0; t < 20 + LookAround.TurnSeconds; t += Frame)
+            if (look.Update(Frame, 0, heading, pitch, false) is { } next) (heading, pitch) = next;
+        Assert.True(Math.Abs(heading) > 40 || pitch > 17);
+    }
+
+    [Fact]
+    public void Camera_turns_smoothly_when_the_walker_jerks_round()
+    {
+        var look = new LookAround(new Random(1));
+        double walker = 0, camera = 0, speed = 0;
+        for (int i = 0; i < 900; i++)
+        {
+            if (i is > 100 and < 160) walker += i % 7 == 0 ? 9 : -0.5; // uneven, and past north
+            double next = look.Update(Frame, walker % 360, camera, 0, false)!.Value.Heading;
+            double nextSpeed = (next - camera) / Frame;
+            Assert.InRange(Math.Abs(nextSpeed - speed), 0, 2); // degrees a second, per frame
+            (camera, speed) = (next, nextSpeed);
+        }
+        Assert.Equal(walker, camera, 0);
     }
 }

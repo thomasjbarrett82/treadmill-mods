@@ -235,8 +235,12 @@ other hardware, deferred until someone can test it.
   checkpoint with `Routed:"False"` gets a straight line. The first version used `GET_POS_ALONG_GPS_TYPE_ROUTE`; a
   recorded run (2026-12-27) went straight to the checkpoint instead of along the road.
   After about 12 s without progress, the character hops a few metres ahead.
-- **Look around** (`Core/LookAround.cs`, optional): moves the camera up to 30 degrees while the autopilot steers, never
-  when the camera sets the direction.
+- **Sidewalks** (`Core/Sidewalks.cs`): spots are planned 60 m ahead. Where the way would cross a street, a shortest-path
+  search goes through the crosswalks, which are road nodes of kind 10 and 18. SHVDN does not list those, so `RoadGuide`
+  reads the kind from the node's memory through SHVDN's `PathNode.MemoryAddress` (offsets as in SHVDN 3.9.0.6). It reads
+  the highway flag the same way, because SHVDN reports every road as a highway.
+- **Look around** (`Core/LookAround.cs`, `LookCamera.cs`, optional): a scripted camera aimed by the compass, because the
+  game's own can only be aimed relative to the character and jerks when it turns. Only while the autopilot steers.
 - Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.
 
 ### 4. Courses (`Core/Course.cs`, `Navigator.cs`)

@@ -23,6 +23,7 @@ public sealed class Runner : Script
     readonly Navigator navigator;
     readonly InclineControl incline;
     readonly PaceSelector pace = new();
+    readonly KeepAwake awake = new();
     readonly HashSet<Keys> held = new();
     readonly Stopwatch frame = Stopwatch.StartNew(); // real time, like the treadmill's distance
 
@@ -37,9 +38,9 @@ public sealed class Runner : Script
         bridge = new BridgeClient(settings.BridgePort);
         mover = new Mover(settings);
         incline = new InclineControl(settings, bridge);
-        navigator = new Navigator(mover, settings) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
+        navigator = new Navigator(mover, settings, awake) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
-        menu = new ModMenu(settings, navigator, SetActive, DiscardActivity);
+        menu = new ModMenu(settings, navigator, SetActive, DiscardActivity, () => active);
         Tick += OnTick;
         KeyDown += OnKeyDown;
         KeyUp += (_, e) => held.Remove(e.KeyCode);
@@ -50,6 +51,7 @@ public sealed class Runner : Script
 
     void OnKeyDown(object sender, KeyEventArgs e)
     {
+        if (menu.TakeKey(e.KeyCode)) { held.Add(e.KeyCode); return; }
         if (e.KeyCode == settings.StopKey) { SetActive(false); return; }
         if (!held.Add(e.KeyCode)) return; // Windows repeats a held key
         if (e.KeyCode == settings.ToggleKey) SetActive(!active);
@@ -128,6 +130,7 @@ public sealed class Runner : Script
             return;
         }
 
+        if (settings.KeepAwake) awake.Update();
         var data = bridge.Current;
         double mps = data?.SpeedMps ?? 0;
         pace.Update(canMove ? mps * PaceSelector.MphPerMps : 0);

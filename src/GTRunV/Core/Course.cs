@@ -48,6 +48,7 @@ public sealed class Course
     [DataMember] public List<CourseProp>? Props { get; private set; }
     [DataMember(IsRequired = true)] public List<WayPoint> WayPointList { get; private set; } = new();
 
+    // Set in Parse: the JSON reader skips the usual starting values.
     public string Description { get; internal set; } = "";
 
     /// False only when the index says the course is not for running.
@@ -60,6 +61,7 @@ public sealed class Course
     public static Course? Parse(string text)
     {
         var course = Json.Read<Course>(text);
+        if (course != null) (course.Description, course.ForRunning) = ("", true);
         return course is { WayPointList.Count: > 0, StartPoint: not null } && !string.IsNullOrWhiteSpace(course.Name)
             && course.WayPointList.All(w => w != null) ? course : null;
     }

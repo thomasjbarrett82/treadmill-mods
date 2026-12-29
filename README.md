@@ -68,8 +68,12 @@ animations look slow at true speed. The speed, pace and distance on screen are a
   follows the road you are on. Without autopilot, you steer.
 - **Autopilot walks on** in the menu: *Roads* keeps to the road's edge, *Sidewalks* uses them where there are any and the
   road's edge elsewhere, and *Direct* goes the shortest way over any ground. Off-road checkpoints are always direct.
-- **Look around on autopilot** in the menu slowly turns the camera left, right, up or ahead every 30 to 40 seconds.
-  Move the camera yourself and it leaves it alone for that long.
+- **Use crosswalks:** on sidewalks, it crosses streets at a crosswalk if there is one within a short detour. It does not
+  wait for the lights.
+- **Places** in the menu takes you to one of 43 named spots around the map.
+- **Camera** in the menu: look around on autopilot. Every 20 seconds the camera glances 45 degrees to a side or 20 up, for
+  5 seconds; all of that can be changed. Move the camera yourself to take over.
+  If it does not look around, `Documents\Rockstar Games\GTAV Enhanced\GTRunV\camera.log` shows why.
 - **Wander** sends the autopilot to one random place after another.
 
 The autopilot does not watch for traffic. The courses come from [GTBikeV](https://github.com/gtbikev/courses).
@@ -97,12 +101,14 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 ## Settings
 
-- The menu, or `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`. Press Insert in the game to
-  reload after editing, before using the menu, which saves over the file.
+- The menu has every setting, including the keys. They are kept in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`. Press Insert
+  in the game to reload after editing it, before using the menu, which saves over the file.
 - `bridge\config.local.toml` for the treadmill address and speed smoothing.
 
 ## Troubleshooting
 
+- **A screensaver starts while you walk:** check that "Prevent screensavers" is on under Options. It presses F15, an
+  unused key, every 50 seconds while following the treadmill.
 - **`Bridge not running` in the game:** start the bridge, and check that `port` in its config matches
   `BridgePort` in the mod's.
 - **`No signal from treadmill`:** close the iFit app, wake the treadmill, and wait 30 seconds. Windows can hold on to

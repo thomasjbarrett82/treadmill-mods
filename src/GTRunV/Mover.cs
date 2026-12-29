@@ -55,7 +55,7 @@ public sealed class Mover
     /// To a point some way ahead, walking around obstacles.
     public void Along(Vector3 point, bool pavement, PaceSelector pace)
     {
-        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 9f))
+        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 1f))
         {
             taskTarget = point;
             // NoStopping: keep walking while the game works out the path to the next point.
