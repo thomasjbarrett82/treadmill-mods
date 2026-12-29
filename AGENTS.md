@@ -36,9 +36,10 @@ dotnet test mods\gta5\tests\GTRunV.Core.Tests
 dotnet test mods\gta4\tests\GTRunIV.Core.Tests
 dotnet build mods\gta5\src\GTRunV -c Release            # needs the game and its script hook installed; -p:GtaDir=... if elsewhere
 
-# Skyrim and Cyberpunk mods (C++23, CMake, vcpkg; needs Visual Studio's C++ workload; the first build takes minutes)
+# Skyrim, Cyberpunk and Witcher 3 mods (C++23, CMake, vcpkg; needs Visual Studio's C++ workload; the first build takes minutes)
 mods\skyrim\build.ps1 -Test                             # builds the plugin and runs all tests; there is no test filter
 mods\cyberpunk\build.ps1 -Test                          # the same for Cyberpunk; -NoPlugin leaves out the plugin itself
+mods\witcher3\build.ps1 -Test                           # the same for The Witcher 3, also with -NoPlugin
 
 # Build the bridge and a mod, and install the mod into the game (which must be closed)
 mods\<game>\deploy.ps1
@@ -47,7 +48,7 @@ mods\<game>\deploy.ps1
 There is no separate linter; the C# projects under `bridge` and `mods/*/src` treat warnings as errors.
 
 Some tests are skipped unless something is present: `GTRUN_TEST_BRIDGE` (path of `treadmill-bridge.exe`) for starting and
-stopping a real bridge; `GTRUN_TEST_PORT` (GTA mods; port of a bridge running with `--sim`); `GTAIV_DIR` / `SKYRIM_DIR` / `CYBERPUNK_DIR` for
+stopping a real bridge; `GTRUN_TEST_PORT` (GTA mods; port of a bridge running with `--sim`); `GTAIV_DIR` / `SKYRIM_DIR` / `CYBERPUNK_DIR` / `WITCHER3_DIR` for
 the map tests, if the game is not in Steam's usual folder.
 
 ## Architecture
@@ -66,7 +67,7 @@ reproduce. `bridge/IFIT.md` lists the deliberate differences.
 **Protocol** (`protocol/README.md`). `protocol/samples/*.jsonl` is read by the tests of the bridge and of every mod, so a
 protocol change means updating the README, the samples, the bridge and every mod.
 
-**Mods** (`mods/gta5` GTRunV, `mods/gta4` GTRunIV, `mods/skyrim` SkyRun, `mods/cyberpunk` CyberRun). They share the bridge but deliberately no framework.
+**Mods** (`mods/gta5` GTRunV, `mods/gta4` GTRunIV, `mods/skyrim` SkyRun, `mods/cyberpunk` CyberRun, `mods/witcher3` WitcherRun). They share the bridge but deliberately no framework.
 All have the same shape and mostly the same file names:
 
 - `Core/` must not depend on the game. It is what the tests compile, so put testable logic there.
@@ -78,10 +79,10 @@ All have the same shape and mostly the same file names:
 Code that exists more than once and must be kept in step:
 
 - Many `Core/` files of GTRunV and GTRunIV are identical apart from the namespace (`BridgeClient`, `BridgeHost`,
-  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). SkyRun and CyberRun have C++
+  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). SkyRun, CyberRun and WitcherRun have C++
   versions of most, which are identical to each other apart from the namespace and Skyrim's units.
 - `bridge/src/Shared/BridgeConfig.cs` is compiled into the bridge and both GTA mods, so it must also build for .NET
-  Framework 4.8. `Core/BridgeConfig.*` in the Skyrim and Cyberpunk mods is its C++ version.
+  Framework 4.8. `Core/BridgeConfig.*` in the Skyrim, Cyberpunk and Witcher 3 mods is its C++ version.
 
 Platform constraints:
 
@@ -92,8 +93,10 @@ Platform constraints:
 - CyberRun: a RED4ext plugin (`Plugin.cpp`, all logic) and a Cyber Engine Tweaks script (`lua/`, only reads, obeys and draws), which
   exchange JSON once a frame (`Core/Frame.h`). Only `Plugin.cpp` knows RED4ext. `tests/fakegame.lua` refuses game functions it does not have,
   so add new ones there, after checking them against the game's real scripts.
+- WitcherRun: the same split, on TW3SE: a plugin (`Plugin.cpp`, the only file that knows TW3SE) and its Lua 5.4 script. TW3SE's licence is
+  noncommercial, so its headers are downloaded by CMake and never copied into this repo.
 
-GTRunIV, SkyRun and CyberRun have not been tried in the game yet; their READMEs list what to check.
+GTRunIV, SkyRun, CyberRun and WitcherRun have not been tried in the game yet; their READMEs list what to check.
 
 ## Domain facts
 

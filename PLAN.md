@@ -4,7 +4,7 @@
 
 **Decided 2026-12-29:** one separate bridge for every game, and a small mod of its own for each, all in this repo. Mods share
 the bridge and its [protocol](protocol/README.md), not a framework: movement, cameras, menus and pathfinding differ too
-much. A separate bridge also works for games that cannot load C# (Skyrim and Cyberpunk 2077), survives a game crash, and
+much. A separate bridge also works for games that cannot load C# (Skyrim, Cyberpunk 2077 and The Witcher 3), survives a game crash, and
 keeps the incline limits in one place.
 
 ```
@@ -14,6 +14,7 @@ mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
 mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
 mods/skyrim/     SkyRun: src, tests, courses, build.ps1, deploy.ps1
 mods/cyberpunk/  CyberRun: src (C++ and Lua), tests, courses, build.ps1, deploy.ps1
+mods/witcher3/   WitcherRun: src (C++ and Lua), tests, build.ps1, deploy.ps1
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
@@ -38,6 +39,14 @@ mods/cyberpunk/  CyberRun: src (C++ and Lua), tests, courses, build.ps1, deploy.
    - Looking around turns V's camera component against the body, which walks on. Whether the game allows that has to be tried; the mod
      checks the direction V walks in and stops glancing if it follows the camera.
    - Routes come from the lanes of the game's crowds and traffic, as the game's navigation mesh is only loaded near the player.
+9. **Written 2026-12-29:** WitcherRun, for The Witcher 3 remastered 5.02 (a TW3SE plugin in C++ and its Lua script), in `mods/witcher3`, with
+   everything CyberRun has. The bridge and the protocol did not have to change. The mod walks through a simulated game and the real
+   maps in its tests. Not yet tried in the game: see its [README](mods/witcher3/README.md). Decided on the way:
+   - Movement is the controller's stick, answered by a hook on the game's own input function, with the speed set through the animation
+     speed. No key presses, and the camera is turned through the game's camera functions.
+   - Routes come from the game's cooked walkable ground and nets, with the roads recognised by the paint on the terrain.
+   - Places are the game's own signposts, asked from the running game, and courses are made from them. So no courses are shipped, and
+     every land has some.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.

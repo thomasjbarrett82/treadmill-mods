@@ -16,6 +16,7 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`mods/gta4/`](mods/gta4/README.md) | **GTRunIV**, for GTA IV: The Complete Edition. Not tried in the game yet |
 | [`mods/skyrim/`](mods/skyrim/README.md) | **SkyRun**, for Skyrim Special Edition, in C++. Not tried in the game yet |
 | [`mods/cyberpunk/`](mods/cyberpunk/README.md) | **CyberRun**, for Cyberpunk 2077, in C++ and Lua. Not tried in the game yet |
+| [`mods/witcher3/`](mods/witcher3/README.md) | **WitcherRun**, for The Witcher 3 (remastered), in C++ and Lua. Not tried in the game yet |
 
 The design and the status are in [PLAN.md](PLAN.md).
 
