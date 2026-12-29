@@ -5,7 +5,7 @@ See [PLAN.md](PLAN.md) for the roadmap.
 
 A Python **bridge** reads the treadmill over Bluetooth, and a **mod** inside the game moves your character at
 the matching pace: a walk up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let the
-autopilot follow a course or your map waypoint. Sessions are saved as FIT files.
+autopilot follow a course or your map waypoint. Sessions are saved as FIT and TCX files.
 
 > **Never use this in GTA Online.** It needs BattlEye off, and simulated input can get you banned.
 
@@ -85,6 +85,9 @@ Each session with a minute or more of movement is saved to
 `Documents\Rockstar Games\GTAV Enhanced\GTRunV\Activities` when you stop following, and once a minute until then.
 Distance and speed are the treadmill's. The route is the one you took in the game, placed on the Pacific Ocean.
 
+Each session is saved as both FIT and TCX. Import only one of the two, or the app may count the session twice. TCX
+requires calories, which are not measured, so they are 0.
+
 ## Incline control
 
 **This moves the treadmill.** It is off until you turn it on in two places:
@@ -107,8 +110,10 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 ## Troubleshooting
 
-- **A screensaver starts while you walk:** check that "Prevent screensavers" is on under Options. It presses F15, an
-  unused key, every 50 seconds while following the treadmill.
+- **A screensaver starts while you walk:** if it is Steam Big Picture's, turn off "Show screensavers when playing a
+  game" in Steam's settings, under Customization.
+- **The autopilot gets stuck or goes round in circles:** `Documents\Rockstar Games\GTAV Enhanced\GTRunV\autopilot.log`
+  records where it was going, every second. The previous session's is `autopilot.old.log`.
 - **`Bridge not running` in the game:** start the bridge, and check that `port` in its config matches
   `BridgePort` in the mod's.
 - **`No signal from treadmill`:** close the iFit app, wake the treadmill, and wait 30 seconds. Windows can hold on to

@@ -99,35 +99,88 @@ public sealed class StreetMap
 /// The spots to walk to next, in order.
 public sealed class SidewalkPlan
 {
-    const double Reached = 2.5, GiveUpSeconds = 40;
+    const double Reached = 2.5, Arrived = 2, StallSeconds = 6;
     readonly List<(Spot Spot, double Metres, bool Must)> spots = new();
-    double mustSince = double.NaN;
+    Spot target;
+    double nearest = double.PositiveInfinity, nearestAt, lastCall = double.NegativeInfinity;
 
     public bool Empty => spots.Count == 0;
+    public int Count => spots.Count;
+
+    /// Called with a description of anything unusual.
+    public Action<string>? Log { get; set; }
 
     /// metres: how far along the road this is. must: walk right to it, as with the ends of a crosswalk.
     public void Add(Spot spot, double metres, bool must) => spots.Add((spot, metres, must));
+
+    /// Adds a spot, crossing any street on the way to it at a crosswalk. Spots already planned past
+    /// that crosswalk are dropped, so that nobody walks on and then back again.
+    public void AddAcross(StreetMap map, Spot here, Spot last, Spot next, double metres)
+    {
+        var via = map.Via(last, next);
+        if (via.Count > 0)
+        {
+            int first = spots.Count, keep = spots.Count;
+            while (first > 0 && !spots[first - 1].Must) first--;
+            // The walk could leave the plan for the crosswalk at any of these.
+            var from = new List<Spot> { first == 0 ? here : spots[first - 1].Spot };
+            from.AddRange(spots.Skip(first).Select(s => s.Spot));
+            var walked = new List<double> { 0 };
+            for (int i = 1; i < from.Count; i++) walked.Add(walked[i - 1] + from[i - 1].DistanceTo(from[i]));
+            double best = double.PositiveInfinity;
+            for (int i = from.Count - 1; i >= 0; i--)
+            {
+                var way = map.Via(from[i], next);
+                if (way.Count == 0) continue;
+                double total = walked[i] + Length(from[i], way, next);
+                if (total >= best - 1) continue;
+                (best, keep, via) = (total, first + i, way);
+            }
+            if (keep < spots.Count) Log?.Invoke($"dropped {spots.Count - keep} spots past the crosswalk");
+            spots.RemoveRange(keep, spots.Count - keep);
+            foreach (var spot in via) Add(spot, metres, true);
+            Log?.Invoke("crosswalk via " + string.Join(" ", via.Select(Show)));
+        }
+        Add(next, metres, false);
+    }
+
+    static double Length(Spot from, List<Spot> via, Spot to)
+    {
+        double total = 0;
+        foreach (var spot in via.Append(to))
+        {
+            total += from.DistanceTo(spot);
+            from = spot;
+        }
+        return total;
+    }
+
+    static string Show(Spot s) => FormattableString.Invariant($"({s.X:0.0}, {s.Y:0.0} {s.Surface})");
 
     /// now is in seconds, progress in metres along the road.
     public Spot? Next(double x, double y, double progress, double lookahead, double now)
     {
         var here = new Spot(x, y, 0);
-        while (spots.Count > 0)
+        if (now - lastCall > 1) nearest = double.PositiveInfinity; // the walker had stopped
+        lastCall = now;
+        while (true)
         {
-            var (spot, metres, must) = spots[0];
-            if (must)
-            {
-                if (double.IsNaN(mustSince)) mustSince = now;
-                if (here.DistanceTo(spot) > Reached && now - mustSince < GiveUpSeconds) return spot;
-                mustSince = double.NaN;
-            }
-            else if (metres > progress + 3) break;
-            spots.RemoveAt(0);
+            // Arriving counts too: at a corner the walker can stand on a spot that is still "ahead" along the road.
+            while (spots.Count > 0 && (spots[0].Must ? here.DistanceTo(spots[0].Spot) <= Reached
+                : spots[0].Metres <= progress + 3 || here.DistanceTo(spots[0].Spot) <= Arrived)) spots.RemoveAt(0);
+            if (spots.Count == 0) return null;
+            int pick = 0;
+            while (pick + 1 < spots.Count && !spots[pick].Must && spots[pick + 1].Metres <= progress + lookahead
+                && here.DistanceTo(spots[pick + 1].Spot) < lookahead + 5) pick++;
+
+            // Some spots cannot be reached, such as a crosswalk end behind a pole. Skip one that gets no nearer.
+            var spot = spots[pick].Spot;
+            double distance = here.DistanceTo(spot);
+            if (spot.DistanceTo(target) > 0.01 || distance < nearest - 0.5) (target, nearest, nearestAt) = (spot, distance, now);
+            if (now - nearestAt < StallSeconds) return spot;
+            Log?.Invoke(FormattableString.Invariant($"skipped {Show(spot)}: no nearer than {distance:0.0} m{(spots[pick].Must ? ", crosswalk" : "")}"));
+            spots.RemoveRange(0, pick + 1);
+            nearest = double.PositiveInfinity;
         }
-        if (spots.Count == 0) return null;
-        int pick = 0;
-        while (pick + 1 < spots.Count && !spots[pick].Must && spots[pick + 1].Metres <= progress + lookahead
-            && here.DistanceTo(spots[pick + 1].Spot) < lookahead + 5) pick++;
-        return spots[pick].Spot;
     }
 }

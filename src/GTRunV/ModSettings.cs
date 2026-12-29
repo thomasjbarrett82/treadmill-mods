@@ -16,6 +16,7 @@ public sealed class ModSettings
     static readonly string FilePath = Path.Combine(GameFolder, "ModSettings", "GTRunVConfig.ini");
     public static readonly string ActivityFolder = Path.Combine(GameFolder, "GTRunV", "Activities");
     public static readonly string LogFile = Path.Combine(GameFolder, "GTRunV", "errors.log");
+    public static readonly string AutopilotLogFile = Path.Combine(GameFolder, "GTRunV", "autopilot.log");
     public static readonly string CameraLogFile = Path.Combine(GameFolder, "GTRunV", "camera.log");
     public static readonly string ProgressFile = Path.Combine(GameFolder, "GTRunV", "course-progress.txt");
 
@@ -30,7 +31,7 @@ public sealed class ModSettings
     public Keys MenuKey = Keys.F9, ToggleKey = Keys.Home, AutopilotKey = Keys.Delete, StopKey = Keys.End;
     public Units Units = Units.Imperial;
     public WalkOn WalkOn = WalkOn.Roads;
-    public bool UseCrosswalks = true, KeepAwake = true;
+    public bool UseCrosswalks = true;
     public bool LookAround = false;
     public double LookEvery = 20, LookHold = 5, LookSideAngle = 45, LookUpAngle = 20;
     public bool ShowHud = true;
@@ -60,7 +61,6 @@ public sealed class ModSettings
             s.Units = ini.Choice("MAIN.Units", s.Units);
             s.WalkOn = ini.Choice("MAIN.WalkOn", s.WalkOn);
             s.UseCrosswalks = ini.Flag("MAIN.UseCrosswalks", s.UseCrosswalks);
-            s.KeepAwake = ini.Flag("MAIN.KeepAwake", s.KeepAwake);
             s.LookAround = ini.Flag("CAMERA.LookAround", ini.Flag("MAIN.LookAround", s.LookAround)); // it began in MAIN
             s.LookEvery = ini.Number("CAMERA.LookEvery", s.LookEvery, 10, 600);
             s.LookHold = ini.Number("CAMERA.LookHold", s.LookHold, 0, 60);
@@ -111,8 +111,6 @@ public sealed class ModSettings
             WalkOn={WalkOn}
             ; On sidewalks, cross streets at crosswalks where there are any
             UseCrosswalks={UseCrosswalks}
-            ; Press an unused key (F15) every minute so that no screensaver starts
-            KeepAwake={KeepAwake}
 
             [CAMERA]
             ; Look around while the autopilot walks: every so many seconds, for so many seconds, this many degrees

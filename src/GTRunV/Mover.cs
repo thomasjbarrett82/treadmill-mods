@@ -12,7 +12,7 @@ public sealed class Mover
     readonly ModSettings settings;
     Ped? teleporting; // frozen, with the screen faded out
     Ped? carrying; // the character with our movement task and safety settings
-    bool alongPath;
+    bool alongPath, onPavement;
     int taskAt;
     float taskHeading;
     float taskBlend;
@@ -30,6 +30,9 @@ public sealed class Mover
         p.IsEnteringVehicle || p.IsJumpingOutOfVehicle || p.IsRagdoll || p.IsGettingUp || p.IsFalling
         || p.IsClimbing || p.IsClimbingLadder || p.IsVaulting || p.IsInParachuteFreeFall
         || p.ParachuteState > ParachuteState.None;
+
+    /// For the log.
+    public string State => FormattableString.Invariant($"task {Me.GetScriptTaskStatus(alongPath ? ScriptTaskNameHash.FollowNavMeshToCoord : ScriptTaskNameHash.GoStraightToCoord)} {(Game.GameTime - taskAt) / 1000.0:0.0} s{(alongPath && onPavement ? ", pavement only" : "")}");
 
     public bool SwitchedCharacter => carrying != null && carrying != Me;
 
@@ -55,9 +58,9 @@ public sealed class Mover
     /// To a point some way ahead, walking around obstacles.
     public void Along(Vector3 point, bool pavement, PaceSelector pace)
     {
-        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 1f))
+        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 1f || pavement != onPavement))
         {
-            taskTarget = point;
+            (taskTarget, onPavement) = (point, pavement);
             // NoStopping: keep walking while the game works out the path to the next point.
             var flags = FollowNavMeshFlags.NoStopping | (pavement ? FollowNavMeshFlags.KeepToPavements : 0);
             Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Me, point.X, point.Y, point.Z, pace.Blend, -1, 1f, (int)flags, 40000f);

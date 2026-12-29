@@ -74,9 +74,57 @@ public class SidewalkTests
         Assert.Equal(40, plan.Next(25, 14, 35, 22, 9)!.Value.X);
         Assert.Null(plan.Next(40, 15, 41, 22, 12));
 
-        plan.Add(S(100, 100), 50, true); // cannot be reached
-        Assert.NotNull(plan.Next(40, 15, 41, 22, 20));
-        Assert.Null(plan.Next(40, 15, 41, 22, 61));
+    }
+
+    [Fact]
+    public void Plan_skips_a_spot_that_gets_no_nearer()
+    {
+        var plan = new SidewalkPlan();
+        plan.Add(S(5, 0), 5, true); // behind a pole: the walker stops 3 m short
+        plan.Add(S(5, 15), 20, true);
+        double skippedAt = 0;
+        for (double t = 0; t < 10 && skippedAt == 0; t += 0.1)
+            if (plan.Next(2, 0, 2, 20, t)!.Value.Y == 15) skippedAt = t;
+        Assert.InRange(skippedAt, 5.9, 6.2);
+
+        // Standing still because the belt stopped does not count.
+        plan = new SidewalkPlan();
+        plan.Add(S(5, 0), 5, true);
+        Assert.NotNull(plan.Next(2, 0, 2, 20, 0));
+        Assert.NotNull(plan.Next(2, 0, 2, 20, 60));
+    }
+
+    [Fact]
+    public void Plan_moves_on_from_a_spot_it_stands_on()
+    {
+        // At a corner the road position can lag behind. The next spot is more than the lookahead away.
+        var plan = new SidewalkPlan();
+        plan.Add(S(10, 0), 10, false);
+        plan.Add(S(10, 35), 45, false);
+        Assert.Equal(35, plan.Next(10, 1, 2, 20, 0)!.Value.Y);
+    }
+
+    [Fact]
+    public void Plan_turns_off_at_the_crosswalk_instead_of_coming_back_to_it()
+    {
+        // Along the south side of a street, then over it. The crosswalk is at x = 10; the plan already went on to 30.
+        var map = new StreetMap();
+        map.AddStreet(S(-100, 0), S(100, 0));
+        map.AddCrosswalk(1, S(10, -8), 2, S(10, 8));
+        var plan = new SidewalkPlan();
+        foreach (int x in new[] { 0, 10, 20, 30 }) plan.Add(S(x, -7), x + 50, false);
+        plan.AddAcross(map, S(-10, -7), S(30, -7), S(30, 7), 90);
+        double px = -10, py = -7, furthest = -10, walked = 0;
+        for (double t = 0; t < 200 && plan.Next(px, py, 0, 20, t) is { } to; t += 0.5)
+        {
+            double d = Math.Max(new Spot(px, py, 0).DistanceTo(to), 0.01), step = Math.Min(0.7, d);
+            (px, py) = (px + (to.X - px) / d * step, py + (to.Y - py) / d * step);
+            walked += step;
+            if (py < 0) furthest = Math.Max(furthest, px);
+        }
+        Assert.InRange(furthest, 7, 13);
+        Assert.InRange(px, 27, 31);
+        Assert.InRange(walked, 40, 60);
     }
 
     [Fact]

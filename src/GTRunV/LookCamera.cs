@@ -30,13 +30,13 @@ public sealed class LookCamera
 
     /// Call every frame in which the autopilot steers, and only then: without autopilot the
     /// normal camera sets the direction.
-    public void Update(bool ignoreMouse)
+    public void Update()
     {
         var me = Game.Player.Character;
         if (!settings.LookAround || (rendering && walker != me)) return;
         used = true;
         float x = Game.GetControlValueNormalized(Control.LookLeftRight), y = Game.GetControlValueNormalized(Control.LookUpDown);
-        bool userIsLooking = !ignoreMouse && (Math.Abs(x) > 0.05f || Math.Abs(y) > 0.05f);
+        bool userIsLooking = Math.Abs(x) > 0.05f || Math.Abs(y) > 0.05f;
         if (userIsLooking) Log("user has the camera", $" (input {x:0.00}, {y:0.00})");
         else if (GameplayCamera.IsLookingBehind) Log("looking behind");
         (look.Every, look.Hold, look.SideAngle, look.UpAngle) = (settings.LookEvery, settings.LookHold, settings.LookSideAngle, settings.LookUpAngle);

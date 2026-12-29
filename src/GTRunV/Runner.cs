@@ -23,7 +23,6 @@ public sealed class Runner : Script
     readonly Navigator navigator;
     readonly InclineControl incline;
     readonly PaceSelector pace = new();
-    readonly KeepAwake awake = new();
     readonly HashSet<Keys> held = new();
     readonly Stopwatch frame = Stopwatch.StartNew(); // real time, like the treadmill's distance
 
@@ -38,7 +37,7 @@ public sealed class Runner : Script
         bridge = new BridgeClient(settings.BridgePort);
         mover = new Mover(settings);
         incline = new InclineControl(settings, bridge);
-        navigator = new Navigator(mover, settings, awake) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
+        navigator = new Navigator(mover, settings) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
         menu = new ModMenu(settings, navigator, SetActive, DiscardActivity, () => active);
         Tick += OnTick;
@@ -74,7 +73,7 @@ public sealed class Runner : Script
         {
             mover.Halt();
             incline.Release();
-            if (SaveActivity()) Notification.PostTicker("Activity saved: " + Path.GetFileName(activityPath), true);
+            if (SaveActivity()) Notification.PostTicker("Activity saved: " + Path.GetFileNameWithoutExtension(activityPath), true);
             recorder = null;
         }
     }
@@ -130,7 +129,6 @@ public sealed class Runner : Script
             return;
         }
 
-        if (settings.KeepAwake) awake.Update();
         var data = bridge.Current;
         double mps = data?.SpeedMps ?? 0;
         pace.Update(canMove ? mps * PaceSelector.MphPerMps : 0);
@@ -156,12 +154,20 @@ public sealed class Runner : Script
     bool SaveActivity()
     {
         if (recorder == null || recorder.MovingSeconds < MinActivitySeconds) return false;
+        // Not &&: one failing must not skip the other.
+        return WriteActivity(activityPath, recorder.ToFit()) & WriteActivity(TcxPath, recorder.ToTcx());
+    }
+
+    string TcxPath => Path.ChangeExtension(activityPath, ".tcx");
+
+    static bool WriteActivity(string path, byte[] content)
+    {
         try
         {
             Directory.CreateDirectory(ModSettings.ActivityFolder);
-            string temp = activityPath + ".tmp";
-            File.WriteAllBytes(temp, recorder.ToFit());
-            File.Copy(temp, activityPath, true);
+            string temp = path + ".tmp";
+            File.WriteAllBytes(temp, content);
+            File.Copy(temp, path, true);
             File.Delete(temp);
             return true;
         }
@@ -176,7 +182,7 @@ public sealed class Runner : Script
     {
         if (recorder == null) return;
         recorder = null;
-        try { File.Delete(activityPath); }
+        try { File.Delete(activityPath); File.Delete(TcxPath); }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         Notification.PostTicker("Activity discarded.", true);
     }

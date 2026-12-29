@@ -238,7 +238,8 @@ other hardware, deferred until someone can test it.
 - **Sidewalks** (`Core/Sidewalks.cs`): spots are planned 60 m ahead. Where the way would cross a street, a shortest-path
   search goes through the crosswalks, which are road nodes of kind 10 and 18. SHVDN does not list those, so `RoadGuide`
   reads the kind from the node's memory through SHVDN's `PathNode.MemoryAddress` (offsets as in SHVDN 3.9.0.6). It reads
-  the highway flag the same way, because SHVDN reports every road as a highway.
+  the highway flag the same way, because SHVDN reports every road as a highway. A spot that gets no nearer for 6 s is
+  skipped, since some crosswalk ends cannot be reached. The recorded walk of 2026-12-28 stopped at several of them.
 - **Look around** (`Core/LookAround.cs`, `LookCamera.cs`, optional): a scripted camera aimed by the compass, because the
   game's own can only be aimed relative to the character and jerks when it turns. Only while the autopilot steers.
 - Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.
@@ -273,6 +274,7 @@ other hardware, deferred until someone can test it.
 - FIT, `sport=running`, `sub_sport=virtual_activity`, one record a second: the treadmill's distance and speed, the game's
   altitude and slope, and lat/long mapped from game X/Y as GTBikeV does. A lap ends with each finished course, and the
   timer stops with the belt. No heart rate or cadence. Files go in `GTAV Enhanced\GTRunV\Activities\`.
+- TCX (Training Center v2) from the same recording, saved alongside the FIT file.
 
 ---
 

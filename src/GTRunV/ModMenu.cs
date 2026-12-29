@@ -68,8 +68,7 @@ public sealed class ModMenu
         units.ItemChanged += (_, e) => { settings.Units = e.Object; settings.Save(); };
         options.Add(units);
         Option(options, "Show speed and distance", "", settings.ShowHud, v => settings.ShowHud = v);
-        Option(options, "Prevent screensavers", "Presses an unused key every minute while following the treadmill.", settings.KeepAwake, v => settings.KeepAwake = v);
-        Option(options, "Record activities", "Saves a FIT file of each session of a minute or more. Applies from the next session.", settings.RecordActivities, v => settings.RecordActivities = v);
+        Option(options, "Record activities", "Saves a FIT and a TCX file of each session of a minute or more. Applies from the next session.", settings.RecordActivities, v => settings.RecordActivities = v);
         Option(options, "People ignore me", "While the treadmill is moving you.", settings.PeopleIgnoreMe, v => settings.PeopleIgnoreMe = v);
         Option(options, "No wanted level", "While the treadmill is moving you.", settings.NoWantedLevel, v => settings.NoWantedLevel = v);
         Option(options, "Never fall over", "Cars and bumps will not knock you down while the treadmill is moving you.", settings.NoRagdoll, v => settings.NoRagdoll = v);
@@ -114,7 +113,7 @@ public sealed class ModMenu
     /// Returns true if the menu was waiting for a key and has used this one.
     public bool TakeKey(Keys key)
     {
-        if (takeKey == null || key is Keys.Enter or Keys.Up or Keys.Down or Keys.Left or Keys.Right or Keys.F15) return false; // the menu's own keys, and KeepAwake's
+        if (takeKey == null || key is Keys.Enter or Keys.Up or Keys.Down or Keys.Left or Keys.Right) return false; // the menu's own keys
         var take = takeKey;
         takeKey = null;
         take(key);

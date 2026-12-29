@@ -1,7 +1,10 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Text;
+using System.Xml.Linq;
 
 namespace GTRunV.Core;
 
@@ -23,10 +26,15 @@ public sealed class GeoMap
     public (double Lat, double Long) At(double x, double y) => (lat + y / MetresPerDegree, lon + x / longScale);
 }
 
-/// Records a run and writes it as a FIT activity. Distance and speed are the treadmill's.
+/// Records a run and writes it as a FIT or TCX activity. Distance and speed are the treadmill's.
 public sealed class ActivityRecorder
 {
-    sealed class Lap { public DateTime Start, End; public double Timer, Metres; }
+    sealed class Lap
+    {
+        public DateTime Start, End;
+        public double Timer, Metres, MaxSpeed;
+        public readonly List<List<TcxPoint>> Tracks = new(); // a new one after each stop
+    }
 
     readonly GeoMap map;
     readonly DateTime start;
@@ -34,7 +42,7 @@ public sealed class ActivityRecorder
     readonly List<Lap> laps = new();
     Lap lap;
     DateTime now, nextRecord;
-    bool moving;
+    bool moving, newTrack;
     double timer, metres, maxSpeed;
 
     public ActivityRecorder(DateTime utc, GeoMap map)
@@ -53,6 +61,7 @@ public sealed class ActivityRecorder
         if (isMoving != moving)
         {
             moving = isMoving;
+            newTrack = true;
             body.Write(FitWriter.Event, FitWriter.Time(utc), 0, moving ? 0 : 4); // timer: start or stop
         }
         lap.Metres += totalMetres - metres;
@@ -61,12 +70,16 @@ public sealed class ActivityRecorder
         timer += elapsed;
         lap.Timer += elapsed;
         maxSpeed = Math.Max(maxSpeed, mps);
+        lap.MaxSpeed = Math.Max(lap.MaxSpeed, mps);
         if (utc < nextRecord) return;
         nextRecord = utc.AddSeconds(1);
         var (lat, lon) = map.At(x, y);
         body.Write(FitWriter.Record, FitWriter.Time(utc), FitWriter.Angle(lat), FitWriter.Angle(lon),
             Scale(z, 5, 500, 0, 65534), Scale(metres, 100, 0, 0, uint.MaxValue - 1), Scale(mps, 1000, 0, 0, 65534),
             Scale(gradePct, 100, 0, -32000, 32000));
+        if (newTrack || lap.Tracks.Count == 0) lap.Tracks.Add(new());
+        newTrack = false;
+        lap.Tracks[lap.Tracks.Count - 1].Add(new TcxPoint(utc, lat, lon, z, metres, mps));
     }
 
     public void EndLap()
@@ -82,12 +95,7 @@ public sealed class ActivityRecorder
         var file = body.Copy();
         long time = FitWriter.Time(now);
         if (moving) file.Write(FitWriter.Event, time, 0, 4);
-        var all = new List<Lap>(laps);
-        if (lap.Timer > 0 || all.Count == 0)
-        {
-            lap.End = now;
-            all.Add(lap);
-        }
+        var all = AllLaps();
         for (int i = 0; i < all.Count; i++)
         {
             var l = all[i];
@@ -101,8 +109,63 @@ public sealed class ActivityRecorder
         return file.ToFile();
     }
 
+    /// The laps so far, with the current one unless nothing has happened in it.
+    List<Lap> AllLaps()
+    {
+        var all = new List<Lap>(laps);
+        if (lap.Timer > 0 || all.Count == 0)
+        {
+            lap.End = now;
+            all.Add(lap);
+        }
+        return all;
+    }
+
+    /// The whole session so far in Garmin's Training Center format, version 2.
+    public byte[] ToTcx()
+    {
+        XNamespace tcx = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2", extension = "http://www.garmin.com/xmlschemas/ActivityExtension/v2";
+        static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
+        static double Round(double value, int digits) => Math.Round(value, digits);
+
+        // The schema fixes the order of the elements and requires calories, which nobody has measured.
+        var document = new XDocument(new XElement(tcx + "TrainingCenterDatabase",
+            new XElement(tcx + "Activities", new XElement(tcx + "Activity", new XAttribute("Sport", "Running"),
+                new XElement(tcx + "Id", Time(start)),
+                AllLaps().Select(l => new XElement(tcx + "Lap", new XAttribute("StartTime", Time(l.Start)),
+                    new XElement(tcx + "TotalTimeSeconds", Round(l.Timer, 2)),
+                    new XElement(tcx + "DistanceMeters", Round(l.Metres, 2)),
+                    new XElement(tcx + "MaximumSpeed", Round(l.MaxSpeed, 3)),
+                    new XElement(tcx + "Calories", 0),
+                    new XElement(tcx + "Intensity", "Active"),
+                    new XElement(tcx + "TriggerMethod", "Manual"),
+                    l.Tracks.Select(track => new XElement(tcx + "Track", track.Select(p => new XElement(tcx + "Trackpoint",
+                        new XElement(tcx + "Time", Time(p.Time)),
+                        new XElement(tcx + "Position",
+                            new XElement(tcx + "LatitudeDegrees", Round(p.Lat, 7)),
+                            new XElement(tcx + "LongitudeDegrees", Round(p.Long, 7))),
+                        new XElement(tcx + "AltitudeMeters", Round(p.Altitude, 1)),
+                        new XElement(tcx + "DistanceMeters", Round(p.Metres, 2)),
+                        new XElement(tcx + "Extensions", new XElement(extension + "TPX", new XElement(extension + "Speed", Round(p.Speed, 3))))))))))))));
+        using var file = new MemoryStream();
+        using (var writer = new StreamWriter(file, new UTF8Encoding(false))) document.Save(writer); // some importers stumble over a byte order mark
+        return file.ToArray();
+    }
+
     static long Scale(double value, double scale, double offset = 0, long min = 0, long max = uint.MaxValue - 1) =>
         (long)Math.Max(min, Math.Min(max, Math.Round((value + offset) * scale)));
+}
+
+public readonly struct TcxPoint
+{
+    public TcxPoint(DateTime time, double lat, double lon, double altitude, double metres, double speed) =>
+        (Time, Lat, Long, Altitude, Metres, Speed) = (time, lat, lon, altitude, metres, speed);
+    public DateTime Time { get; }
+    public double Lat { get; }
+    public double Long { get; }
+    public double Altitude { get; }
+    public double Metres { get; }
+    public double Speed { get; }
 }
 
 /// Encodes the few FIT messages a run needs.

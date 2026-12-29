@@ -208,4 +208,40 @@ public class Phase3Tests
         Assert.Equal(200, fit.LapMesgs.Sum(l => l.GetTotalElapsedTime()!.Value), 0);
         Assert.Single(fit.ActivityMesgs);
     }
+
+    [Fact]
+    public void Activity_exports_to_tcx()
+    {
+        var culture = System.Threading.Thread.CurrentThread.CurrentCulture;
+        System.Threading.Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE"); // decimal commas
+        try
+        {
+            var start = new DateTime(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc);
+            var recorder = new ActivityRecorder(start, new GeoMap(GeoMap.DefaultLat, GeoMap.DefaultLong));
+            double metres = 0;
+            for (int i = 1; i <= 200; i++) // 100 s walking, 50 s stopped, 50 s walking
+            {
+                bool moving = i is <= 100 or > 150;
+                if (moving) metres += 1.5;
+                recorder.Update(start.AddSeconds(i), 1, moving, metres, moving ? 1.5 : 0, i, -i, 30.25, 0);
+                if (i == 180) recorder.EndLap();
+            }
+            var file = System.Xml.Linq.XDocument.Load(new MemoryStream(recorder.ToTcx()));
+            System.Xml.Linq.XNamespace ns = "http://www.garmin.com/xmlschemas/TrainingCenterDatabase/v2";
+            var activity = file.Root!.Element(ns + "Activities")!.Element(ns + "Activity")!;
+            Assert.Equal("Running", activity.Attribute("Sport")!.Value);
+            Assert.Equal("2026-12-26T12:00:00.000Z", activity.Element(ns + "Id")!.Value);
+            var laps = activity.Elements(ns + "Lap").ToList();
+            Assert.Equal(new[] { 2, 1 }, laps.Select(l => l.Elements(ns + "Track").Count())); // the stop splits the first lap
+            Assert.Equal(new[] { 195.0, 30.0 }, laps.Select(l => (double)l.Element(ns + "DistanceMeters")!));
+            Assert.Equal(new[] { 130.0, 20.0 }, laps.Select(l => (double)l.Element(ns + "TotalTimeSeconds")!));
+            var points = activity.Descendants(ns + "Trackpoint").ToList();
+            Assert.Equal(150, points.Count);
+            Assert.Equal(225, (double)points.Last().Element(ns + "DistanceMeters")!);
+            Assert.Equal("1.5", points.Last().Descendants().Last().Value);
+            Assert.InRange((double)points.Last().Descendants(ns + "LatitudeDegrees").Single(), -19.109, -19.108);
+            if (Environment.GetEnvironmentVariable("GTRUNV_TCX_OUT") is { Length: > 0 } path) File.WriteAllBytes(path, recorder.ToTcx()); // to check against the schema
+        }
+        finally { System.Threading.Thread.CurrentThread.CurrentCulture = culture; }
+    }
 }

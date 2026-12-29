@@ -21,7 +21,7 @@ public sealed class Navigator
     readonly ProgressStore store = new(ModSettings.ProgressFile);
     readonly Random random = new();
     readonly LookCamera camera;
-    readonly KeepAwake awake;
+    readonly AutopilotLog log = new();
     readonly List<Prop> props = new();
     readonly Stopwatch sinceProgress = Stopwatch.StartNew();
 
@@ -35,10 +35,11 @@ public sealed class Navigator
     Vector3 progressFrom;
     int stuck;
 
-    public Navigator(Mover mover, ModSettings settings, KeepAwake awake)
+    public Navigator(Mover mover, ModSettings settings)
     {
-        (this.mover, this.settings, this.awake) = (mover, settings, awake);
+        (this.mover, this.settings) = (mover, settings);
         camera = new LookCamera(settings);
+        guide.Log = log.Event;
     }
 
     public CourseLibrary Library { get; set; } = new();
@@ -208,7 +209,7 @@ public sealed class Navigator
         }
         else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, settings.WalkOn, settings.UseCrosswalks, out aim))
         {
-            mover.Along(aim, guide.Surface == Surface.Sidewalk, pace);
+            mover.Along(aim, guide.Surface == Surface.Sidewalk && !guide.Crossing && stuck == 0, pace);
             Status += $"   ({guide.Surface.ToString().ToLowerInvariant()})";
         }
         else if (target is { } end)
@@ -228,8 +229,10 @@ public sealed class Navigator
             return;
         }
         Status = "Autopilot   " + Status;
+        log.Sample(() => FormattableString.Invariant(
+            $"at ({here.X:0.0}, {here.Y:0.0}, {here.Z:0.0}) facing {Me.Heading:0}, aim ({aim.X:0.0}, {aim.Y:0.0}, {aim.Z:0.0}) {here.DistanceTo2D(aim):0.0} m {guide.Surface}{(guide.Crossing ? " crossing" : "")}, {guide.State}, {mover.State}, rate {pace.Rate:0.00}, stuck {stuck}, {Status.Trim()}"));
         Unstick(here, aim, pace);
-        camera.Update(awake.JustNudged);
+        camera.Update();
     }
 
     /// Where the autopilot should go, or null to just follow the road.
@@ -284,6 +287,7 @@ public sealed class Navigator
         sinceProgress.Restart();
         progressFrom = here;
         stuck = moved ? 0 : stuck + 1;
+        if (stuck > 0) log.Event($"not getting anywhere ({stuck} of 3)");
         if (stuck < 3) return;
         stuck = 0;
         var direction = aim - here;
@@ -294,6 +298,8 @@ public sealed class Navigator
         else hop = OnGround(hop, 3f); // not from higher, or a tunnel's roof would count
         mover.Halt();
         Me.Position = hop;
+        guide.Replan();
+        log.Event(FormattableString.Invariant($"hopped to ({hop.X:0.0}, {hop.Y:0.0}, {hop.Z:0.0})"));
         progressFrom = hop;
     }
 
