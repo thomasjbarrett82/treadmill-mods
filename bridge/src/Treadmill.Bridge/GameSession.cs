@@ -28,8 +28,9 @@ sealed class GameSession(SpeedTracker tracker, Clock clock, string folder, ISour
     double savedAt, last = clock(), noticeAt = double.NegativeInfinity;
     string notice = "";
     Place? place;
+    bool toldRefused;
 
-    public bool CanIncline => inclineSource != null;
+    public bool CanIncline => inclineSource is { CodeRefused: false };
     public double? Metres => id == null ? null : trip.Metres;
     public double? MovingS => id == null ? null : trip.MovingSeconds;
     public bool Recording => recorder != null;
@@ -40,11 +41,16 @@ sealed class GameSession(SpeedTracker tracker, Clock clock, string folder, ISour
 
     void Tell(string text) => (notice, noticeAt) = (text, clock());
 
-    /// The same id again carries on with the same session, after a lost connection.
+    /// The same id again carries on with the same session, after a lost connection. It can stop recording, but not start.
     public void Begin(string newId, bool record, double lat, double lon)
     {
-        if (newId == id) return;
+        if (newId == id)
+        {
+            if (!record) Discard();
+            return;
+        }
         End();
+        follower.Reset();
         (id, trip, place, savedAt) = (newId, new Trip(), null, 0);
         var now = utcNow();
         recorder = record ? new ActivityRecorder(now, new GeoMap(lat, lon)) : null;
@@ -85,6 +91,11 @@ sealed class GameSession(SpeedTracker tracker, Clock clock, string folder, ISour
     {
         double now = clock(), elapsed = Math.Max(now - last, 0);
         last = now;
+        if (!toldRefused && inclineSource is { CodeRefused: true })
+        {
+            toldRefused = true;
+            Tell("The treadmill refused the activation code, so there is no incline control. Find the code again in the Bridge menu.");
+        }
         if (id == null) return;
         trip.Update(tracker.Sample?.DistanceM, speed > 0, elapsed);
 

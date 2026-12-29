@@ -1,3 +1,5 @@
+using IFit;
+
 namespace Treadmill.Bridge;
 
 /// Where readings come from.
@@ -5,8 +7,10 @@ interface ISource
 {
     string Status { get; }
     void Start();
-    /// Disconnects cleanly and waits for it.
-    Task StopAsync();
+    /// Puts the incline back, disconnects cleanly and waits for it. False if the treadmill may still be raised.
+    Task<bool> StopAsync();
+    /// The treadmill does not accept the activation code, so it can only be read.
+    bool CodeRefused { get; }
     void RequestIncline(double pct);
     /// Go back to the reset incline, if we ever changed it.
     void ResetIncline();
@@ -15,9 +19,9 @@ interface ISource
 /// Polls the treadmill, reconnecting until stopped. Incline requests are carried out between reads.
 /// They only ever raise the treadmill while the belt is moving, a little at a time, and are forgotten
 /// if they cannot be carried out soon.
-sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clock clock, double resetPct = 0) : ISource
+sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clock clock, double resetPct = 0, Func<ITreadmill>? makeReadOnly = null) : ISource
 {
-    const int MaxFailedReads = 2;
+    const int MaxFailedReads = 2, MaxRefusals = 2, LastResets = 3;
     const double RequestLifeS = 10, MaxRaisePct = 2;
 
     public double ReconnectDelayS { get; init; } = 5; // Windows needs a gap between Bluetooth connections
@@ -33,8 +37,12 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
     double? leftAt; // the highest incline our writes may have left behind; null if there is nothing to put back
     double writtenAt = double.NegativeInfinity;
     volatile string status = "starting";
+    volatile bool codeRefused;
+    bool codeAccepted;
+    int refusals;
 
     public string Status => status;
+    public bool CodeRefused => codeRefused;
     internal bool HasRequest => Volatile.Read(ref wanted) != null;
 
     public void RequestIncline(double pct) => Volatile.Write(ref wanted, new Request(pct, clock()));
@@ -42,13 +50,13 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
 
     public void Start() => running = Task.Run(RunAsync);
 
-    public async Task StopAsync()
+    public async Task<bool> StopAsync()
     {
         stop.Cancel();
         if (running != null)
-            try { await running.WaitAsync(TimeSpan.FromSeconds(20)); }
+            try { await running.WaitAsync(TimeSpan.FromSeconds(30)); }
             catch (TimeoutException) { Log.Warn("The treadmill did not disconnect cleanly; wait 30 s before reconnecting."); }
-        if (leftAt != null) Log.Warn("The incline may still be raised. Lower it on the treadmill's console.");
+        return leftAt == null;
     }
 
     async Task RunAsync()
@@ -57,16 +65,23 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
         {
             while (!stop.IsCancellationRequested)
             {
-                var treadmill = make();
+                var treadmill = codeRefused && makeReadOnly != null ? makeReadOnly() : make();
                 try
                 {
                     status = "connecting";
                     await treadmill.ConnectAsync(stop.Token);
                     status = "connected";
+                    if (treadmill is IInclineTreadmill) codeAccepted = true;
                     await PollAsync(treadmill);
-                    if (treadmill is IInclineTreadmill tilting) await ResetAsync(tilting, null); // on the way out
+                    if (treadmill is IInclineTreadmill tilting) await LastResetAsync(tilting);
                 }
                 catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
+                catch (ActivationException e) when (!codeAccepted)
+                {
+                    Log.Warn($"Treadmill: {e.Message}");
+                    // Twice, because it also looks like this when a reply gets lost.
+                    if (++refusals >= MaxRefusals && makeReadOnly != null) codeRefused = true;
+                }
                 catch (Exception e) { Log.Warn($"Treadmill: {e.GetType().Name}: {e.Message}"); }
                 finally { await treadmill.DisconnectAsync(); }
                 status = "reconnecting";
@@ -133,6 +148,12 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
         return true;
     }
 
+    /// On the way out, when there is no later chance.
+    async Task LastResetAsync(IInclineTreadmill treadmill)
+    {
+        for (int i = 1; !await ResetAsync(treadmill, null) && i < LastResets; i++) await Task.Delay(500);
+    }
+
     async Task<bool> WriteAsync(IInclineTreadmill treadmill, double pct)
     {
         writtenAt = clock();
@@ -163,11 +184,13 @@ sealed class SimSource(Action<Sample> onSample, Clock clock) : ISource
     public void RequestIncline(double pct) => Volatile.Write(ref incline, pct);
     public void ResetIncline() => Volatile.Write(ref incline, 0);
     public void Start() => running = Task.Run(RunAsync);
+    public bool CodeRefused => false;
 
-    public async Task StopAsync()
+    public async Task<bool> StopAsync()
     {
         stop.Cancel();
         if (running != null) await running;
+        return true;
     }
 
     /// Speed and mode at a time, or null while contact is lost.

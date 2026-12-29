@@ -60,7 +60,8 @@ using (var client = new IFitBleClient("AA:BB:CC:DD:EE:FF", activationCode))
 | `tests/IFit.Tests` | Tests |
 
 `IFit.Core/Bluetooth` uses the Windows Bluetooth APIs, behind the `IBleConnection` and `IGattServer` interfaces.
-`tests/IFit.Tests/golden.json` holds recorded output of the original that the port must reproduce.
+`tests/IFit.Tests/golden.json` holds recorded output of the original that the port must reproduce,
+except for the target incline (see below).
 
 ## Differences from the original
 
@@ -70,6 +71,7 @@ using (var client = new IFitBleClient("AA:BB:CC:DD:EE:FF", activationCode))
 - When an app sends "stop", the relay pauses the treadmill before setting it to idle, and only confirms once the
   treadmill has accepted. The original only sets it to idle, which a real treadmill refused while the belt was
   running, and reports success regardless.
+- The relay reports a new target incline in percent, as the standard says. The original sends degrees.
 - Writing a characteristic that the equipment does not support is an error. The original sends the value
   anyway, which shifts the ones after it.
 - The list of supported commands no longer includes the checksum of the response as if it were a command.
@@ -79,5 +81,5 @@ using (var client = new IFitBleClient("AA:BB:CC:DD:EE:FF", activationCode))
 
 ## Credits
 
-Based on [ianchi/ifit](https://github.com/ianchi/ifit) by Adrian Panella (MIT license), which builds on
+Based on [ianchi/ifit](https://github.com/ianchi/ifit) by Adrian Panella ([MIT license](LICENSE-ifit.txt)), which builds on
 [zwifit](https://github.com/dawsontoth/zwifit) and [qdomyos-zwift](https://github.com/cagnulein/qdomyos-zwift).

@@ -9977,57 +9977,57 @@
   {
    "value": 0.25,
    "speed": "051900",
-   "incline": "060100"
+   "incline": "060200"
   },
   {
    "value": 0.5,
    "speed": "053200",
-   "incline": "060300"
+   "incline": "060500"
   },
   {
    "value": 1,
    "speed": "056400",
-   "incline": "060600"
+   "incline": "060a00"
   },
   {
    "value": 2.5,
    "speed": "05fa00",
-   "incline": "060e00"
+   "incline": "061900"
   },
   {
    "value": 3.35,
    "speed": "054f01",
-   "incline": "061300"
+   "incline": "062200"
   },
   {
    "value": 5.1,
    "speed": "05fe01",
-   "incline": "061d00"
+   "incline": "063300"
   },
   {
    "value": 7.77,
    "speed": "050903",
-   "incline": "062c00"
+   "incline": "064e00"
   },
   {
    "value": 12,
    "speed": "05b004",
-   "incline": "064400"
+   "incline": "067800"
   },
   {
    "value": 19.31,
    "speed": "058b07",
-   "incline": "066d00"
+   "incline": "06c100"
   },
   {
    "value": 22,
    "speed": "059808",
-   "incline": "067c00"
+   "incline": "06dc00"
   },
   {
    "value": 700,
    "speed": "05ffff",
-   "incline": "063303"
+   "incline": "06581b"
   }
  ],
  "ranges": [

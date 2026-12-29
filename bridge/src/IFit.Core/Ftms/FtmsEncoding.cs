@@ -167,7 +167,7 @@ namespace IFit.Ftms
 
         public static byte[] StatusTargetInclineChanged(double percent) => new Writer()
             .Add((int)Ftms.FitnessMachineStatus.TargetInclineChanged, 1)
-            .Add(Scale(ToDegrees(percent), 10, short.MinValue, short.MaxValue), 2)
+            .Add(Scale(percent, 10, short.MinValue, short.MaxValue), 2)
             .ToArray();
 
         /// <summary>The first byte is the flags: there is no status string.</summary>

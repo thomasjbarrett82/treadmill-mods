@@ -12,7 +12,8 @@ public sealed class GameServerTests : IDisposable
         public readonly List<object> Calls = [];
         public string Status => "test";
         public void Start() { }
-        public Task StopAsync() => Task.CompletedTask;
+        public Task<bool> StopAsync() => Task.FromResult(true);
+        public bool CodeRefused { get; set; }
         public void RequestIncline(double pct) => Calls.Add(pct);
         public void ResetIncline() => Calls.Add("reset");
     }
@@ -246,6 +247,44 @@ public sealed class GameServerTests : IDisposable
         now += 20;
         Pump();
         Assert.Equal(["reset"], source.Calls);
+    }
+
+    [Fact]
+    public void A_new_walk_does_not_begin_with_the_old_slope()
+    {
+        var game = Connect();
+        Send(game, InclineOn + Begin);
+        Walk(game, 40, slope: 8);
+        Assert.True(session.SlopePct > 7);
+        Send(game, "{\"cmd\":\"end_session\"}\n");
+        Pump(() => session.Metres == null);
+        source.Calls.Clear();
+        Send(game, Begin.Replace("\"a\"", "\"b\""));
+        Pump(() => session.Metres == 0);
+        Walk(game, 30, slope: 0);
+        Assert.Empty(source.Calls);
+    }
+
+    [Fact]
+    public void Discards_a_walk_whose_discard_message_was_lost()
+    {
+        var game = Connect();
+        Send(game, Begin);
+        Walk(game, 70);
+        Send(game, Begin.Replace("true", "false")); // what the mod says after reconnecting
+        Pump(() => !session.Recording);
+        Assert.Empty(Directory.GetFiles(folder));
+        Assert.True(session.Metres > 0);
+    }
+
+    [Fact]
+    public void Says_when_the_activation_code_is_refused()
+    {
+        Assert.True(session.CanIncline);
+        source.CodeRefused = true;
+        Pump();
+        Assert.False(session.CanIncline);
+        Assert.StartsWith("The treadmill refused the activation code", session.Notice);
     }
 
     [Fact]

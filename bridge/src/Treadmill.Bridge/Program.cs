@@ -70,13 +70,13 @@ try
     Log.Secret = config.Incline.ActivationCode;
     Log.ListenToLibrary();
     tracker = new SpeedTracker(config.EmaS, config.StaleS);
-    source = sim ? new SimSource(OnSample, clock) : new TreadmillSource(MakeTreadmill, OnSample, clock, config.Incline.ResetPct);
+    source = sim ? new SimSource(OnSample, clock) : new TreadmillSource(MakeTreadmill, OnSample, clock, config.Incline.ResetPct, () => new ReadOnlyTreadmill(config.Address, config.ReadTimeoutS, clock));
     if (!sim) MakeTreadmill(); // reports a bad address now, not every 5 seconds
     session = new GameSession(tracker, clock, activities, sim || config.Incline.Enabled ? source : null, config.Incline);
     server = new GameServer(config.Port, tracker, clock, session, () => source.Status);
     // Another program of the same user can set this to stop the bridge. It exists for as long as the bridge runs.
-    stopRequest = new EventWaitHandle(false, EventResetMode.ManualReset, StopEvent());
-    stopRequest.Reset();
+    stopRequest = new EventWaitHandle(false, EventResetMode.ManualReset, StopEvent(), out bool isNew);
+    if (!isNew) stopRequest.Reset(); // if it is new, someone may already have set it
     session.Purge();
 }
 catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException or ArgumentException or Win32Exception or InvalidOperationException or IFitException)
@@ -94,6 +94,7 @@ Console.CancelKeyPress += (_, e) => { e.Cancel = true; reason = "Ctrl+C"; };
 int key = Config.PanicKeys[config.PanicKey];
 Pressed(key); // forget any earlier press
 source.Start();
+bool lowered = false;
 try
 {
     double nextPrint = 0;
@@ -117,11 +118,13 @@ finally
 {
     server.Dispose();
     Console.WriteLine("\nDisconnecting...");
-    await source.StopAsync();
+    lowered = await source.StopAsync();
 }
 Console.WriteLine($"Stopped ({reason}).");
 GC.KeepAlive(stopRequest);
-return 0;
+if (lowered) return 0;
+Console.Error.WriteLine("Error: the treadmill may still be raised. Lower it on its console");
+return 4;
 
 void OnSample(Sample sample)
 {

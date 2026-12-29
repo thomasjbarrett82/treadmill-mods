@@ -19,6 +19,7 @@ public sealed partial class ModMenu
     bool bridgeChanged; // restart it when the user leaves the menu
     bool refreshing;
     Action showIncline = () => { }; // shows what is in the file again
+    Action showStopKeys = () => { }; // offers those that the mod does not use
     int searchesSeen;
 
     void FillBridge()
@@ -37,12 +38,19 @@ public sealed partial class ModMenu
         BridgeNumber("Reading time limit (seconds)", "A reading that takes longer has failed.", () => config.ReadTimeout, v => config.ReadTimeout = v, 1, 2, 3, 4, 5);
 
         // Not one of the mod's own keys, or using that would stop the bridge.
-        string[] taken = { settings.MenuKey.ToString(), settings.ToggleKey.ToString(), settings.AutopilotKey.ToString() };
-        string now = config.StopKey;
-        var stopKey = new NativeListItem<string>("Key to stop the bridge", "Works in any window. The mod's own stop key is under Options, Keys.",
-            BridgeConfig.StopKeys.Where(k => k == now || !taken.Contains(k, StringComparer.OrdinalIgnoreCase)).ToArray());
-        if (stopKey.Items.Contains(now)) stopKey.SelectedItem = now;
-        stopKey.ItemChanged += (_, e) => Change(() => config.StopKey = e.Object);
+        var stopKey = new NativeListItem<string>("Key to stop the bridge", "Works in any window. The mod's own stop key is under Options, Keys.");
+        showStopKeys = () =>
+        {
+            string[] taken = { settings.MenuKey.ToString(), settings.ToggleKey.ToString(), settings.AutopilotKey.ToString() };
+            string now = config.StopKey;
+            refreshing = true;
+            stopKey.Clear();
+            foreach (string key in BridgeConfig.StopKeys.Where(k => k == now || !taken.Contains(k, StringComparer.OrdinalIgnoreCase))) stopKey.Add(key);
+            if (stopKey.Items.Contains(now)) stopKey.SelectedItem = now;
+            refreshing = false;
+        };
+        showStopKeys();
+        stopKey.ItemChanged += (_, e) => { if (!refreshing) Change(() => config.StopKey = e.Object); };
         menu.Add(stopKey);
 
         var allow = new NativeCheckboxItem("Allow incline control", "Lets the game MOVE THE REAL TREADMILL, within the limits below. Must also be turned on in the Incline menu.", config.InclineEnabled);
@@ -79,8 +87,11 @@ public sealed partial class ModMenu
             t => int.TryParse(t, out int port) && port is >= 1 and <= 65535 && Set(() => settings.BridgePort = port));
     }
 
-    /// Returns what shows the value in the file again.
-    Action BridgeNumber(string title, string description, Func<double> get, Action<double> set, params double[] choices)
+    Action BridgeNumber(string title, string description, Func<double> get, Action<double> set, params double[] choices) =>
+        NumberItem(bridgeMenu, title, description, get, v => Change(() => set(v)), choices);
+
+    /// Returns what shows the saved value again.
+    Action NumberItem(NativeMenu menu, string title, string description, Func<double> get, Action<double> set, params double[] choices)
     {
         var item = new NativeListItem<double>(title, description, choices);
         void Refresh()
@@ -92,8 +103,8 @@ public sealed partial class ModMenu
             refreshing = false;
         }
         Refresh();
-        item.ItemChanged += (_, e) => { if (!refreshing) Change(() => set(e.Object)); };
-        bridgeMenu.Add(item);
+        item.ItemChanged += (_, e) => { if (!refreshing) set(e.Object); };
+        menu.Add(item);
         return Refresh;
     }
 

@@ -11,11 +11,13 @@ public enum InclineMode { Off, Practice, On }
 public sealed class BridgeSession
 {
     const int MoveMs = 100;
+    const string DiscardMessage = "{\"cmd\":\"discard_activity\"}";
 
     readonly Func<string, bool> send;
     readonly Func<int> connection;
     readonly Stopwatch sinceMove = Stopwatch.StartNew();
     string begin = "", incline = "", inclineSent = "";
+    bool discardUnsent;
     int told; // the connection that has heard all this
 
     /// send: one message, false if it could not be sent. connection: a number that changes with each new connection, 0 = none.
@@ -35,6 +37,8 @@ public sealed class BridgeSession
         if (now == 0) { told = 0; return; }
         if (now != told)
         {
+            if (discardUnsent && !send(DiscardMessage)) return;
+            discardUnsent = false;
             if (!send(incline) || (begin != "" && !send(begin))) return; // tried again on the next tick
             (told, inclineSent) = (now, incline);
         }
@@ -55,8 +59,8 @@ public sealed class BridgeSession
 
     public void Discard()
     {
-        begin = begin.Replace("\"record\":true", "\"record\":false"); // for a bridge that starts anew
-        send("{\"cmd\":\"discard_activity\"}");
+        begin = begin.Replace("\"record\":true", "\"record\":false"); // also makes the bridge discard it if this message gets lost
+        discardUnsent = !send(DiscardMessage);
     }
 
     /// The bridge saves the activity and puts the treadmill back.

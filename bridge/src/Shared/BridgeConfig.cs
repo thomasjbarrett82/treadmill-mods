@@ -102,8 +102,16 @@ public sealed class BridgeConfig
         Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(path))!);
         string temp = path + ".tmp";
         File.WriteAllText(temp, string.Join(Environment.NewLine, lines) + Environment.NewLine); // UTF-8, without a byte order mark
-        if (File.Exists(path)) File.Replace(temp, path, null);
-        else File.Move(temp, path);
+        try
+        {
+            if (File.Exists(path)) File.Replace(temp, path, null);
+            else File.Move(temp, path);
+        }
+        catch
+        {
+            File.Delete(temp); // it may hold the activation code
+            throw;
+        }
     }
 
     /// The key's line, or -1. insertAt: where it would go, or -1 if its section is missing.

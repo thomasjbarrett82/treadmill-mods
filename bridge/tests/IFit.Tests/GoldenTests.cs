@@ -8,7 +8,7 @@ using Xunit;
 
 namespace IFit.Tests
 {
-    /// <summary>Compares the port with recorded output of the original ianchi/ifit.</summary>
+    /// <summary>Compares the port with recorded output of the original ianchi/ifit, except the target incline, which it sends in degrees.</summary>
     public class GoldenTests
     {
         private static readonly JObject Golden = Load();

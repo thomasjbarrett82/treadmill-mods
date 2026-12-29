@@ -15,6 +15,7 @@ public class InclineTests
     {
         public int Mode = 2;
         public bool Fail, Closed;
+        public int FailNext;
         public double Now;
         public readonly ConcurrentQueue<double> Writes = new();
 
@@ -34,7 +35,7 @@ public class InclineTests
             Assert.False(Closed);
             Writes.Enqueue(pct);
             await Task.Yield();
-            if (Fail) throw new TimeoutException();
+            if (Fail || FailNext-- > 0) throw new TimeoutException();
             return Now = pct;
         }
     }
@@ -122,6 +123,39 @@ public class InclineTests
         await source.StopAsync();
         Assert.Equal([1.5, 0], treadmill.Writes);
         Assert.True(treadmill.Closed);
+    }
+
+    [Theory]
+    [InlineData(2, true, new[] { 1.5, 0, 0, 0 })]
+    [InlineData(99, false, new[] { 1.5, 0, 0, 0 })]
+    public async Task Tries_again_to_put_it_back_when_stopping_and_says_if_it_failed(int failures, bool lowered, double[] writes)
+    {
+        var treadmill = new Tilting();
+        var source = Running(treadmill);
+        source.RequestIncline(1.5);
+        await Writes(treadmill, 1.5);
+        await Wait.UntilAsync(() => !source.HasRequest);
+        treadmill.FailNext = failures;
+        Assert.Equal(lowered, await source.StopAsync());
+        Assert.Equal(writes, treadmill.Writes);
+    }
+
+    [Fact]
+    public async Task A_refused_code_leaves_the_treadmill_readable()
+    {
+        var (wrong, readable) = (0, 0);
+        InclineTreadmill Wrong()
+        {
+            wrong++;
+            return new InclineTreadmill(Real("00ff").Item2, 3, Limits, Clocks.Real);
+        }
+        var samples = 0;
+        var source = new TreadmillSource(Wrong, _ => samples++, Clocks.Real, 0, () => { readable++; return new Plain(); }) { ReconnectDelayS = 0 };
+        source.Start();
+        await Wait.UntilAsync(() => samples > 2);
+        Assert.True(source.CodeRefused);
+        Assert.Equal((2, 1), (wrong, readable));
+        Assert.True(await source.StopAsync());
     }
 
     [Fact]

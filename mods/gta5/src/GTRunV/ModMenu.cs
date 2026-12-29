@@ -68,8 +68,12 @@ public sealed partial class ModMenu
 
         Option(incline, "Control the treadmill's incline", "MOVES THE REAL TREADMILL to match the road. Must also be allowed in the Bridge menu.", settings.InclineControl, v => settings.InclineControl = v);
         Option(incline, "Practice mode", "Shows incline changes without sending them.", settings.InclineDryRun, v => settings.InclineDryRun = v);
-        Number(incline, "Lowest incline (%)", "The treadmill never goes below this while incline control is on.", settings.InclineMin, v => settings.InclineMin = Math.Min(v, settings.InclineMax), 0, 0.5, 1, 1.5, 2, 3);
-        Number(incline, "Steepest incline (%)", "", settings.InclineMax, v => settings.InclineMax = Math.Max(v, settings.InclineMin), 1, 2, 3, 4, 5, 6, 8, 10, 12, 15);
+        // Changing one limit can move the other, so show both again.
+        Action refresh = () => { };
+        void Limit(string title, string description, Func<double> get, Action<double> set, params double[] choices) =>
+            refresh += NumberItem(incline, title, description, get, v => { set(v); settings.Save(); refresh(); }, choices);
+        Limit("Lowest incline (%)", "The treadmill never goes below this while incline control is on.", () => settings.InclineMin, v => { settings.InclineMin = v; settings.InclineMax = Math.Max(v, settings.InclineMax); }, 0, 0.5, 1, 1.5, 2, 3);
+        Limit("Steepest incline (%)", "", () => settings.InclineMax, v => { settings.InclineMax = v; settings.InclineMin = Math.Min(v, settings.InclineMin); }, 1, 2, 3, 4, 5, 6, 8, 10, 12, 15);
         Number(incline, "Hill strength", "1 matches the slope in the game. 0.5 halves it.", settings.InclineScale, v => settings.InclineScale = v, 0.25, 0.5, 0.75, 1, 1.25, 1.5);
 
         var units = new NativeListItem<Units>("Units", Units.Imperial, Units.Metric) { SelectedItem = settings.Units };
@@ -109,10 +113,13 @@ public sealed partial class ModMenu
             takeKey = key =>
             {
                 bool taken = new[] { settings.ToggleKey, settings.AutopilotKey, settings.MenuKey, settings.StopKey }.Contains(key) && key != get();
+                // The bridge listens for its own stop key, so only Stop may share it.
+                taken |= title != "Stop" && string.Equals(key.ToString(), config.StopKey, StringComparison.OrdinalIgnoreCase);
                 if (key != Keys.Escape && !taken)
                 {
                     set(key);
                     settings.Save();
+                    showStopKeys();
                 }
                 item.AltTitle = taken ? $"{get()} ({key} is in use)" : get().ToString();
             };
@@ -138,8 +145,8 @@ public sealed partial class ModMenu
         {
             // The game waits while the user types, so the character could not react to the belt.
             if (isActive()) { item.AltTitle = "Stop following first"; return; }
-            string? typed = Game.GetUserInput(WindowTitle.EnterMessage60, secret ? "" : get(), 250);
-            if (typed == null) return; // cancelled
+            string typed = Game.GetUserInput(WindowTitle.EnterMessage60, secret ? "" : get(), 250);
+            if (string.IsNullOrWhiteSpace(typed)) return; // cancelled: the game then gives an empty text
             bool good = set(typed.Trim());
             if (good) settings.Save();
             item.AltTitle = good ? Short(get()) : "Not valid";
@@ -152,11 +159,18 @@ public sealed partial class ModMenu
 
     void FillAdvanced(NativeMenu menu)
     {
-        Text(menu, "More course folders", "Separate several with semicolons.", () => settings.CourseFolders, t => Set(() =>
+        void SetFolders(string folders)
         {
-            settings.CourseFolders = t;
+            settings.CourseFolders = folders;
             navigator.Library = CourseLibrary.Load(settings.AllCourseFolders);
-        }));
+        }
+        var more = Text(menu, "More course folders", "Separate several with semicolons.", () => settings.CourseFolders, t => Set(() => SetFolders(t)));
+        Button(menu, "Forget the extra course folders", "The courses that come with the mod stay.", () =>
+        {
+            SetFolders("");
+            settings.Save();
+            more.AltTitle = "";
+        });
         Text(menu, "Map latitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",
             () => settings.GpsLat.ToString(CultureInfo.InvariantCulture), t => Parse(t, 80) is { } v && Set(() => settings.GpsLat = v));
         Text(menu, "Map longitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",

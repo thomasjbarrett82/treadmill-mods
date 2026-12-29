@@ -42,6 +42,16 @@ public sealed class BridgeTests : IDisposable
     }
 
     [Fact]
+    public void A_failed_save_leaves_no_copy_of_the_code_behind()
+    {
+        File.WriteAllText(ConfigFile, "ema_s = 1.0\n");
+        using (new FileStream(ConfigFile, FileMode.Open, FileAccess.Read, FileShare.Read))
+            Assert.ThrowsAny<IOException>(() => new BridgeConfig(ConfigFile).SetActivationCode("00ff"));
+        Assert.Equal(new[] { ConfigFile }, Directory.GetFiles(folder));
+        Assert.Equal("ema_s = 1.0\n", File.ReadAllText(ConfigFile));
+    }
+
+    [Fact]
     public void Config_can_start_from_nothing()
     {
         var config = new BridgeConfig(ConfigFile);
@@ -131,6 +141,22 @@ public sealed class BridgeTests : IDisposable
             host.Start();
             Assert.True(Eventually(() => client.Current != null), host.Status);
             Assert.StartsWith("simulated", client.TreadmillStatus);
+
+            // Stopping at once stops even a bridge that is still starting.
+            host.Stop();
+            Assert.True(Eventually(() => !client.Connected && host.Status == "Bridge stopped"), host.Status);
+            host.Start();
+            Thread.Sleep(250);
+            host.Stop();
+            Thread.Sleep(3000);
+            Assert.False(client.Connected);
+            Assert.Equal("Bridge stopped", host.Status);
+            host.Start();
+            Thread.Sleep(250);
+            host.Start(); // no second one, which would say that the port is in use
+            Assert.True(Eventually(() => client.Current != null), host.Status);
+            Thread.Sleep(1000);
+            Assert.DoesNotContain("in use", host.Status);
 
             host.FindCode(); // cannot without an address: says so, and starts the bridge again
             string? notice = null;

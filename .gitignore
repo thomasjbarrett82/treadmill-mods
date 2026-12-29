@@ -1,6 +1,6 @@
 reference/
 logs/
-config.local.toml
+config.local.toml*
 bin/
 obj/
 .vs/

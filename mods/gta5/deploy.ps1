@@ -5,7 +5,7 @@ if (Get-Process GTA5_Enhanced -ErrorAction Ignore) { throw "GTA V is running. Cl
 $bridge = Resolve-Path "$PSScriptRoot\..\..\bridge"
 $bridgeExe = "$bridge\src\Treadmill.Bridge\bin\Release\net10.0-windows10.0.19041.0\treadmill-bridge.exe"
 # It quits by itself soon after the game. It is not killed, because it may be putting the incline back.
-Get-Process treadmill-bridge -ErrorAction Ignore | Wait-Process -Timeout 30 -ErrorAction Ignore
+Get-Process treadmill-bridge -ErrorAction Ignore | Wait-Process -Timeout 45 -ErrorAction Ignore
 if (Get-Process treadmill-bridge -ErrorAction Ignore) { throw "The bridge is running. Press End to stop it, then run this again." }
 dotnet build "$bridge\src\Treadmill.Bridge" -c Release -v q --nologo
 if ($LASTEXITCODE) { throw "Building the bridge failed." }

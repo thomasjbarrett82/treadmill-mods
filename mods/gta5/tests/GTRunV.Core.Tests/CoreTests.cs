@@ -174,6 +174,13 @@ public class CoreTests
             connection = 2;
             Update();
             Assert.Equal(new[] { incline, begin }, sent); // the same id, so that the walk goes on
+            connection = 0;
+            session.Discard(); // cannot be sent now
+            sent.Clear();
+            connection = 3;
+            Update();
+            Assert.Equal(new[] { "{\"cmd\":\"discard_activity\"}", incline, begin.Replace("true", "false") }, sent);
+            sent.RemoveAt(0);
             session.End();
             session.End();
             session.Begin(false, 0, 0); // a second walk on the same connection

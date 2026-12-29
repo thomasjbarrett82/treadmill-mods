@@ -50,7 +50,7 @@ namespace IFit.Tests
             Assert.Equal(new[] { "800201", "800301" }, _server.Sent(FtmsUuids.ControlPoint));
 
             await Wait.UntilAsync(() => _server.Sent(FtmsUuids.FitnessMachineStatus).Contains("05fe01"));
-            await Wait.UntilAsync(() => _server.Sent(FtmsUuids.FitnessMachineStatus).Contains("061400"));
+            await Wait.UntilAsync(() => _server.Sent(FtmsUuids.FitnessMachineStatus).Contains("062300"));
             Assert.Equal(5.1, _treadmill.Get("Kph"));
             Assert.Equal(3.5, _treadmill.Get("Incline"));
         }

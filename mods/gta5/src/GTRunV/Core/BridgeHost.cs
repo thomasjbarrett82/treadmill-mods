@@ -25,7 +25,8 @@ public sealed class BridgeHost : IDisposable
 {
     enum Ask { None, Start, Stop, Restart, FindCode }
 
-    const int StepMs = 200, GoneMs = 45000; // the bridge may take 25 s to let go of the treadmill
+    const int StillRaised = 4; // the bridge's exit code
+    const int StepMs = 200, GoneMs = 45000; // the bridge may take 30 s to let go of the treadmill
 
     readonly Func<BridgeLaunch> launch;
     readonly Func<bool> connected;
@@ -77,7 +78,7 @@ public sealed class BridgeHost : IDisposable
             {
                 Ask ask;
                 lock (gate) (ask, asked) = (asked, Ask.None);
-                if (ask == Ask.Stop) { if (StopRunning()) status = "Bridge stopped"; }
+                if (ask == Ask.Stop) { if (StopRunning() && !status.StartsWith(ProblemMark)) status = "Bridge stopped"; }
                 else if (ask == Ask.Restart) { if (StopRunning()) Launch(); }
                 else if (ask == Ask.FindCode) Search();
                 else if (ask == Ask.Start && !AlreadyRunning()) Launch();
@@ -94,10 +95,17 @@ public sealed class BridgeHost : IDisposable
     /// Waits for one that is on its way out.
     bool AlreadyRunning()
     {
+        AwaitStart();
         if (!connected() && Exists()) status = "Waiting for the bridge";
         WaitFor(() => connected() || !Exists());
         if (connected()) status = ""; // nothing to report
         return connected() || Exists();
+    }
+
+    /// The one we launched counts as running, but cannot be found or stopped until it is ready.
+    void AwaitStart()
+    {
+        if (process is { HasExited: false } starting) WaitFor(() => Exists() || connected() || starting.HasExited);
     }
 
     void Search()
@@ -154,12 +162,13 @@ public sealed class BridgeHost : IDisposable
     void Watch()
     {
         if (process is not { HasExited: true } ended) return;
-        status = ended.ExitCode == 0 ? "Bridge stopped" : "Bridge: " + (LastLine(launch().Output, ErrorMark) ?? $"stopped with code {ended.ExitCode}");
+        status = ended.ExitCode == 0 ? "Bridge stopped" : ProblemMark + (LastLine(launch().Output, ErrorMark) ?? $"stopped with code {ended.ExitCode}");
+        if (ended.ExitCode == StillRaised) notices.Enqueue(status);
         ended.Dispose();
         process = null;
     }
 
-    const string ErrorMark = "Error: ";
+    const string ErrorMark = "Error: ", ProblemMark = "Bridge: ";
 
     /// The last line of the bridge's messages that begins like this, without the beginning.
     static string? LastLine(string file, string mark)
@@ -175,6 +184,7 @@ public sealed class BridgeHost : IDisposable
     /// Returns true once no bridge is running.
     bool StopRunning()
     {
+        AwaitStart();
         if (!Exists())
         {
             if (!connected()) return true;
@@ -183,7 +193,11 @@ public sealed class BridgeHost : IDisposable
         }
         status = "Stopping the bridge";
         Signal();
-        if (WaitFor(() => !Exists())) return true;
+        if (WaitFor(() => !Exists()))
+        {
+            if (process is { } ours && ours.WaitForExit(5000)) Watch(); // in case it has something to say
+            return true;
+        }
         status = "The bridge does not stop";
         return false;
     }

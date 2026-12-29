@@ -47,7 +47,7 @@ when the player starts following the treadmill until they stop.
 
 | Message | Meaning |
 |---|---|
-| `begin_session` | `id`: any text of up to 64 characters, new for each walk. After a lost connection send the same one again, and the session goes on. `record`: save it as FIT and TCX. `origin_lat`, `origin_long` (optional): where on Earth the map's 0, 0 is |
+| `begin_session` | `id`: any text of up to 64 characters, new for each walk. After a lost connection send the same one again, and the session goes on; if `record` is now false, its recording is discarded. `record`: save it as FIT and TCX. `origin_lat`, `origin_long` (optional): where on Earth the map's 0, 0 is |
 | `move` | About 10 times a second during a session, also while standing. In metres: `x` east, `y` north, `z` up. `slope_pct`: of the ground ahead, or null if it is unknown or the treadmill is not moving the character |
 | `incline` | What the player wants; applies until changed. `mode`: `off`, `practice` (only shows it) or `on`. Optional: `strength` (0 to 2, multiplies the slope) and limits |
 | `end_lap` | Begins a new lap in the recording, such as after a course |
@@ -75,5 +75,5 @@ A mod can run `treadmill-bridge.exe` hidden, with these options:
 | `--config FILE`, `--sim`, `--log` | As on the command line |
 
 To stop it, set the Windows event `Local\TreadmillBridge.Stop.<port>`, which exists for as long as the bridge runs. It can
-take 25 seconds to let go of the treadmill. **Never kill it:** then it cannot put the incline back. This is not part of
+take 30 seconds to let go of the treadmill. The exit code is then 0, or 4 if the treadmill may still be raised. **Never kill it:** then it cannot put the incline back. This is not part of
 the connection above, where nothing but the incline is accepted.

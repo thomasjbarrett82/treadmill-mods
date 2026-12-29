@@ -44,6 +44,9 @@ public sealed class InclineFollower
         else if (send(target)) changed = true;
     }
 
+    /// Forgets the slope, for a new walk somewhere else.
+    public void Reset() => GradePct = PracticePct = 0;
+
     /// Asks for the treadmill to be put back if we changed it. Safe to call on every tick.
     public void PutBack()
     {
