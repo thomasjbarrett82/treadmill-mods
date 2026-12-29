@@ -1,0 +1,58 @@
+{
+  "Name": "Rancho Coronado and the Dam",
+  "StartPoint": {
+    "X": 315.2,
+    "Y": -1423.6,
+    "Z": 15.0
+  },
+  "WayPointList": [
+    {
+      "X": 364.7,
+      "Y": -1693.1,
+      "Z": 9.3,
+      "CloseByRange": 8
+    },
+    {
+      "X": 606.1,
+      "Y": -1872.6,
+      "Z": 29.1,
+      "CloseByRange": 8
+    },
+    {
+      "X": 442.7,
+      "Y": -2152.2,
+      "Z": 15.2,
+      "CloseByRange": 8
+    },
+    {
+      "X": 635.4,
+      "Y": -1874.0,
+      "Z": 29.2,
+      "CloseByRange": 8
+    },
+    {
+      "X": 800.9,
+      "Y": -1713.7,
+      "Z": 69.1,
+      "CloseByRange": 8
+    },
+    {
+      "X": 744.9,
+      "Y": -2029.3,
+      "Z": 124.4,
+      "CloseByRange": 8
+    },
+    {
+      "X": 883.3,
+      "Y": -2056.3,
+      "Z": 166.3,
+      "CloseByRange": 8
+    },
+    {
+      "X": 773.9,
+      "Y": -2108.5,
+      "Z": 172.7,
+      "CloseByRange": 8
+    }
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "Name": "Downtown to the Marina",
+  "StartPoint": {
+    "X": -1521.7,
+    "Y": 678.3,
+    "Z": 8.9
+  },
+  "WayPointList": [
+    {
+      "X": -1848.4,
+      "Y": 674.6,
+      "Z": 10.7,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2079.7,
+      "Y": 550.4,
+      "Z": 10.2,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2119.5,
+      "Y": 261.0,
+      "Z": 7.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2313.3,
+      "Y": 117.9,
+      "Z": 11.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2386.8,
+      "Y": 87.3,
+      "Z": 12.0,
+      "CloseByRange": 8
+    }
+  ]
+}

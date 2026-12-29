@@ -1,0 +1,102 @@
+{
+  "CourseList": [
+    {
+      "Name": "Kabuki Loop",
+      "Description": "1.5 miles. Round the market and the overwalks of Kabuki.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Afterlife to Kabuki Market",
+      "Description": "0.9 miles. Through Little China and past the MedCenter.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Northside Docks",
+      "Description": "1.8 miles. Factories and cranes, along the water at the northern edge of the city.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Japantown Nights",
+      "Description": "1.0 miles. Cherry Blossom Market, Jig-Jig Street and the Dark Matter club. Best after dark.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Corpo Plaza Loop",
+      "Description": "2.7 miles. Round the towers, by way of Memorial Park and Reconciliation Park.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Downtown to the Marina",
+      "Description": "1.0 miles. Between the skyscrapers to the sea.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "The Glen",
+      "Description": "1.2 miles. From El Coyote Cojo to Embers and the park below the towers.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Wellsprings Waterfront",
+      "Description": "0.8 miles. South along the canal and the palms.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Up to North Oak",
+      "Description": "1.1 miles. A climb from Charter Hill to the villas and the sign.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Arroyo",
+      "Description": "0.8 miles. The industrial side of town, from the Red Dirt Bar to the eastern edge.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Rancho Coronado and the Dam",
+      "Description": "1.6 miles. Suburban streets, and then the climb to the view over the city.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Pacifica",
+      "Description": "1.5 miles. From the stadium past the Chapel and the empty mall to the pier.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Badlands Highway",
+      "Description": "0.7 miles. From the Sunset Motel into the open desert, by the side of the road.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Across Night City",
+      "Description": "5.6 miles. From the northern docks to the Pacifica pier, by way of the Afterlife, Corpo Plaza and Heywood.",
+      "Type": [
+        "run"
+      ]
+    }
+  ]
+}

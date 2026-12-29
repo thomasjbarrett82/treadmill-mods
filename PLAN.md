@@ -13,6 +13,7 @@ protocol/        the messages, and samples that the tests of both sides read
 mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
 mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
 mods/skyrim/     SkyRun: src, tests, courses, build.ps1, deploy.ps1
+mods/cyberpunk/  CyberRun: src (C++ and Lua), tests, courses, build.ps1, deploy.ps1
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
@@ -28,7 +29,15 @@ mods/skyrim/     SkyRun: src, tests, courses, build.ps1, deploy.ps1
 7. **Written 2026-12-29:** SkyRun, for Skyrim Special Edition (SKSE, C++), in `mods/skyrim`, with everything GTRunIV has except
    sidewalks, crosswalks and the options about police and falling over. The real test of this design: the bridge and the protocol did
    not have to change. Not yet tried in the game: see its [README](mods/skyrim/README.md).
-8. Cyberpunk 2077.
+8. **Written 2026-12-29:** CyberRun, for Cyberpunk 2077 2.51 (RED4ext plugin in C++ and a Cyber Engine Tweaks script), in
+   `mods/cyberpunk`, with everything SkyRun has. The bridge and the
+   protocol did not have to change. The mod walks through a simulated game and the real map in its tests. Not yet tried in the
+   game: see its [README](mods/cyberpunk/README.md). Decided on the way:
+   - A plugin and a script, because Cyber Engine Tweaks has no sockets and cannot start programs. All logic is in the plugin.
+   - Movement is real input (W, Shift and the mouse, with `SendInput`) with the speed set through the game's `MaxSpeed` stat.
+   - Looking around turns V's camera component against the body, which walks on. Whether the game allows that has to be tried; the mod
+     checks the direction V walks in and stops glancing if it follows the camera.
+   - Routes come from the lanes of the game's crowds and traffic, as the game's navigation mesh is only loaded near the player.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.

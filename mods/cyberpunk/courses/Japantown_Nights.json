@@ -1,0 +1,46 @@
+{
+  "Name": "Japantown Nights",
+  "StartPoint": {
+    "X": -704.2,
+    "Y": 951.4,
+    "Z": 11.8
+  },
+  "WayPointList": [
+    {
+      "X": -644.2,
+      "Y": 886.8,
+      "Z": 19.7,
+      "CloseByRange": 8
+    },
+    {
+      "X": -766.1,
+      "Y": 610.1,
+      "Z": 21.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -694.4,
+      "Y": 404.2,
+      "Z": 19.4,
+      "CloseByRange": 8
+    },
+    {
+      "X": -577.5,
+      "Y": 190.6,
+      "Z": 22.3,
+      "CloseByRange": 8
+    },
+    {
+      "X": -395.3,
+      "Y": 280.7,
+      "Z": 23.7,
+      "CloseByRange": 8
+    },
+    {
+      "X": -308.7,
+      "Y": 218.2,
+      "Z": 28.6,
+      "CloseByRange": 8
+    }
+  ]
+}

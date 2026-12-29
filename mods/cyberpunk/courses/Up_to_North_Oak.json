@@ -1,0 +1,46 @@
+{
+  "Name": "Up to North Oak",
+  "StartPoint": {
+    "X": -229.3,
+    "Y": 302.5,
+    "Z": 29.3
+  },
+  "WayPointList": [
+    {
+      "X": 32.4,
+      "Y": 96.5,
+      "Z": 14.4,
+      "CloseByRange": 8
+    },
+    {
+      "X": 351.2,
+      "Y": -44.9,
+      "Z": 21.1,
+      "CloseByRange": 8
+    },
+    {
+      "X": 315.1,
+      "Y": 219.9,
+      "Z": 63.5,
+      "CloseByRange": 8
+    },
+    {
+      "X": 172.2,
+      "Y": 529.2,
+      "Z": 116.5,
+      "CloseByRange": 8
+    },
+    {
+      "X": 148.6,
+      "Y": 575.0,
+      "Z": 117.1,
+      "CloseByRange": 8
+    },
+    {
+      "X": 284.1,
+      "Y": 799.6,
+      "Z": 146.4,
+      "CloseByRange": 8
+    }
+  ]
+}

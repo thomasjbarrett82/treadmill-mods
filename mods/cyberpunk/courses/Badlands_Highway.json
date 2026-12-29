@@ -1,0 +1,34 @@
+{
+  "Name": "Badlands Highway",
+  "StartPoint": {
+    "X": 1635.9,
+    "Y": -742.6,
+    "Z": 49.6
+  },
+  "WayPointList": [
+    {
+      "X": 1967.4,
+      "Y": -632.2,
+      "Z": 55.7,
+      "CloseByRange": 8
+    },
+    {
+      "X": 2214.1,
+      "Y": -377.5,
+      "Z": 80.8,
+      "CloseByRange": 8
+    },
+    {
+      "X": 2476.1,
+      "Y": -143.3,
+      "Z": 82.8,
+      "CloseByRange": 8
+    },
+    {
+      "X": 2529.7,
+      "Y": -94.7,
+      "Z": 81.9,
+      "CloseByRange": 8
+    }
+  ]
+}

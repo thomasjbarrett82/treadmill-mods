@@ -1,0 +1,40 @@
+{
+  "Name": "Wellsprings Waterfront",
+  "StartPoint": {
+    "X": -2406.3,
+    "Y": -73.3,
+    "Z": 7.9
+  },
+  "WayPointList": [
+    {
+      "X": -2391.7,
+      "Y": -403.9,
+      "Z": 12.7,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2437.1,
+      "Y": -549.7,
+      "Z": 6.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2357.8,
+      "Y": -815.0,
+      "Z": 12.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2410.4,
+      "Y": -961.6,
+      "Z": 7.9,
+      "CloseByRange": 8
+    },
+    {
+      "X": -2304.0,
+      "Y": -1106.2,
+      "Z": 14.1,
+      "CloseByRange": 8
+    }
+  ]
+}
