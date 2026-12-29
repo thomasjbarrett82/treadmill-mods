@@ -11,6 +11,7 @@ keeps the incline limits in one place.
 bridge/          C# (.NET 10): src/Treadmill.Bridge, src/IFit.Core, src/IFit.Cli, tests
 protocol/        the messages, and samples that the tests of both sides read
 mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
+mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
@@ -21,8 +22,9 @@ mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
 5. **Written:** recording (FIT/TCX), distance and time, and the slope-to-incline logic are in the bridge (`GameSession.cs`), so
    that they are not written again in C++. Mods send position and slope. Not yet tried in the game. Pace thresholds are still
    in the mod: they are about GTA's animations.
-6. A second mod that only walks at the treadmill's speed. Skyrim (SKSE, C++) rather than GTA IV, as the real test of this
-   design. Then GTA IV and Cyberpunk 2077.
+6. **Written 2026-12-29:** GTRunIV, the GTA V mod for GTA IV: The Complete Edition, in `mods/gta4`. It came before Skyrim. The bridge
+   and the protocol did not have to change. Not yet tried in the game: see its [README](mods/gta4/README.md).
+7. Skyrim (SKSE, C++), at first only walking at the treadmill's speed, as the real test of this design. Then Cyberpunk 2077.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.

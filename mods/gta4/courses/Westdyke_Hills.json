@@ -1,0 +1,52 @@
+{
+ "Name": "Westdyke Hills",
+ "StartPoint": {
+  "X": -974.1,
+  "Y": 1605.1,
+  "Z": 11.4
+ },
+ "WayPointList": [
+  {
+   "X": -1199.5,
+   "Y": 1613.9,
+   "Z": 15.8,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -1334.9,
+   "Y": 1625.5,
+   "Z": 13.4,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -1281.0,
+   "Y": 1766.5,
+   "Z": 10.4,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -1443.4,
+   "Y": 1544.4,
+   "Z": 7.6,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -1262.9,
+   "Y": 1613.4,
+   "Z": 14.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -974.1,
+   "Y": 1605.1,
+   "Z": 11.4,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

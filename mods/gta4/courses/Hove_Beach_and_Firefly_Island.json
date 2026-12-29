@@ -1,0 +1,52 @@
+{
+ "Name": "Hove Beach and Firefly Island",
+ "StartPoint": {
+  "X": 912.0,
+  "Y": -455.8,
+  "Z": 7.3
+ },
+ "WayPointList": [
+  {
+   "X": 912.0,
+   "Y": -556.2,
+   "Z": 6.6,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1191.9,
+   "Y": -556.4,
+   "Z": 6.5,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1335.8,
+   "Y": -729.0,
+   "Z": 3.7,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1216.0,
+   "Y": -568.5,
+   "Z": 6.5,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1191.9,
+   "Y": -337.8,
+   "Z": 10.3,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 912.0,
+   "Y": -455.8,
+   "Z": 7.3,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

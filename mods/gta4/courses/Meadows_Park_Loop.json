@@ -1,0 +1,59 @@
+{
+ "Name": "Meadows Park Loop",
+ "StartPoint": {
+  "X": 1406.6,
+  "Y": 663.4,
+  "Z": 17.0
+ },
+ "WayPointList": [
+  {
+   "X": 1361.8,
+   "Y": 507.1,
+   "Z": 12.7,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1389.8,
+   "Y": 387.4,
+   "Z": 10.8,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1553.6,
+   "Y": 385.5,
+   "Z": 14.0,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1726.4,
+   "Y": 503.6,
+   "Z": 14.0,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1647.9,
+   "Y": 699.1,
+   "Z": 13.6,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1550.8,
+   "Y": 776.4,
+   "Z": 13.7,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": 1406.6,
+   "Y": 663.4,
+   "Z": 17.0,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

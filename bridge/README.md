@@ -17,7 +17,7 @@ Copy-Item config.example.toml config.local.toml     # then set the address in it
 .\start.ps1          # add --sim to try it without the treadmill, or --log to record speed changes
 ```
 
-The GTA V mod starts the bridge by itself, so you only need this for other uses.
+The GTA mods start the bridge by themselves, so you only need this for other uses.
 
 Close the iFit app first, and wait for `[connected]`. **End** (in any window) or Ctrl+C stops it. Do not close its window
 while the treadmill is tilted: the incline would stay where it is.

@@ -1,0 +1,25 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net48</TargetFramework>
+    <!-- The game is a 32-bit program. -->
+    <PlatformTarget>x86</PlatformTarget>
+    <!-- ScriptHookDotNet only loads files that end in .net.dll. -->
+    <AssemblyName>GTRunIV.net</AssemblyName>
+    <RootNamespace>GTRunIV</RootNamespace>
+    <LangVersion>latest</LangVersion>
+    <Nullable>enable</Nullable>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <Version>0.1.0</Version>
+    <GtaDir Condition="'$(GtaDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Grand Theft Auto IV\GTAIV</GtaDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="..\..\..\..\bridge\src\Shared\*.cs" LinkBase="Shared" />
+    <Reference Include="ScriptHookDotNet">
+      <HintPath>$(GtaDir)\ScriptHookDotNet.asi</HintPath>
+      <Private>false</Private>
+    </Reference>
+    <Reference Include="System.Windows.Forms" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.Runtime.Serialization" />
+  </ItemGroup>
+</Project>

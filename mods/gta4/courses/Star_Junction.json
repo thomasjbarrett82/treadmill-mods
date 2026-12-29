@@ -1,0 +1,38 @@
+{
+ "Name": "Star Junction",
+ "StartPoint": {
+  "X": -203.5,
+  "Y": -134.5,
+  "Z": 6.8
+ },
+ "WayPointList": [
+  {
+   "X": -203.5,
+   "Y": -62.6,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -207.8,
+   "Y": 191.9,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -203.5,
+   "Y": 396.6,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -203.5,
+   "Y": 609.4,
+   "Z": 7.0,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

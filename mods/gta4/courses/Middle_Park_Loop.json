@@ -1,0 +1,52 @@
+{
+ "Name": "Middle Park Loop",
+ "StartPoint": {
+  "X": -49.2,
+  "Y": 633.2,
+  "Z": 6.9
+ },
+ "WayPointList": [
+  {
+   "X": -49.2,
+   "Y": 885.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 1185.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -357.6,
+   "Y": 1185.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -363.6,
+   "Y": 933.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -363.8,
+   "Y": 609.4,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 633.2,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

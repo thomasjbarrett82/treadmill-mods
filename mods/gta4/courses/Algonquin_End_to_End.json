@@ -1,0 +1,94 @@
+{
+ "Name": "Algonquin End to End",
+ "StartPoint": {
+  "X": -60.9,
+  "Y": -779.1,
+  "Z": 2.1
+ },
+ "WayPointList": [
+  {
+   "X": -49.2,
+   "Y": -538.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": -322.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -105.1,
+   "Y": -125.2,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -170.1,
+   "Y": 117.2,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 249.8,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 372.6,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 633.2,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 885.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -49.2,
+   "Y": 1185.5,
+   "Z": 6.9,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -229.2,
+   "Y": 1263.4,
+   "Z": 11.2,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -387.6,
+   "Y": 1341.1,
+   "Z": 7.6,
+   "Routed": "True",
+   "CloseByRange": 20
+  },
+  {
+   "X": -365.5,
+   "Y": 1560.4,
+   "Z": 9.6,
+   "Routed": "True",
+   "CloseByRange": 20
+  }
+ ]
+}

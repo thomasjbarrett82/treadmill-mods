@@ -13,8 +13,9 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`bridge/`](bridge/README.md) | The bridge, in C#. Also the `ifit` command-line tool |
 | [`protocol/`](protocol/README.md) | The messages between the bridge and the mods |
 | [`mods/gta5/`](mods/gta5/README.md) | **GTRunV**, for GTA V Enhanced |
+| [`mods/gta4/`](mods/gta4/README.md) | **GTRunIV**, for GTA IV: The Complete Edition. Not tried in the game yet |
 
-Planned: Skyrim, GTA IV and Cyberpunk 2077. See [PLAN.md](PLAN.md).
+Planned: Skyrim and Cyberpunk 2077. See [PLAN.md](PLAN.md).
 
 To begin, set up the [bridge](bridge/README.md), then a mod.
 
