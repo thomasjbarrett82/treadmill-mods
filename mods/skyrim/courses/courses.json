@@ -1,0 +1,95 @@
+{
+  "CourseList": [
+    {
+      "Name": "Helgen to Riverwood",
+      "Description": "0.5 miles. Down from the mountains, past the Guardian Stones and along the White River.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Riverwood to Whiterun",
+      "Description": "0.5 miles. Over the bridge and down past the waterfalls to the plains.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Whiterun Farms Loop",
+      "Description": "0.5 miles. Round the farms and the meadery below the city.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Whiterun to Rorikstead",
+      "Description": "1.3 miles. West across the plains, past the watchtower and Fort Greymoor.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "White River to Windhelm",
+      "Description": "1.6 miles. East along the river, through Valtheim Towers, to the Stormcloak capital.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Lake Ilinalta",
+      "Description": "1.5 miles. From Riverwood along the lake and through the pines to Falkreath.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Solitude to Morthal",
+      "Description": "1.2 miles. Down from Solitude, over the Dragon Bridge and into the marsh.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "The Reach",
+      "Description": "1.9 miles. Along the Karth River from Markarth to Dragon Bridge.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "The Rift",
+      "Description": "1.5 miles. Birch woods from Riften round to Ivarstead.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Windhelm to Riften",
+      "Description": "2.5 miles. South past the hot springs and Shor's Stone.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Dawnstar to Winterhold",
+      "Description": "2.2 miles. Snow all the way. Hilly.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "The Seven Thousand Steps",
+      "Description": "1.0 miles. The pilgrims' climb from Ivarstead to High Hrothgar. Steep.",
+      "Type": [
+        "run"
+      ]
+    },
+    {
+      "Name": "Across Skyrim",
+      "Description": "5.7 miles. From Markarth in the west to Riften in the east, by way of Whiterun and Ivarstead.",
+      "Type": [
+        "run"
+      ]
+    }
+  ]
+}

@@ -12,6 +12,7 @@ bridge/          C# (.NET 10): src/Treadmill.Bridge, src/IFit.Core, src/IFit.Cli
 protocol/        the messages, and samples that the tests of both sides read
 mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
 mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
+mods/skyrim/     SkyRun: src, tests, courses, build.ps1, deploy.ps1
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
@@ -24,7 +25,10 @@ mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
    in the mod: they are about GTA's animations.
 6. **Written 2026-12-29:** GTRunIV, the GTA V mod for GTA IV: The Complete Edition, in `mods/gta4`. It came before Skyrim. The bridge
    and the protocol did not have to change. Not yet tried in the game: see its [README](mods/gta4/README.md).
-7. Skyrim (SKSE, C++), at first only walking at the treadmill's speed, as the real test of this design. Then Cyberpunk 2077.
+7. **Written 2026-12-29:** SkyRun, for Skyrim Special Edition (SKSE, C++), in `mods/skyrim`, with everything GTRunIV has except
+   sidewalks, crosswalks and the options about police and falling over. The real test of this design: the bridge and the protocol did
+   not have to change. Not yet tried in the game: see its [README](mods/skyrim/README.md).
+8. Cyberpunk 2077.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.
