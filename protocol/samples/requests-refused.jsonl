@@ -1,0 +1,16 @@
+garbage
+[]
+3
+null
+{"cmd":"set_speed","pct":3}
+{"cmd":"start","pct":null}
+{"cmd":"set_incline"}
+{"cmd":"set_incline","pct":"3"}
+{"cmd":"set_incline","pct":true}
+{"cmd":"set_incline","pct":NaN}
+{"cmd":"set_incline","pct":Infinity}
+{"cmd":"set_incline","pct":1e400}
+{"cmd":"set_incline","Kph":5}
+{"cmd":"Mode","pct":2}
+{"cmd":null,"pct":2}
+POST / HTTP/1.1

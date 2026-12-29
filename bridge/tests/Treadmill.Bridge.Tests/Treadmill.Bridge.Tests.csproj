@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <LangVersion>latest</LangVersion>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.14.1" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" PrivateAssets="all" />
+    <ProjectReference Include="..\..\src\Treadmill.Bridge\Treadmill.Bridge.csproj" />
+    <!-- A treadmill that speaks the real protocol. -->
+    <Compile Include="..\IFit.Tests\Fakes.cs" Link="Fakes.cs" />
+    <None Include="..\..\..\protocol\samples\*" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\config.example.toml" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

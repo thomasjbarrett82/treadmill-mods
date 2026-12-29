@@ -1,0 +1,19 @@
+# Copy to config.local.toml (git-ignored) and edit. Every setting except address is optional.
+# The bridge only reads from the treadmill unless you enable [incline].
+
+address = "AA:BB:CC:DD:EE:FF"  # from `ifit scan`
+
+ema_s = 1.0           # speed smoothing, in seconds
+stale_s = 2.0         # stop the character after this long without a good reading
+read_timeout_s = 3.0  # a treadmill read slower than this has failed
+panic_key = "end"     # end, pause, f8, f9, f10 or f12
+port = 47800          # where the game mods connect, on this PC only
+
+[incline]
+# Lets a game raise and lower the treadmill as the road climbs. THIS MOVES THE TREADMILL.
+# It also has to be turned on in the mod's menu. Speed and start/stop are never sent.
+enabled = false
+activation_code = ""  # from `ifit activate <address>`; keep it secret
+min_pct = 0.0
+max_pct = 10.0        # try a low limit first
+reset_pct = 0.0       # goes back to this when you stop, or 10 s after the game disappears

@@ -1,5 +1,6 @@
 using System;
 using System.Diagnostics;
+using System.Linq;
 using System.Net;
 using System.Net.Sockets;
 using System.Text;
@@ -85,6 +86,18 @@ public class CoreTests
         trip.Update(150, false, 1);
         trip.Update(10, true, 1);
         Assert.Equal((60.0, 3.0), (trip.Metres, trip.MovingSeconds));
+    }
+
+    [Fact]
+    public void Reads_the_protocol_samples()
+    {
+        // Shared with the bridge's tests: see protocol/README.md.
+        var lines = System.IO.File.ReadAllLines(System.IO.Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "samples", "telemetry.jsonl")).Select(Telemetry.Parse).ToList();
+        Assert.Equal(new[] { 1.61, 3.576, 0 }, lines.Select(l => l!.SpeedMps));
+        Assert.Equal(new double?[] { 42, 1234, null }, lines.Select(l => l!.DistanceM));
+        Assert.Equal(new double?[] { 2, 2.5, null }, lines.Select(l => l!.InclinePct));
+        Assert.Equal(new[] { false, false, true }, lines.Select(l => l!.Stale));
+        Assert.Equal(new[] { false, true, false }, lines.Select(l => l!.CanIncline));
     }
 
     static bool Eventually(Func<bool> condition, int ms = 5000)

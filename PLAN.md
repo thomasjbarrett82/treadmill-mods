@@ -1,4 +1,38 @@
-# Plan: GTA V treadmill mod (working name "GTRunV")
+# Plan: treadmill mods
+
+## Several games
+
+**Decided 2026-12-29:** one separate bridge for every game, and a small mod of its own for each, all in this repo. Mods share
+the bridge and its [protocol](protocol/README.md), not a framework: movement, cameras, menus and pathfinding differ too
+much. A separate bridge also works for games that cannot load C# (Skyrim and Cyberpunk 2077), survives a game crash, and
+keeps the incline limits in one place.
+
+```
+bridge/          C# (.NET 10): src/Treadmill.Bridge, src/IFit.Core, src/IFit.Cli, tests
+protocol/        the messages, and samples that the tests of both sides read
+mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
+bridge-python/   the first bridge, until step 3
+```
+
+1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
+2. **Written:** the bridge in C#, with the same messages and safety rules. Compared with the Python one using `--sim`. **Not
+   yet run with the real treadmill.**
+3. After a full walk with it, delete `bridge-python/` (and with it the keyboard and controller modes).
+4. The mod starts the bridge by itself if it is not running.
+5. Move recording (FIT/TCX), pace thresholds and the slope-to-incline logic from the GTA V mod into the bridge, so that
+   they are not written again in C++. Mods then send position and slope.
+6. A second mod that only walks at the treadmill's speed. Skyrim (SKSE, C++) rather than GTA IV, as the real test of this
+   design. Then GTA IV and Cyberpunk 2077.
+
+**Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
+someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.
+
+---
+
+# GTA V (GTRunV)
+
+The rest of this file is the plan and design of the GTA V mod. Paths are relative to `mods/gta5` unless they start with
+`bridge`. Parts about the bridge describe the Python version; the C# one follows the same rules.
 
 ## Context
 
@@ -80,6 +114,8 @@ a full mod for — before writing any C#. Phases 2 and 3 are the full mod; their
 
 ## The iFit bridge (shared by all phases)
 
+Describes `bridge-python`. `bridge` does the same, but has only the socket mode, and the GTA V part ends at the protocol.
+
 A small Python program in this repo that depends on the `ifit` package and turns the treadmill into a
 simple, game-agnostic telemetry source. One program, three modes:
 
@@ -143,36 +179,6 @@ exposes only reads and `set_incline`, with a test that no other characteristic i
   NuGet `Microsoft.Windows.SDK.Contracts`, in-process; GTBikeV's `BLE_Receiver` proves this works. ANT+
   through the ANT Windows SDK managed wrapper (`ANT_NET.dll` / `ANT_WrappedLib.dll`).
 - Logic that does not need the game lives in `src/GTRunV/Core/` with **no SHVDN dependency**, so it is tested outside it.
-
-## Solution layout (new, at the repo root `gtav-treadmill/`)
-
-```
-gtav-treadmill/
-  PLAN.md
-  README.md
-  bridge/                       Python: the iFit bridge (all phases)
-    gtrun_bridge/               `python -m gtrun_bridge`: core (logic), sources, outputs, config
-    pyproject.toml              uv project; `ifit` is still a local path (to become a pinned fork commit)
-    tools/measure_poll.py       treadmill poll-rate test
-    config.example.toml         device address, thresholds, port, incline limits
-    tests/                      pytest: speed mapping, EMA, belt-stopped, stale watchdog, socket, incline safety
-  src/GTRunV/                   net48 SHVDN script: Runner, Mover, Navigator, InclineControl, ModMenu, ModSettings
-    Core/                       game-free logic (telemetry, bridge client, pace, trip, courses, FIT, incline limits, units, INI)
-  tests/GTRunV.Core.Tests/      xUnit; compiles Core/ directly, so it needs no game files
-  courses/                      GTBikeV's courses and index (CC0), installed by deploy.ps1
-  spikes/Locomotion/            the speed test mod and its measurements
-  deploy.ps1               build, then copy DLLs to <GTA dir>\scripts (`-GtaDir` for another location)
-  .gitignore               ignores reference/, .venv, build output, the local GTA-path file, activation secrets
-```
-Write `.gitignore` **before** `git init`. This repo currently holds a 149 MB `reference/` copy, including the
-closed-source GTBikeV DLLs and a full `.venv`; it must never be committed, and the GTBikeV binaries are not
-redistributed.
-
-`ifit-main` has no git history but contains our Windows fixes. Put it in a fork of `ianchi/ifit` and depend on
-a pinned commit; a `C:\Users\...` path dependency works on this PC only.
-
-The treadmill activation code is a secret: keep it in a
-git-ignored local config, never in a committed file.
 
 ## Core design
 

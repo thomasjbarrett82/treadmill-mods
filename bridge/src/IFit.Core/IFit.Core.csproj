@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <!-- Not "IFit": that would collide with the CLI's ifit.exe, as assembly names ignore case. -->
+    <AssemblyName>IFit.Core</AssemblyName>
+    <RootNamespace>IFit</RootNamespace>
+    <Description>BLE client and FTMS relay for iFit equipment</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Client\codes.csv" LogicalName="IFit.codes.csv" />
+    <InternalsVisibleTo Include="IFit.Tests" />
+    <InternalsVisibleTo Include="Treadmill.Bridge.Tests" />
+  </ItemGroup>
+</Project>

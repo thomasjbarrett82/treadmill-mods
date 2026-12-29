@@ -8,6 +8,7 @@
   <ItemGroup>
     <!-- The game-free code, compiled in directly so the tests need no game files. -->
     <Compile Include="..\..\src\GTRunV\Core\*.cs" LinkBase="Core" />
+    <None Include="..\..\..\..\protocol\samples\*" LinkBase="samples" CopyToOutputDirectory="PreserveNewest" />
     <Reference Include="System.Runtime.Serialization" />
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.*" />
     <!-- Only checks our own files; the mod does not ship it. -->

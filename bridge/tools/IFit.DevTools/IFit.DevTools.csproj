@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>ifit-devtools</AssemblyName>
+    <RootNamespace>IFit.DevTools</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\IFit.Core\IFit.Core.csproj" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,3 @@
+{"t":1735249200123,"speed_mps":1.61,"distance_m":42,"incline_pct":2,"source":"ifit","belt_moving":true,"stale":false,"can_incline":false}
+{"t":1735249200223,"speed_mps":3.576,"distance_m":1234,"incline_pct":2.5,"source":"ifit","belt_moving":true,"stale":false,"can_incline":true}
+{"t":1735249200323,"speed_mps":0,"distance_m":null,"incline_pct":null,"source":"ifit","belt_moving":false,"stale":true,"can_incline":false}

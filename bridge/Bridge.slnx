@@ -1,0 +1,14 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/IFit.Cli/IFit.Cli.csproj" />
+    <Project Path="src/IFit.Core/IFit.Core.csproj" />
+    <Project Path="src/Treadmill.Bridge/Treadmill.Bridge.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/IFit.Tests/IFit.Tests.csproj" />
+    <Project Path="tests/Treadmill.Bridge.Tests/Treadmill.Bridge.Tests.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/IFit.DevTools/IFit.DevTools.csproj" />
+  </Folder>
+</Solution>

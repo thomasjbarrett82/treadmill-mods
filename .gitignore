@@ -2,8 +2,13 @@ reference/
 .venv/
 __pycache__/
 .pytest_cache/
+.ruff_cache/
 *.egg-info/
-bridge/logs/
+logs/
 config.local.toml
 bin/
 obj/
+.vs/
+*.user
+TestResults/
+publish/
