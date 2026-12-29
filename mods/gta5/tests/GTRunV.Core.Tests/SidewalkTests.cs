@@ -185,25 +185,6 @@ public class SidewalkTests
     }
 
     [Fact]
-    public void Old_activities_are_deleted_and_nothing_else()
-    {
-        string folder = Path.Combine(Path.GetTempPath(), "gtrunv-" + Guid.NewGuid());
-        var now = new DateTime(2027, 2, 1, 12, 0, 0);
-        Assert.Equal(0, ActivityFiles.Purge(folder, now)); // no folder yet
-        Directory.CreateDirectory(folder);
-        try
-        {
-            string old = ActivityFiles.Name(now.AddDays(-31)), recent = ActivityFiles.Name(now.AddDays(-29));
-            foreach (string name in new[] { old + ".fit", old + ".tcx", old + ".txt", old + " best.fit", "my run.fit", recent + ".fit", recent + ".tcx" })
-                File.WriteAllText(Path.Combine(folder, name), "");
-            Assert.Equal(2, ActivityFiles.Purge(folder, now));
-            Assert.Equal(new[] { old + " best.fit", old + ".txt", recent + ".fit", recent + ".tcx", "my run.fit" }.OrderBy(n => n),
-                Directory.GetFiles(folder).Select(f => Path.GetFileName(f)!).OrderBy(n => n));
-        }
-        finally { Directory.Delete(folder, true); }
-    }
-
-    [Fact]
     public void Places_are_all_over_the_map_and_named_once()
     {
         Assert.Equal(Place.All.Count, Place.All.Select(p => p.Name).Distinct().Count());

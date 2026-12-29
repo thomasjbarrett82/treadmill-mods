@@ -11,16 +11,16 @@ keeps the incline limits in one place.
 bridge/          C# (.NET 10): src/Treadmill.Bridge, src/IFit.Core, src/IFit.Cli, tests
 protocol/        the messages, and samples that the tests of both sides read
 mods/gta5/       GTRunV: src, tests, courses, spikes, deploy.ps1
-bridge-python/   the first bridge, until step 3
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
-2. **Written:** the bridge in C#, with the same messages and safety rules. Compared with the Python one using `--sim`. **Not
-   yet run with the real treadmill.**
-3. After a full walk with it, delete `bridge-python/` (and with it the keyboard and controller modes).
-4. The mod starts the bridge by itself if it is not running.
-5. Move recording (FIT/TCX), pace thresholds and the slope-to-incline logic from the GTA V mod into the bridge, so that
-   they are not written again in C++. Mods then send position and slope.
+2. **Done:** the bridge in C#, with the same messages and safety rules as the first bridge.
+3. **Done 2026-12-29:** the first bridge is deleted, and with it the keyboard and controller modes.
+4. **Done:** the mod starts, stops and restarts the bridge (`Core/BridgeHost.cs`), and its menu changes the bridge's config
+   (`bridge/src/Shared/BridgeConfig.cs`, `ModMenu.Bridge.cs`). Works in the game.
+5. **Written:** recording (FIT/TCX), distance and time, and the slope-to-incline logic are in the bridge (`GameSession.cs`), so
+   that they are not written again in C++. Mods send position and slope. Not yet tried in the game. Pace thresholds are still
+   in the mod: they are about GTA's animations.
 6. A second mod that only walks at the treadmill's speed. Skyrim (SKSE, C++) rather than GTA IV, as the real test of this
    design. Then GTA IV and Cyberpunk 2077.
 
@@ -32,7 +32,7 @@ someone with a Linux PC must read a treadmill for five minutes, and each game's 
 # GTA V (GTRunV)
 
 The rest of this file is the plan and design of the GTA V mod. Paths are relative to `mods/gta5` unless they start with
-`bridge`. Parts about the bridge describe the Python version; the C# one follows the same rules.
+`bridge`.
 
 ## Context
 
@@ -42,11 +42,9 @@ without a bike, at the speed of the treadmill belt. It must **reuse GTBikeV's co
 builder**, so the existing courses and the tools for authoring new ones keep working.
 
 **The hardware we actually have is an iFit treadmill, which speaks a proprietary BLE protocol, not
-standard FTMS/RSC/ANT+.** That protocol (and the device activation it needs) is already reverse
-engineered and working in the sibling Python project at `ifit-main` (the `ifit`
-CLI: `scan`, `info`, `get`, `monitor`, `set`, `relay`, `activate`). Rather than re-implement iFit in C#,
-we **reuse that project as a local data bridge**: it decodes the treadmill and streams plain telemetry to
-the game side over a localhost socket. This has two big payoffs:
+standard FTMS/RSC/ANT+.** That protocol (and the device activation it needs) was reverse engineered by
+[ianchi/ifit](https://github.com/ianchi/ifit), which `bridge/src/IFit.Core` ports to C#. A **local data bridge** built on
+it decodes the treadmill and streams plain telemetry to the game side over a localhost socket. This has two big payoffs:
 
 1. **The hardest part is already done and proven on the real treadmill** (we have read live speed,
    incline, mode, and have set incline, with a known-good activation code saved for this device).
@@ -104,7 +102,7 @@ the 0.8 km/h minimum, and starting the belt is a real physical action).
 
 | Phase | Name | What it is | Game modding? | Rough size | Proves |
 | :---- | :--- | :--------- | :------------ | :--------- | :----- |
-| **1** | **MVP** | Python bridge reads the treadmill and drives a **virtual Xbox controller** (graded stick; keystrokes as fallback). | None | Hours | Is treadmill-driven walking in GTA actually fun? Is the speed→gait feel right? |
+| **1** | **MVP** | A bridge reads the treadmill and drives a **virtual Xbox controller** (graded stick; keystrokes as fallback). | None | Hours | Is treadmill-driven walking in GTA actually fun? Is the speed→gait feel right? |
 | **2** | **Core mod** | A real **SHVDNE** mod drives the player ped with **proportional** speed from live telemetry over a localhost socket; manual steering, HUD, config. | Yes (SHVDNE) | Weeks | Smooth, proportional on-foot locomotion and a usable product. |
 | **3** | **Full GTBikeV-grade** | Autopilot, GTBikeV courses, FIT activity recording, opt-in incline control, polish. ANT+ / native BLE deferred. | Yes | Weeks+ | Feature parity with GTBikeV, for running. |
 
@@ -114,22 +112,17 @@ a full mod for — before writing any C#. Phases 2 and 3 are the full mod; their
 
 ## The iFit bridge (shared by all phases)
 
-Describes `bridge-python`. `bridge` does the same, but has only the socket mode, and the GTA V part ends at the protocol.
-
-A small Python program in this repo that depends on the `ifit` package and turns the treadmill into a
-simple, game-agnostic telemetry source. One program, three modes:
-
-- `--mode pad` (Phase 1): map speed to the left stick of a virtual Xbox controller.
-- `--mode keys` (Phase 1 fallback): map speed to keystrokes, if the virtual controller driver is a problem.
-- `--mode socket` (Phase 2+, default): serve line-delimited JSON telemetry on `127.0.0.1` for the mod to read.
+A small C# program (`bridge`) that turns the treadmill into a simple, game-agnostic telemetry source: it serves
+line-delimited JSON on `127.0.0.1` for the mod to read.
 
 How it reads the treadmill:
-- **It polls; there is no push stream.** `IFitBleClient.start_watch` is a loop that sends the same read
+- **It polls; there is no push stream.** `IFitBleClient.StartWatch` is a loop that sends the same read
   request as `get` (every 5 s by default), and BLE notifications only carry the replies. The bridge runs its
-  own loop over `read_characteristics(["Kph", "Distance", "CurrentIncline", "Pulse", "Mode"])` on one
-  long-lived connection, because `start_watch` does not read distance and hides failures.
+  own loop, reading `Kph`, `Distance`, `CurrentIncline`, `Pulse` and `Mode` on one
+  long-lived connection, because `StartWatch` does not read distance and hides failures.
 - **Measured on our treadmill (2026-12-26, 5 min, during a Steam download):** 2.37 Hz, longest gap 0.49 s, no
-  failed reads. The client's fixed sleeps (0.4 s per read) set the rate.
+  failed reads. The client's fixed sleeps (0.4 s per read) set the rate. Not yet seen: warmup
+  (`Mode` 10), the safety key (`Mode` 8), and jogging speeds.
 - **Speed is `Kph` while `Mode` is running (2 = active, 10 = warmup), otherwise 0.** `CurrentKph` read 0 in all
   711 samples, so it is not used. `Kph` is the *target* speed, but it follows the console and drops to 0 on
   pause, and integrating it matched the device's distance within 1 m on each segment (1.6 and 3.21 km/h).
@@ -148,30 +141,24 @@ How it reads the treadmill:
 - Reconnect hygiene learned on Windows: leave a few seconds between connect attempts; a clean disconnect
   on exit avoids a stale GATT handle that stalls the next connect (roughly 20–30 s).
 
-Socket protocol (mode `socket`), telemetry bridge→game, one JSON object per line:
+Socket protocol, telemetry bridge→game, one JSON object per line:
 ```json
 {"t":1735249200123,"speed_mps":1.61,"distance_m":42.0,"incline_pct":2.0,"source":"ifit","belt_moving":true,"stale":false,"can_incline":false}
 ```
 The bridge keeps sending lines while the treadmill is unreachable, with `"stale":true` and zero speed, since
 the socket can stay open after Bluetooth is lost.
 
-Optional control game→bridge (Phase 3 incline only), one JSON object per line:
-```json
-{"cmd":"set_incline","pct":2.0}
-```
-`"pct":null` means "put it back". A client that sends anything else is disconnected, so a web page that posts to the
-port cannot slip a command in. Without `[incline] enabled` the bridge never reads from the socket at all.
+Game→bridge: where the character is, the slope, and what the player wants. See [protocol](protocol/README.md).
+A client that sends anything else is disconnected, so a web page that posts to the port cannot slip a command in.
 
-**The bridge only ever accepts `set_incline`, clamps it to a configured range, and refuses any speed or
+**The only thing a game can cause on the treadmill is an incline within a configured range. There is no speed or
 start/stop command** — the safety rule is enforced in the bridge, not just the game. It calls
-`client.set_incline(pct)` on the **connection it already holds**; running `ifit set` would open a second BLE
+`SetInclineAsync` on the **connection it already holds**; running `ifit set` would open a second BLE
 connection. The raw client can also set speed and start the belt, so it stays private to a wrapper that
-exposes only reads and `set_incline`, with a test that no other characteristic is ever written.
+exposes only reads and the incline, with a test that no other characteristic is ever written.
 
 ## Tech stack
 
-- **Phase 1 (MVP):** Python 3.11 (`ifit` requires `>=3.11,<3.12`), the `ifit` package, and **`vgamepad`** (a
-  virtual Xbox controller; needs the ViGEmBus driver). Fallback: **`pydirectinput`** for scancode keys.
 - **Phases 2–3 (mod):** C#, **.NET Framework 4.8**, the **ScriptHookVDotNet v3 API** run by **SHVDNE**.
   **LemonUI.SHVDN3** for menus. JSON uses .NET's own `DataContractJsonSerializer`, and FIT files our own small encoder,
   so LemonUI is the only extra DLL. The tests check FIT files with `Garmin.FIT.Sdk`.
@@ -190,7 +177,7 @@ other hardware, deferred until someone can test it.
   `RunnerData { SpeedMps, TotalDistanceM?, CadenceSpm?, HeartRate?, TreadmillInclinePct?, Timestamp, Source }`.
   Access is thread-safe through a lock or a swapped immutable record. **BLE, ANT and socket callbacks
   never call game natives**; the game tick reads the snapshot.
-- **iFit bridge** (primary for our hardware): a TCP client to the Python bridge's `socket` mode;
+- **iFit bridge** (primary for our hardware): a TCP client to the bridge;
   parses the JSON lines above into `RunnerData`. If the socket drops, a line says `"stale":true`, or no line
   arrives for 2 s, it marks the source stale and the game falls back to idle (belt stopped) until it reconnects.
 - Each data field gets a priority per source, as GTBikeV does with its
@@ -252,7 +239,10 @@ other hardware, deferred until someone can test it.
 - **Path on the minimap** (`PathMap.cs`): the game's custom GPS route, simplified to 60 points (its real limit is unknown).
 - **Sights** (`Core/Sights.cs`): a fixed list, as the game does not mark its landmarks. A ray checks that nothing is in the
   way, but only finds what the game has loaded nearby.
-- **First-person camera** (`TurnLag`): measures how far the character turns before the picture is drawn, and allows for it.
+- **First-person camera** (`LookCamera`): also a scripted camera aimed by the compass, at the character's eyes. Turning the
+  game's own camera instead missed by about 10 degrees in turns (log of 2026-12-29), even though `TurnLag` allows for how
+  far the character turns before the picture is drawn. That is now only for when the scripted camera does not show.
+  Not yet tried in the game.
 - **Look around** (`Core/LookAround.cs`, `LookCamera.cs`, optional): a scripted camera aimed by the compass, because the
   game's own can only be aimed relative to the character and jerks when it turns. Only while the autopilot steers.
 - Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.
@@ -266,7 +256,7 @@ other hardware, deferred until someone can test it.
   `WayPointConfig` (used by 2 of the 40 files) is ignored.
 - Most `run` courses are 3.6 to 7.7 km in a straight line between waypoints, so progress is saved and can be resumed.
 
-### 5. Incline control (`Core/Incline.cs`, `InclineControl.cs`), opt-in
+### 5. Incline control (`Slope.cs`; in the bridge `InclineFollower.cs`), opt-in
 - The slope is measured from ground height 10 m and 20 m ahead, and smoothed over about 5 s.
 - Target = slope × scale (default 1), within the mod's limits (default 0 to 6 %), the bridge's (default 0 to 10 %) and
   the treadmill's own. Each change is 0.5 to 2 %, at most every 10 s, and only while the belt moves. It works from the
@@ -283,7 +273,7 @@ other hardware, deferred until someone can test it.
 - Config file `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`, with a small reader of our own that
   reports bad values. `ModSettings.cs` lists the settings.
 
-### 7. Activity recording (`Core/Activity.cs`)
+### 7. Activity recording (in the bridge: `Activity.cs`)
 - FIT, `sport=running`, `sub_sport=virtual_activity`, one record a second: the treadmill's distance and speed, the game's
   altitude and slope, and lat/long mapped from game X/Y as GTBikeV does. A lap ends with each finished course, and the
   timer stops with the belt. No heart rate or cadence. Files go in `GTAV Enhanced\GTRunV\Activities\`.
@@ -293,36 +283,12 @@ other hardware, deferred until someone can test it.
 
 ## Phase 1 — MVP: treadmill → virtual controller (no game modding)
 
-**Goal:** prove the experience is fun and the speed→gait feel is right, with the least possible code and
-zero C#. An analogue stick gives graded speed, so the MVP can test feel; the game still decides how stick
-deflection maps to walking and running, and accurate speed is Phase 2's job.
+**Finished, and since removed.** The first bridge turned the treadmill's speed into simulated keyboard or controller input,
+to find out whether walking in the game is fun before writing a mod. Keyboard input worked in the game with the treadmill;
+the controller was never tried.
 
-**Steps**
-1. **Prepare the game and repo.** Done, except: fork `ifit` and pin it (needed before anyone else can install this).
-2. **Measure the treadmill. Done 2026-12-26** with `bridge/tools/measure_poll.py`; results are in **The iFit
-   bridge**. Not yet seen: warmup (`Mode` 10), the safety key (`Mode` 8), and jogging speeds.
-3. **Config. Done.** `config.example.toml`, copied to a git-ignored `config.local.toml`. No activation code.
-4. **Bridge core. Done.** The treadmill is polled on its own thread; the output loop decides staleness itself,
-   so a hung read cannot hold input down.
-5. **`--mode pad` and `--mode keys`. Done.** `keys` works in the game with the treadmill; `pad` is untried (no
-   driver). **Known issue, not being fixed:** in `keys` mode walk and jog can be swapped after a start, because
-   Shift is a toggle the bridge cannot see. Tap Shift once by hand. Phase 2 sets the pace directly instead.
-6. **Safety. Done.** Panic key (`End`), release on every exit path, live status line.
-7. **README. Done.**
-8. **Try GTBikeV 0.8's running mode for comparison**, if it runs on Enhanced. `ifit relay` on a second
-   computer could feed it, but that relay is untested with real equipment, so time-box this to an evening.
-
-**Validation**
-- `pytest` in `bridge/tests`, on synthetic series with a fake clock: speed→stick and speed→state mapping, EMA,
-  belt-stopped rules, and the **stale watchdog** (disconnect, read error and hung read each release input
-  within 2 s). No hardware needed.
-- Dry run with `--sim` (speed ramp 0→3 m/s): the stick moves smoothly in a gamepad tester and returns to
-  centre at zero.
-- With the **real treadmill** and GTA V in Story Mode: walking moves the avatar, and faster walking visibly
-  moves it faster. It stops within ~2 s of the treadmill **reporting** pause or zero speed (belt slowdown is
-  extra). Turning off Bluetooth mid-walk stops it within ~2 s. The panic key stops all input immediately.
-- **Decision gate:** is this fun enough, does the speed mapping feel right, and does it offer enough over
-  GTBikeV's running mode to justify Phase 2? If not, stop here or iterate on the mapping only.
+**Still open:** compare with GTBikeV 0.8's running mode, if it runs on Enhanced. `ifit relay` on a second computer could
+feed it, but that relay is untested with real equipment, so time-box this to an evening.
 
 ---
 
@@ -340,7 +306,7 @@ design sections 1–3 and 6.
 3. **Mod: manual steering, HUD, menu, config, player safety. Written**, not yet confirmed in the game.
 
 **Validation**
-- **Automated:** `pytest` (bridge) and xUnit (mod logic): gait thresholds, lively rates, telemetry lines, lost and silent
+- **Automated:** xUnit, for the bridge and the mod logic: gait thresholds, lively rates, telemetry lines, lost and silent
   connections, reconnecting, settings, units. With `GTRUN_TEST_PORT` set, one test reads a real bridge.
 - **In the game with `--sim`:** walk, jog, sprint and back without flicker; steering follows the camera; the menu
   opens; Home and End work; the avatar stops when the simulated signal is lost.
@@ -358,9 +324,9 @@ design sections 1–3 and 6.
    roads or sidewalks, with straight lines for off-road checkpoints, and a hop when stuck.
 2. **Courses** (`Core/Course.cs`): the 40 GTBikeV courses (CC0, in `courses/`), filtered to those marked for running;
    teleport to the start, props, checkpoints, route on the map, resume.
-3. **FIT recording** (`Core/Activity.cs`): our own small encoder, checked with Garmin's decoder; one record a second,
+3. **FIT recording** (`Activity.cs`, now in the bridge): our own small encoder, checked with Garmin's decoder; one record a second,
    paused with the belt, a lap for each course finished, saved every minute.
-4. **Incline control** (`InclineControl.cs`, `Core/Incline.cs`, `InclineTreadmill` in the bridge): off by default on
+4. **Incline control** (`Slope.cs`; `InclineFollower` and `InclineTreadmill` in the bridge): off by default on
    both sides, with practice mode, limits and resets.
 
 **Not built (optional polish):** running outfits, sidewalk offset, bots, localisation.
@@ -382,8 +348,8 @@ priority ordering (Core design section 1).
 ## Cross-cutting notes
 
 - **Safety is enforced in two places:** the bridge connects read-only until incline is enabled, then
-  refuses anything but clamped `set_incline`, and the
-  mod's `InclineFollower` is the only thing allowed to request incline. Belt speed and start/stop are
+  writes nothing but a clamped incline, and only its
+  `InclineFollower` requests one, if the player also turned it on in the mod. Belt speed and start/stop are
   never sent from software.
 - **Secrets:** the treadmill's activation code lives only in a git-ignored local config, never committed.
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.

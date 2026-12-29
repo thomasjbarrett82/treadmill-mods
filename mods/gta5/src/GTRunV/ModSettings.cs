@@ -18,6 +18,7 @@ public sealed class ModSettings
     public static readonly string LogFile = Path.Combine(GameFolder, "GTRunV", "errors.log");
     public static readonly string AutopilotLogFile = Path.Combine(GameFolder, "GTRunV", "autopilot.log");
     public static readonly string CameraLogFile = Path.Combine(GameFolder, "GTRunV", "camera.log");
+    public static readonly string BridgeLogFile = Path.Combine(GameFolder, "GTRunV", "bridge.log");
     public static readonly string ProgressFile = Path.Combine(GameFolder, "GTRunV", "course-progress.txt");
 
     /// Our courses, then any GTBikeV ones (it uses the Legacy folder name), then the user's own.
@@ -36,14 +37,16 @@ public sealed class ModSettings
     public bool LookAround = false, LookAtSights = true;
     public double LookEvery = 20, LookHold = 5, LookSideAngle = 45, LookUpAngle = 20;
     public bool ShowHud = true;
+    public string BridgeFile = "";
     public int BridgePort = 47800;
+    public bool BridgeAutoStart = true, BridgeSimulate = false, BridgeLog = false;
     public bool PeopleIgnoreMe = true, NoWantedLevel = true, NoRagdoll = false;
     public bool InclineControl = false, InclineDryRun = false;
     public double InclineScale = 1, InclineMin = 0, InclineMax = 6;
     public string CourseFolders = "";
     public bool ShowAllCourses = false;
     public bool RecordActivities = true;
-    public double GpsLat = GeoMap.DefaultLat, GpsLong = GeoMap.DefaultLong;
+    public double GpsLat = -19.10637, GpsLong = -169.87095; // where GTBikeV puts it: near Niue, in the Pacific
 
     public string? Problem { get; private set; }
     bool readFailed; // then never overwrite the file with defaults
@@ -71,6 +74,10 @@ public sealed class ModSettings
             s.LookUpAngle = ini.Number("CAMERA.LookUpAngle", s.LookUpAngle, 0, 45);
             s.ShowHud = ini.Flag("MAIN.ShowHud", s.ShowHud);
             s.BridgePort = ini.Whole("DEVICES.BridgePort", s.BridgePort, 1, 65535);
+            s.BridgeFile = ini.Text("DEVICES.BridgeFile", s.BridgeFile);
+            s.BridgeAutoStart = ini.Flag("DEVICES.BridgeAutoStart", s.BridgeAutoStart);
+            s.BridgeSimulate = ini.Flag("DEVICES.BridgeSimulate", s.BridgeSimulate);
+            s.BridgeLog = ini.Flag("DEVICES.BridgeLog", s.BridgeLog);
             s.PeopleIgnoreMe = ini.Flag("SAFETY.PeopleIgnoreMe", s.PeopleIgnoreMe);
             s.NoWantedLevel = ini.Flag("SAFETY.NoWantedLevel", s.NoWantedLevel);
             s.NoRagdoll = ini.Flag("SAFETY.NoRagdoll", s.NoRagdoll);
@@ -128,8 +135,16 @@ public sealed class ModSettings
             LookUpAngle={LookUpAngle}
 
             [DEVICES]
-            ; Must match "port" in the bridge's config.local.toml
+            ; The bridge program. deploy.ps1 sets this. Its own settings are in the config.local.toml near it.
+            BridgeFile={BridgeFile}
+            ; Start it with the game, and when you follow the treadmill
+            BridgeAutoStart={BridgeAutoStart}
+            ; If you start the bridge yourself, this must match "port" in its config.local.toml
             BridgePort={BridgePort}
+            ; Pretend speeds, without the treadmill
+            BridgeSimulate={BridgeSimulate}
+            ; Record speed and mode changes in the bridge's logs folder
+            BridgeLog={BridgeLog}
 
             [SAFETY]
             ; These apply only while the treadmill is moving you.

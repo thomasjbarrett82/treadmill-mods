@@ -1,6 +1,6 @@
-namespace GTRunV.Core;
+namespace Treadmill.Bridge;
 
-/// Distance and moving time since the mod was switched on, from the treadmill's own counter.
+/// Distance and moving time since the session began, from the treadmill's own counter.
 public sealed class Trip
 {
     double? last;

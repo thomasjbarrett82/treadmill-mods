@@ -14,16 +14,12 @@ public class ConfigTests
     }
 
     [Fact]
-    public void Reads_a_config_of_the_Python_bridge()
+    public void Reads_the_settings_and_hides_the_code()
     {
         var config = Config.Parse("""
             address = "11:22:33:44:55:66"
             ema_s = 2
             port = 5000
-            [pad]
-            stick = [[0.22, 0.35], [3.5, 1.0]]
-            [keys]
-            forward = "w"
             [incline]
             enabled = true
             activation_code = "00Ff"

@@ -2,7 +2,7 @@
 
 The library that the [bridge](README.md) is built on, and its command-line tool.
 
-A C# port of [ianchi/ifit](https://github.com/ianchi/ifit) (Python). It talks to iFit fitness equipment
+A C# port of [ianchi/ifit](https://github.com/ianchi/ifit). It talks to iFit fitness equipment
 over Bluetooth LE, and can expose it as a standard fitness machine (FTMS) for apps such as Zwift.
 
 ## Requirements
@@ -52,26 +52,25 @@ using (var client = new IFitBleClient("AA:BB:CC:DD:EE:FF", activationCode))
 
 ## Layout
 
-| Project | Replaces |
+| Project | |
 |---|---|
-| `src/IFit.Core` | `ifit/client`, `ifit/ftms`, `ifit/interceptor`, `ifit/_scanner.py` |
-| `src/IFit.Cli` | `ifit/cli` |
-| `tools/IFit.DevTools` | `scripts/*.py` |
-| `tests/IFit.Tests` | `tests` |
+| `src/IFit.Core` | The client, the FTMS relay, the scanner and the activation code interceptor |
+| `src/IFit.Cli` | The `ifit` command-line tool |
+| `tools/IFit.DevTools` | Tools for development |
+| `tests/IFit.Tests` | Tests |
 
-`IFit.Core/Bluetooth` replaces `bleak` and `bless` with the Windows Bluetooth APIs, behind the `IBleConnection`
-and `IGattServer` interfaces. `tests/IFit.Tests/golden.json` holds output of the Python code that the port must
-reproduce; regenerate it with `python tests/generate_golden.py PATH_TO_PYTHON_PROJECT`.
+`IFit.Core/Bluetooth` uses the Windows Bluetooth APIs, behind the `IBleConnection` and `IGattServer` interfaces.
+`tests/IFit.Tests/golden.json` holds recorded output of the original that the port must reproduce.
 
-## Differences from the Python version
+## Differences from the original
 
-- Scaled values are rounded, not truncated: the Python code sends 5.1 km/h as 5.09.
-- The relay reports mode changes made on the equipment. The Python code means to, but never does, because
+- Scaled values are rounded, not truncated: the original sends 5.1 km/h as 5.09.
+- The relay reports mode changes made on the equipment. The original means to, but never does, because
   it compares the mode with the wrong type.
 - When an app sends "stop", the relay pauses the treadmill before setting it to idle, and only confirms once the
-  treadmill has accepted. The Python code only sets it to idle, which a real treadmill refused while the belt was
+  treadmill has accepted. The original only sets it to idle, which a real treadmill refused while the belt was
   running, and reports success regardless.
-- Writing a characteristic that the equipment does not support is an error. The Python code sends the value
+- Writing a characteristic that the equipment does not support is an error. The original sends the value
   anyway, which shifts the ones after it.
 - The list of supported commands no longer includes the checksum of the response as if it were a command.
 - `monitor` accepts numeric ids, and `get --json` prints only JSON to the standard output.

@@ -19,18 +19,18 @@ Tested together: GTA V Enhanced 1.0.1158.16, ScriptHookV 3889.0/1158.13, SHVDN E
 can break them, so hold back updates.
 
 ```powershell
-.\deploy.ps1       # builds the mod and installs it; close GTA first. Game elsewhere? Add -GtaDir
+.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close GTA first. Game elsewhere? Add -GtaDir
 ```
 
 ## Play
 
 1. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
 2. Close the iFit app, which can hold the treadmill's Bluetooth connection.
-3. Start the [bridge](../../bridge/README.md) with `bridge\start.ps1` and wait for `[connected]`.
-4. Start Story Mode, stand somewhere open, and press **Home**.
+3. Start Story Mode. The mod starts the [bridge](../../bridge/README.md) in the background.
+4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
 5. Start the belt from the treadmill console at a slow walk.
 
-To try it without the treadmill, add `--sim`. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
+To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
 loses its signal, and repeats.
 
 | Key | What it does |
@@ -38,13 +38,23 @@ loses its signal, and repeats.
 | Home | Follow the treadmill, or stop following |
 | Delete | Autopilot on or off |
 | F9 | Menu |
-| End | Stop following, and quit the bridge |
+| End | Stop following, and quit the bridge. Home starts it again |
 
 While the belt is stopped you have your normal controls back. While it is moving you, people ignore you and you
 cannot get a wanted level; both can be turned off in the menu.
 
 **Speeds:** walking matches the belt. Jogging and sprinting are faster in the game than on the belt, because GTA's
 animations look slow at true speed. The speed, pace and distance on screen are always the treadmill's.
+
+## The bridge
+
+The mod starts the bridge with the game and when you press Home, and the bridge quits when the game closes, even after a
+crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
+its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+the bridge restarts to apply them when you leave that menu.
+
+To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
+`deploy.ps1` again.
 
 ## Courses and autopilot
 
@@ -78,14 +88,18 @@ Distance and speed are the treadmill's. The route is the one you took in the gam
 Each session is saved as both FIT and TCX. Import only one of the two, or the app may count the session twice. TCX
 requires calories, which are not measured, so they are 0.
 
-**Files older than 30 days are deleted for good** when the mod starts. To keep one, rename it or move it elsewhere.
+The bridge does the recording, so a walk is also saved if the game crashes. If you restart the bridge during a walk, the
+rest becomes a second activity, and the distance on screen starts again from 0.
+
+**Files older than 30 days are deleted for good** when the bridge starts. To keep one, rename it or move it elsewhere.
 
 ## Incline control
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In `bridge\config.local.toml`, under `[incline]`: `enabled = true` and your `activation_code`, which
-   `ifit activate` finds (see the [bridge](../../bridge/README.md)). Start with a low `max_pct`. Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
+   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself.
+   Start with a low "never above". Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
@@ -98,7 +112,7 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`. Press Insert
   in the game to reload after editing it, before using the menu, which saves over the file.
-- `bridge\config.local.toml` for the treadmill address and speed smoothing.
+- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
 
 ## Troubleshooting
 
@@ -106,8 +120,9 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
   game" in Steam's settings, under Customization.
 - **The autopilot gets stuck or goes round in circles:** `Documents\Rockstar Games\GTAV Enhanced\GTRunV\autopilot.log`
   records where it was going, every second. The previous session's is `autopilot.old.log`.
-- **`Bridge not running` in the game:** start the bridge, and check that `port` in its config matches
-  `BridgePort` in the mod's.
+- **The bridge does not start or stops:** the reason is on the screen and in
+  `Documents\Rockstar Games\GTAV Enhanced\GTRunV\bridge.log`. If you started it yourself, check that `port` in its config
+  matches the one in the Bridge menu.
 - **`No signal from treadmill`:** see the [bridge](../../bridge/README.md).
 - **The mod stops or its menu closes by itself:** look in `Documents\Rockstar Games\GTAV Enhanced\GTRunV\errors.log`.
 - **No message when the game loads:** look in `ScriptHookV.log` and `ScriptHookVDotNet.log` in the game folder.
@@ -117,3 +132,5 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 ```powershell
 dotnet test tests\GTRunV.Core.Tests
 ```
+
+To include the test that starts and stops the real bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bridge.exe`.

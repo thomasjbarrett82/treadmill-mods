@@ -52,7 +52,6 @@ sealed record Config
         catch (TomlException e) { throw new ConfigException($"the config file is not valid TOML{(e.Diagnostics.Count > 0 ? $", line {e.Diagnostics[0].Span.Start.Line + 1}" : "")}"); }
 
         var root = new Section(table, "the config file");
-        root.Ignore("pad", "keys"); // only the Python bridge simulates input
         var incline = root.Sub("incline");
         var defaults = new Config();
         var limits = new InclineConfig();
@@ -88,7 +87,7 @@ sealed record Config
         if (!(0 <= i.MinPct && i.MinPct <= i.ResetPct && i.ResetPct <= i.MaxPct && i.MaxPct <= 15))
             throw new ConfigException("incline limits must be: 0 <= min_pct <= reset_pct <= max_pct <= 15");
         if (i.Enabled && (i.ActivationCode.Length is 0 || i.ActivationCode.Length % 2 != 0 || !i.ActivationCode.All(char.IsAsciiHexDigit)))
-            throw new ConfigException("incline.enabled needs incline.activation_code (from `ifit activate`)");
+            throw new ConfigException("incline.enabled needs incline.activation_code (treadmill-bridge --find-code finds it)");
     }
 
     sealed class Section(TomlTable table, string name)
@@ -114,7 +113,6 @@ sealed record Config
             null => other, long n and >= int.MinValue and <= int.MaxValue => (int)n, _ => throw Wrong(key, "a whole number"),
         };
         public Section Sub(string key) => Get(key) switch { null => new([], $"[{key}]"), TomlTable t => new(t, $"[{key}]"), _ => throw Wrong(key, "a section") };
-        public void Ignore(params string[] keys) => known.UnionWith(keys);
 
         public void RejectOthers()
         {

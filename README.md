@@ -13,7 +13,6 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`bridge/`](bridge/README.md) | The bridge, in C#. Also the `ifit` command-line tool |
 | [`protocol/`](protocol/README.md) | The messages between the bridge and the mods |
 | [`mods/gta5/`](mods/gta5/README.md) | **GTRunV**, for GTA V Enhanced |
-| [`bridge-python/`](bridge-python/README.md) | The first bridge. To be removed once the C# one has proved itself |
 
 Planned: Skyrim, GTA IV and Cyberpunk 2077. See [PLAN.md](PLAN.md).
 

@@ -1,3 +1,3 @@
-{"t":1735249200123,"speed_mps":1.61,"distance_m":42,"incline_pct":2,"source":"ifit","belt_moving":true,"stale":false,"can_incline":false}
-{"t":1735249200223,"speed_mps":3.576,"distance_m":1234,"incline_pct":2.5,"source":"ifit","belt_moving":true,"stale":false,"can_incline":true}
-{"t":1735249200323,"speed_mps":0,"distance_m":null,"incline_pct":null,"source":"ifit","belt_moving":false,"stale":true,"can_incline":false}
+{"t":1735249200123,"speed_mps":1.61,"distance_m":42,"incline_pct":2,"source":"ifit","belt_moving":true,"stale":false,"can_incline":false,"status":"connected","session_m":null,"session_s":null,"recording":false,"slope_pct":0,"practice_pct":null,"notice":""}
+{"t":1735249200223,"speed_mps":3.576,"distance_m":1234,"incline_pct":2.5,"source":"ifit","belt_moving":true,"stale":false,"can_incline":true,"status":"connected","session_m":812.5,"session_s":340.2,"recording":true,"slope_pct":2.75,"practice_pct":2.5,"notice":""}
+{"t":1735249200323,"speed_mps":0,"distance_m":null,"incline_pct":null,"source":"ifit","belt_moving":false,"stale":true,"can_incline":false,"status":"reconnecting","session_m":812.5,"session_s":340.2,"recording":false,"slope_pct":-1.5,"practice_pct":null,"notice":"Activity saved: 2026-12-29 10-55-57"}

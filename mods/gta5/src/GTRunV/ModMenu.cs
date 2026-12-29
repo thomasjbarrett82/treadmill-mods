@@ -5,12 +5,13 @@ using System.Linq;
 using System.Windows.Forms;
 using GTA;
 using GTRunV.Core;
+using Treadmill.Shared;
 using LemonUI;
 using LemonUI.Menus;
 
 namespace GTRunV;
 
-public sealed class ModMenu
+public sealed partial class ModMenu
 {
     readonly ObjectPool pool = new();
     readonly ModSettings settings;
@@ -23,11 +24,13 @@ public sealed class ModMenu
     readonly NativeCheckboxItem follow = new("Follow the treadmill", "Your character moves when the belt does.");
     readonly NativeCheckboxItem autopilot = new("Autopilot", "Steers to your course or map waypoint, or along the road if you have neither. Otherwise you steer with the camera.");
 
-    public ModMenu(ModSettings settings, Navigator navigator, Action<bool> setActive, Action discard, Func<bool> isActive)
+    public ModMenu(ModSettings settings, Navigator navigator, Action<bool> setActive, Action discard, Func<bool> isActive,
+        BridgeConfig config, BridgeHost host, Func<string> bridgeStatus)
     {
         this.settings = settings;
         this.navigator = navigator;
         this.isActive = isActive;
+        (this.config, this.host, this.bridgeStatus) = (config, host, bridgeStatus);
         var options = Menu("Options", "Options");
         var incline = Menu("Incline", "Incline control");
         var camera = Menu("Camera", "Look around on autopilot");
@@ -35,7 +38,7 @@ public sealed class ModMenu
         var world = Menu("World", "Weather and time of day");
         var keys = Menu("Keys", "Choose one, then press the new key");
         var advanced = Menu("Advanced", "Advanced");
-        foreach (var menu in new[] { main, courses, places, world, camera, options, incline, keys, advanced }) pool.Add(menu);
+        foreach (var menu in new[] { main, courses, places, world, camera, bridgeMenu, options, incline, keys, advanced }) pool.Add(menu);
 
         main.Add(follow);
         follow.Activated += (_, _) => setActive(follow.Checked);
@@ -57,12 +60,13 @@ public sealed class ModMenu
         FillWorld(world);
         main.AddSubMenu(camera);
         main.AddSubMenu(incline);
+        main.AddSubMenu(bridgeMenu);
         main.AddSubMenu(options);
         options.AddSubMenu(keys);
         options.AddSubMenu(advanced);
         Button(main, "Discard this activity", "Deletes the recording of this session. It is otherwise saved when you stop following.", discard);
 
-        Option(incline, "Control the treadmill's incline", "MOVES THE REAL TREADMILL to match the road. Must also be enabled in the bridge.", settings.InclineControl, v => settings.InclineControl = v);
+        Option(incline, "Control the treadmill's incline", "MOVES THE REAL TREADMILL to match the road. Must also be allowed in the Bridge menu.", settings.InclineControl, v => settings.InclineControl = v);
         Option(incline, "Practice mode", "Shows incline changes without sending them.", settings.InclineDryRun, v => settings.InclineDryRun = v);
         Number(incline, "Lowest incline (%)", "The treadmill never goes below this while incline control is on.", settings.InclineMin, v => settings.InclineMin = Math.Min(v, settings.InclineMax), 0, 0.5, 1, 1.5, 2, 3);
         Number(incline, "Steepest incline (%)", "", settings.InclineMax, v => settings.InclineMax = Math.Max(v, settings.InclineMin), 1, 2, 3, 4, 5, 6, 8, 10, 12, 15);
@@ -77,6 +81,7 @@ public sealed class ModMenu
         Option(options, "No wanted level", "While the treadmill is moving you.", settings.NoWantedLevel, v => settings.NoWantedLevel = v);
         Option(options, "Never fall over", "Cars and bumps will not knock you down while the treadmill is moving you.", settings.NoRagdoll, v => settings.NoRagdoll = v);
         FillKeys(keys);
+        FillBridge();
         FillAdvanced(advanced);
 
         Option(camera, "Look around on autopilot", "Now and then the camera slowly glances left, right or up. Move the camera yourself to take over.", settings.LookAround, v => settings.LookAround = v);
@@ -126,28 +131,27 @@ public sealed class ModMenu
     }
 
     /// An option typed on the game's on-screen keyboard. set returns false to refuse the text.
-    void Text(NativeMenu menu, string title, string description, Func<string> get, Func<string, bool> set)
+    NativeItem Text(NativeMenu menu, string title, string description, Func<string> get, Func<string, bool> set, bool secret = false)
     {
         var item = new NativeItem(title, description, Short(get()));
         item.Activated += (_, _) =>
         {
             // The game waits while the user types, so the character could not react to the belt.
             if (isActive()) { item.AltTitle = "Stop following first"; return; }
-            string? typed = Game.GetUserInput(WindowTitle.EnterMessage60, get(), 250);
+            string? typed = Game.GetUserInput(WindowTitle.EnterMessage60, secret ? "" : get(), 250);
             if (typed == null) return; // cancelled
             bool good = set(typed.Trim());
             if (good) settings.Save();
             item.AltTitle = good ? Short(get()) : "Not valid";
         };
         menu.Add(item);
+        return item;
     }
 
     static string Short(string text) => text.Length > 20 ? "..." + text.Substring(text.Length - 17) : text;
 
     void FillAdvanced(NativeMenu menu)
     {
-        Text(menu, "Bridge port", "Must match the bridge's config. Press Insert afterwards to apply it.", () => settings.BridgePort.ToString(),
-            t => int.TryParse(t, out int port) && port is >= 1 and <= 65535 && Set(() => settings.BridgePort = port));
         Text(menu, "More course folders", "Separate several with semicolons.", () => settings.CourseFolders, t => Set(() =>
         {
             settings.CourseFolders = t;
@@ -278,6 +282,7 @@ public sealed class ModMenu
             refillCourses = false;
             FillCourses();
         }
+        UpdateBridge();
         pool.Process();
     }
 }

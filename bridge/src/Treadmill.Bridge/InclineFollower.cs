@@ -1,11 +1,11 @@
 using System;
 
-namespace GTRunV.Core;
+namespace Treadmill.Bridge;
 
 public enum InclineMode { Off, Practice, On }
 
 /// Turns the slope in the game into occasional, limited treadmill incline requests, and puts the
-/// treadmill back afterwards. The bridge applies its own limits as well.
+/// treadmill back afterwards.
 public sealed class InclineFollower
 {
     public const double MinStep = 0.5, MaxStep = 2, MinIntervalSeconds = 10, SmoothingSeconds = 5;

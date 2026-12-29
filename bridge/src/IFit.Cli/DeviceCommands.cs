@@ -171,7 +171,7 @@ namespace IFit.Cli
         {
             Console.WriteLine("\n✗ Activation code discovery is not supported on Windows.");
             Console.WriteLine("  It needs to impersonate the equipment, which is only implemented in the");
-            Console.WriteLine("  original Python project, for Linux and macOS.");
+            Console.WriteLine("  original ianchi/ifit project, for Linux and macOS.");
             Console.WriteLine("\n  Use 'ifit activate ADDRESS' to try the known activation codes instead.");
             return 1;
         }

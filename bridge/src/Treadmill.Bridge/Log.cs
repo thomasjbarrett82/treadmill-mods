@@ -33,6 +33,14 @@ static class Log
         return path;
     }
 
+    /// Everything for the console goes to this file instead. For when a game started the bridge, without a window.
+    public static void RedirectConsole(string path)
+    {
+        var writer = TextWriter.Synchronized(new StreamWriter(new FileStream(path, FileMode.Create, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete)) { AutoFlush = true });
+        Console.SetOut(writer);
+        Console.SetError(writer);
+    }
+
     /// Shows the iFit library's own warnings too.
     public static void ListenToLibrary()
     {

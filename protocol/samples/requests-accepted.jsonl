@@ -1,3 +1,10 @@
-{"cmd":"set_incline","pct":2.5}
-{"cmd":"set_incline","pct":0.0}
-{"cmd":"set_incline","pct":null}
+{"cmd":"incline","mode":"on","strength":1,"min_pct":0,"max_pct":6}
+{"cmd":"incline","mode":"practice"}
+{"cmd":"incline","mode":"off"}
+{"cmd":"begin_session","id":"5b1c","record":true,"origin_lat":-19.1,"origin_long":-169.8}
+{"cmd":"begin_session","id":"5b1d","record":false}
+{"cmd":"move","x":1988.2,"y":3739.3,"z":32.1,"slope_pct":2.5}
+{"cmd":"move","x":0,"y":0,"z":0,"slope_pct":null}
+{"cmd":"end_lap"}
+{"cmd":"discard_activity"}
+{"cmd":"end_session"}

@@ -1,26 +1,47 @@
+using System.ComponentModel;
+using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.InteropServices;
+using IFit;
+using IFit.Client;
 using Treadmill.Bridge;
+using Treadmill.Shared;
 
 const string Usage = """
     Reads an iFit treadmill and passes its speed on to the game mods.
 
-    treadmill-bridge [--sim] [--log] [--config FILE]
+    treadmill-bridge [--sim] [--log] [--config FILE] [--port N] [--activities FOLDER]
+                     [--game PID] [--output FILE]
+    treadmill-bridge --find-code [--config FILE]
 
       --sim          pretend speeds, without a treadmill
       --log          record speed and mode changes in the logs folder
       --config FILE  instead of the nearest config.local.toml
+      --port N       instead of the one in the config
+      --activities FOLDER  where to save walks, instead of Documents\Treadmill Activities
+      --find-code    find the treadmill's activation code, save it in the config, allow incline control there, and quit
+
+    For a game that starts the bridge by itself:
+      --game PID     stop when this process ends
+      --output FILE  write messages to this file, not to the console
     """;
 
 CultureInfo.CurrentCulture = CultureInfo.DefaultThreadCurrentCulture = CultureInfo.InvariantCulture;
-bool sim = false, logging = false;
-string? path = null;
+bool sim = false, logging = false, findCode = false;
+string activities = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "Treadmill Activities");
+string? path = null, output = null;
+int? port = null, gameId = null;
 for (int i = 0; i < args.Length; i++)
     switch (args[i])
     {
         case "--sim": sim = true; break;
         case "--log": logging = true; break;
+        case "--find-code": findCode = true; break;
+        case "--activities" when i + 1 < args.Length: activities = args[++i]; break;
         case "--config" when i + 1 < args.Length: path = args[++i]; break;
+        case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out int n) && n is >= 1 and <= 65535: port = n; i++; break;
+        case "--game" when i + 1 < args.Length && int.TryParse(args[i + 1], out int id): gameId = id; i++; break;
+        case "--output" when i + 1 < args.Length: output = args[++i]; break;
         case "-h" or "--help": Console.WriteLine(Usage); return 0;
         default: Console.Error.WriteLine($"Unknown option: {args[i]}\n\n{Usage}"); return 2;
     }
@@ -28,21 +49,37 @@ for (int i = 0; i < args.Length; i++)
 Clock clock = Clocks.Real;
 Config config;
 SpeedTracker tracker;
+GameSession session;
 ISource source;
 GameServer server;
+Process? game = null;
+EventWaitHandle stopRequest;
 try
 {
+    if (output != null) Log.RedirectConsole(output);
+    if (gameId is { } wanted)
+    {
+        game = Process.GetProcessById(wanted);
+        _ = game.HasExited; // fails now if we may not watch it
+    }
     path ??= Config.Find(AppContext.BaseDirectory);
     config = path == null ? new Config() : Config.Load(path);
-    if (!sim && config.Address == "") throw new ConfigException("no treadmill address: copy config.example.toml to config.local.toml");
+    if (port is { } other) config = config with { Port = other };
+    if (findCode) return await FindCodeAsync();
+    if (!sim && config.Address == "") throw new ConfigException("no treadmill address in config.local.toml (`ifit scan` shows it)");
     Log.Secret = config.Incline.ActivationCode;
     Log.ListenToLibrary();
     tracker = new SpeedTracker(config.EmaS, config.StaleS);
     source = sim ? new SimSource(OnSample, clock) : new TreadmillSource(MakeTreadmill, OnSample, clock, config.Incline.ResetPct);
     if (!sim) MakeTreadmill(); // reports a bad address now, not every 5 seconds
-    server = new GameServer(config.Port, tracker, clock, sim || config.Incline.Enabled ? source : null, config.Incline);
+    session = new GameSession(tracker, clock, activities, sim || config.Incline.Enabled ? source : null, config.Incline);
+    server = new GameServer(config.Port, tracker, clock, session, () => source.Status);
+    // Another program of the same user can set this to stop the bridge. It exists for as long as the bridge runs.
+    stopRequest = new EventWaitHandle(false, EventResetMode.ManualReset, StopEvent());
+    stopRequest.Reset();
+    session.Purge();
 }
-catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException or ArgumentException)
+catch (Exception e) when (e is ConfigException or IOException or UnauthorizedAccessException or ArgumentException or Win32Exception or InvalidOperationException or IFitException)
 {
     Console.Error.WriteLine($"Error: {Log.Hide(e.Message)}");
     return 1;
@@ -62,10 +99,10 @@ try
     double nextPrint = 0;
     while (Volatile.Read(ref reason) == null)
     {
-        if (Pressed(key)) { reason = "panic key"; break; }
+        if (Asked(key, stopRequest) is { } asked) { reason = asked; break; }
         double now = clock(), speed = tracker.Speed(now);
         server.Update(speed);
-        if (now >= nextPrint)
+        if (output == null && now >= nextPrint)
         {
             nextPrint = now + 0.5;
             string state = tracker.IsStale(now) ? "NO SIGNAL" : speed > 0 ? "MOVE" : "IDLE";
@@ -83,6 +120,7 @@ finally
     await source.StopAsync();
 }
 Console.WriteLine($"Stopped ({reason}).");
+GC.KeepAlive(stopRequest);
 return 0;
 
 void OnSample(Sample sample)
@@ -94,6 +132,42 @@ void OnSample(Sample sample)
 ITreadmill MakeTreadmill() => config.Incline.Enabled
     ? new InclineTreadmill(config.Address, config.ReadTimeoutS, config.Incline, clock)
     : new ReadOnlyTreadmill(config.Address, config.ReadTimeoutS, clock);
+
+string StopEvent() => $@"Local\TreadmillBridge.Stop.{config.Port}";
+
+string? Asked(int key, EventWaitHandle stop) =>
+    Pressed(key) ? "panic key" : stop.WaitOne(0) ? "asked by a game" : game is { HasExited: true } ? "the game has closed" : null;
+
+async Task<int> FindCodeAsync()
+{
+    if (path == null || config.Address == "") throw new ConfigException("set the treadmill's address first (`ifit scan` shows it)");
+    using var stop = new EventWaitHandle(false, EventResetMode.ManualReset, StopEvent(), out bool alone);
+    if (!alone) throw new ConfigException("another bridge is running; stop it first");
+    using var cancel = new CancellationTokenSource();
+    Console.CancelKeyPress += (_, e) => { e.Cancel = true; cancel.Cancel(); };
+    Log.ListenToLibrary();
+    int key = Config.PanicKeys[config.PanicKey];
+    Pressed(key); // forget any earlier press
+    var options = new IFitClientOptions { ResponseTimeout = TimeSpan.FromSeconds(config.ReadTimeoutS) };
+    var search = CodeFinder.FindAsync(() => new IFitBleClient(config.Address, null, options), config.Incline.ActivationCode, Console.WriteLine, cancel.Token);
+    while (!search.IsCompleted)
+    {
+        if (Asked(key, stop) != null) cancel.Cancel();
+        await Task.Delay(50);
+    }
+    string code;
+    try { code = await search; }
+    catch (OperationCanceledException)
+    {
+        Console.Error.WriteLine("Error: stopped before a code was found");
+        return 3;
+    }
+    var file = new BridgeConfig(path);
+    file.SetActivationCode(code); // before allowing it: the bridge refuses to start without a code
+    file.InclineEnabled = true;
+    Console.WriteLine("Found the activation code and saved it. Incline control is now allowed.");
+    return 0;
+}
 
 // High bit: down now. Low bit: pressed since the last call, so a quick tap still counts.
 static bool Pressed(int key) => (GetAsyncKeyState(key) & 0x8001) != 0;

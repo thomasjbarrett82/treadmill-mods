@@ -6,7 +6,7 @@ using System.Linq;
 using System.Text;
 using System.Xml.Linq;
 
-namespace GTRunV.Core;
+namespace Treadmill.Bridge;
 
 /// Places the game map on the globe the way GTBikeV does.
 public sealed class GeoMap

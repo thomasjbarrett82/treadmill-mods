@@ -76,19 +76,6 @@ public class CoreTests
     }
 
     [Fact]
-    public void Trip_counts_from_switch_on_and_survives_a_counter_reset()
-    {
-        var trip = new Trip();
-        trip.Update(null, false, 1);
-        trip.Update(100, true, 1);
-        trip.Update(150, true, 1);
-        trip.Update(null, false, 1);
-        trip.Update(150, false, 1);
-        trip.Update(10, true, 1);
-        Assert.Equal((60.0, 3.0), (trip.Metres, trip.MovingSeconds));
-    }
-
-    [Fact]
     public void Reads_the_protocol_samples()
     {
         // Shared with the bridge's tests: see protocol/README.md.
@@ -98,6 +85,10 @@ public class CoreTests
         Assert.Equal(new double?[] { 2, 2.5, null }, lines.Select(l => l!.InclinePct));
         Assert.Equal(new[] { false, false, true }, lines.Select(l => l!.Stale));
         Assert.Equal(new[] { false, true, false }, lines.Select(l => l!.CanIncline));
+        Assert.Equal(new[] { "connected", "connected", "reconnecting" }, lines.Select(l => l!.Status));
+        Assert.Equal(new double?[] { null, 812.5, 812.5 }, lines.Select(l => l!.SessionM));
+        Assert.Equal((340.2, 2.75, 2.5), (lines[1]!.SessionS!.Value, lines[1]!.SlopePct, lines[1]!.PracticePct!.Value));
+        Assert.StartsWith("Activity saved", lines[2]!.Notice);
     }
 
     static bool Eventually(Func<bool> condition, int ms = 5000)
@@ -117,8 +108,8 @@ public class CoreTests
 
         using (var peer = server.AcceptTcpClient())
         {
-            Assert.True(Eventually(() => client.RequestIncline(2.5)));
-            Assert.Equal("{\"cmd\":\"set_incline\",\"pct\":2.5}", new System.IO.StreamReader(peer.GetStream()).ReadLine());
+            Assert.True(Eventually(() => client.Send("hello")));
+            Assert.Equal("hello", new System.IO.StreamReader(peer.GetStream()).ReadLine());
             Send(peer, "damaged\n" + Good.Substring(0, 20));
             Thread.Sleep(50);
             Assert.Null(client.Current);
@@ -144,6 +135,53 @@ public class CoreTests
             Assert.Null(client.Current);
         }
         server.Stop();
+    }
+
+    [Fact]
+    public void Session_says_everything_again_after_a_reconnect()
+    {
+        var culture = Thread.CurrentThread.CurrentCulture;
+        Thread.CurrentThread.CurrentCulture = new System.Globalization.CultureInfo("de-DE"); // decimal commas
+        try
+        {
+            int connection = 0;
+            var sent = new System.Collections.Generic.List<string>();
+            var session = new BridgeSession(m => { if (connection == 0) return false; sent.Add(m); return true; }, () => connection);
+            void Update(double strength = 1) => session.Update(InclineMode.On, strength, 0, 6.5);
+            session.Begin(true, -19.10637, -169.87095);
+            Update();
+            Assert.False(session.WantsMove);
+            connection = 1;
+            Update();
+            Update();
+            const string incline = "{\"cmd\":\"incline\",\"mode\":\"on\",\"strength\":1,\"min_pct\":0,\"max_pct\":6.5}";
+            Assert.Equal(2, sent.Count);
+            Assert.Equal(incline, sent[0]);
+            Assert.Matches("^{\"cmd\":\"begin_session\",\"id\":\"[0-9a-f]{32}\",\"record\":true,\"origin_lat\":-19.10637,\"origin_long\":-169.87095}$", sent[1]);
+            string begin = sent[1];
+            sent.Clear();
+            Update(0.5);
+            Update(0.5);
+            Assert.Equal(new[] { incline.Replace("\"strength\":1", "\"strength\":0.5") }, sent);
+            Thread.Sleep(120);
+            Assert.True(session.WantsMove);
+            session.Move(1.5, -2, 3, null);
+            Assert.False(session.WantsMove);
+            Assert.Equal("{\"cmd\":\"move\",\"x\":1.5,\"y\":-2,\"z\":3,\"slope_pct\":null}", sent[1]);
+            connection = 0;
+            Update();
+            sent.Clear();
+            connection = 2;
+            Update();
+            Assert.Equal(new[] { incline, begin }, sent); // the same id, so that the walk goes on
+            session.End();
+            session.End();
+            session.Begin(false, 0, 0); // a second walk on the same connection
+            Update();
+            Assert.Equal("{\"cmd\":\"end_session\"}", sent[2]);
+            Assert.Contains("\"record\":false", sent[4]);
+        }
+        finally { Thread.CurrentThread.CurrentCulture = culture; }
     }
 
     [Fact]
@@ -176,8 +214,16 @@ public class CoreTests
         using var client = new BridgeClient(port);
         Assert.True(Eventually(() => client.Current is { SpeedMps: > 0.1 }, 10000));
         Assert.True(client.Current!.CanIncline); // --sim always allows it
-        Assert.True(client.RequestIncline(2.5));
-        Assert.True(Eventually(() => client.Current?.InclinePct == 2.5));
+        var session = new BridgeSession(client.Send, () => client.Connection);
+        session.Begin(false, 0, 0);
+        Assert.True(Eventually(() =>
+        {
+            session.Update(InclineMode.On, 1, 0, 6);
+            if (session.WantsMove) session.Move(1, 2, 3, 30);
+            return client.Current is { InclinePct: > 0, SessionM: > 0, SlopePct: > 1 };
+        }, 20000));
+        session.End();
+        Assert.True(Eventually(() => client.Current is { SessionM: null, InclinePct: 0 }));
     }
 
     [Fact]

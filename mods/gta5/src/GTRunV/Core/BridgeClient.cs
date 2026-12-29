@@ -1,6 +1,6 @@
 using System;
+using System.Collections.Concurrent;
 using System.Diagnostics;
-using System.Globalization;
 using System.IO;
 using System.Net.Sockets;
 using System.Text;
@@ -28,6 +28,9 @@ public sealed class BridgeClient : IDisposable
     NetworkStream? stream; // set only while connected; guarded by gate
     volatile Reading? latest;
     volatile bool connected;
+    volatile int connection;
+    readonly ConcurrentQueue<string> notices = new();
+    string lastNotice = "";
 
     public BridgeClient(int port)
     {
@@ -40,6 +43,18 @@ public sealed class BridgeClient : IDisposable
         latest is { } r && connected && !r.Data.Stale && r.Age.ElapsedMilliseconds < StaleMs ? r.Data : null;
 
     public bool Connected => connected;
+
+    /// Another number for each connection, or 0 while there is none.
+    public int Connection => connected ? connection : 0;
+
+    /// The latest line even if the treadmill is not answering, or null without a connection.
+    public Telemetry? Latest => connected ? latest?.Data : null;
+
+    /// The next thing the bridge wants to tell the player, once. Null if there is nothing.
+    public string? TakeNotice() => notices.TryDequeue(out var text) ? text : null;
+
+    /// What the bridge last said about the treadmill, or "".
+    public string TreadmillStatus => connected ? latest?.Data.Status ?? "" : "";
 
     void Run()
     {
@@ -56,10 +71,16 @@ public sealed class BridgeClient : IDisposable
                 client.Connect("127.0.0.1", port);
                 using var reader = new StreamReader(client.GetStream());
                 lock (gate) stream = client.GetStream();
+                connection++;
                 connected = true;
                 while (reader.ReadLine() is { } line)
                     if (Telemetry.Parse(line) is { } data)
+                    {
                         latest = new Reading(data);
+                        string notice = data.Notice ?? "";
+                        if (notice != "" && notice != lastNotice) notices.Enqueue(notice);
+                        lastNotice = notice;
+                    }
             }
             catch (Exception)
             {
@@ -73,11 +94,10 @@ public sealed class BridgeClient : IDisposable
         }
     }
 
-    /// Asks for a treadmill incline, or with null for it to be put back. The bridge applies its own limits.
-    public bool RequestIncline(double? pct)
+    /// Sends one message. False if it could not be sent.
+    public bool Send(string message)
     {
-        string value = pct?.ToString("0.0", CultureInfo.InvariantCulture) ?? "null";
-        byte[] line = Encoding.ASCII.GetBytes("{\"cmd\":\"set_incline\",\"pct\":" + value + "}\n");
+        byte[] line = Encoding.UTF8.GetBytes(message + "\n");
         lock (gate)
         {
             if (stream == null) return false;

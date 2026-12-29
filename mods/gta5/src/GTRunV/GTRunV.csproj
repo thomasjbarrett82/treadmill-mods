@@ -9,6 +9,7 @@
     <GtaDir Condition="'$(GtaDir)' == ''">C:\Program Files (x86)\Steam\steamapps\common\Grand Theft Auto V Enhanced</GtaDir>
   </PropertyGroup>
   <ItemGroup>
+    <Compile Include="..\..\..\..\bridge\src\Shared\*.cs" LinkBase="Shared" />
     <Reference Include="ScriptHookVDotNet3">
       <HintPath>$(GtaDir)\ScriptHookVDotNet3.dll</HintPath>
       <Private>false</Private>

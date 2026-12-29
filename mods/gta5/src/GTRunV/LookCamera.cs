@@ -10,11 +10,17 @@ namespace GTRunV;
 
 /// The camera while looking around on autopilot. The game's own camera can only be aimed relative
 /// to the character, so it jerks whenever the character turns. This one follows the character's
-/// position but is aimed by the compass. In first person, or if the game does not show this camera,
-/// the game's own is turned instead.
+/// position but is aimed by the compass. In first person it is at the character's eyes. If the game does
+/// not show this camera, the game's own is turned instead.
 public sealed class LookCamera
 {
     const int BlendMs = 900;
+    /// From the head bone, which is at the bottom of the skull, to just in front of the face, in metres.
+    const float EyesForward = 0.2f, EyesUp = 0.08f;
+    /// Nothing nearer than this is drawn, such as the character's own nose or hat.
+    const float EyesNearClip = 0.1f;
+    /// How slowly the eyes follow the head, in seconds. This takes out most of the bobbing.
+    const double HeadSeconds = 0.4;
 
     readonly ModSettings settings;
     readonly LookAround look = new(new Random());
@@ -25,6 +31,8 @@ public sealed class LookCamera
     Camera? camera;
     Ped? walker;
     bool rendering, used, failed;
+    bool eyes; // our camera is in first person
+    Vector3 head; // from the character's middle, smoothed
     string logged = "";
     bool writing;
     double heading, pitch;
@@ -63,20 +71,22 @@ public sealed class LookCamera
         (heading, pitch) = aim;
         if (rendering && sinceTakeover.ElapsedMilliseconds > BlendMs + 1000 && ScriptCameraDirector.RenderingCam != camera) failed = true;
         bool firstPerson = GameplayCamera.FollowPedCamViewMode == CamViewMode.FirstPerson;
-        if (!failed && !firstPerson)
+        if (!failed)
         {
-            if (!rendering) TakeOver(me);
+            if (rendering && eyes != firstPerson) HandBack(false); // the user changed the view
+            if (!rendering) TakeOver(me, firstPerson);
             if (rendering)
             {
-                Log("looking around" + Watched);
+                Log((eyes ? "looking around in first person" : "looking around") + Watched);
                 lag.Pause();
-                Place(me);
+                if (eyes) PlaceEyes(me);
+                else Place(me);
                 return;
             }
             failed = true; // could not be created
         }
         HandBack(false);
-        Log(failed ? "looking around with the game's camera: the game did not show ours" : "looking around in first person" + Watched);
+        Log("looking around with the game's camera: the game did not show ours");
         GameplayCamera.RelativeHeading = (float)lag.Update(me.Heading, normal.Z, heading);
         Report();
         GameplayCamera.RelativePitch = (float)pitch;
@@ -116,9 +126,11 @@ public sealed class LookCamera
         if (!rendering && camera != null && sinceHandover.ElapsedMilliseconds > BlendMs + 200) Delete();
     }
 
-    void TakeOver(Ped me)
+    void TakeOver(Ped me, bool firstPerson)
     {
         Delete();
+        eyes = firstPerson;
+        head = HeadOffset(me);
         // Keep the view the player has now: same distance and height.
         var from = GameplayCamera.Position - me.Position;
         float down = (float)Math.Sin(GameplayCamera.Rotation.X * Math.PI / 180);
@@ -129,14 +141,57 @@ public sealed class LookCamera
         if (camera == null) return;
         (walker, rendering) = (me, true);
         sinceTakeover.Restart();
-        ScriptCameraDirector.StartRenderingWithInterp(BlendMs, false);
+        if (eyes)
+        {
+            // At once: both cameras are in the same place, and on the way there we would see the inside of the head.
+            camera.NearClip = EyesNearClip;
+            ScriptCameraDirector.StartRendering();
+        }
+        else ScriptCameraDirector.StartRenderingWithInterp(BlendMs, false);
+    }
+
+    static Vector3 HeadOffset(Ped me) => me.Bones[Bone.SkelHead].Position - me.Position;
+
+    Vector3 Forward()
+    {
+        double h = heading * Math.PI / 180, p = pitch * Math.PI / 180;
+        return new Vector3((float)(-Math.Sin(h) * Math.Cos(p)), (float)(Math.Cos(h) * Math.Cos(p)), (float)Math.Sin(p));
+    }
+
+    void PlaceEyes(Ped me)
+    {
+        if (camera == null) return;
+        head += (HeadOffset(me) - head) * (float)(1 - Math.Exp(-Game.LastFrameTime / HeadSeconds));
+        var middle = new Vector3(0, 0, head.Z + EyesUp);
+        var forward = Forward();
+        forward.Z = 0;
+        forward.Normalize();
+        var reach = new Vector3(head.X, head.Y, 0) + forward * EyesForward;
+
+        // Do not look through a wall that the character walks against.
+        float length = reach.Length(), margin = EyesNearClip + 0.05f;
+        if (length > 0.01f)
+        {
+            var hit = World.Raycast(me.Position + middle, me.Position + middle + reach * ((length + margin) / length), IntersectFlags.Map | IntersectFlags.Objects, me);
+            if (hit.DidHit) reach *= Math.Max(0, hit.HitPosition.DistanceTo(me.Position + middle) - margin) / length;
+        }
+        Show(me, middle + reach);
+        // Keeps the game's own camera pointing the same way, for when it takes over again.
+        GameplayCamera.RelativeHeading = (float)Angle.Difference(heading, me.Heading);
+        GameplayCamera.RelativePitch = (float)pitch;
+    }
+
+    void Show(Ped me, Vector3 offset)
+    {
+        // The offset is along the compass (false), not the character. The game adds the position when it draws.
+        Function.Call(Hash.ATTACH_CAM_TO_ENTITY, camera, me, offset.X, offset.Y, offset.Z, false);
+        Function.Call(Hash.SET_CAM_ROT, camera, (float)pitch, 0f, (float)Angle.Difference(heading, 0), 2);
     }
 
     void Place(Ped me)
     {
         if (camera == null) return;
-        double h = heading * Math.PI / 180, p = pitch * Math.PI / 180;
-        var forward = new Vector3((float)(-Math.Sin(h) * Math.Cos(p)), (float)(Math.Cos(h) * Math.Cos(p)), (float)Math.Sin(p));
+        var forward = Forward();
         var head = new Vector3(0, 0, height);
 
         // Stay in front of walls and above the ground: move in at once, and back out slowly.
@@ -145,10 +200,7 @@ public sealed class LookCamera
         if (hit.DidHit) room = Math.Max(0.6f, hit.HitPosition.DistanceTo(me.Position + head) - 0.3f);
         shown = room < shown ? shown + (room - shown) * Math.Min(1, 15 * Game.LastFrameTime) : Math.Min(room, shown + 1.5f * Game.LastFrameTime);
 
-        var offset = head - forward * shown;
-        // The offset is along the compass (false), not the character. The game adds the position when it draws.
-        Function.Call(Hash.ATTACH_CAM_TO_ENTITY, camera, me, offset.X, offset.Y, offset.Z, false);
-        Function.Call(Hash.SET_CAM_ROT, camera, (float)pitch, 0f, (float)Angle.Difference(heading, 0), 2);
+        Show(me, head - forward * shown);
     }
 
     void HandBack(bool smoothly)
@@ -161,7 +213,7 @@ public sealed class LookCamera
             GameplayCamera.RelativeHeading = (float)Angle.Difference(heading, ped.Heading);
             GameplayCamera.RelativePitch = (float)pitch;
         }
-        if (smoothly) ScriptCameraDirector.StopRenderingWithInterp(BlendMs, false);
+        if (smoothly && !eyes) ScriptCameraDirector.StopRenderingWithInterp(BlendMs, false);
         else ScriptCameraDirector.StopRendering();
         sinceHandover.Restart();
     }

@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using System.IO;
 
-namespace GTRunV.Core;
+namespace Treadmill.Bridge;
 
 /// The folder of saved activities.
 public static class ActivityFiles

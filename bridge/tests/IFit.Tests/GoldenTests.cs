@@ -8,7 +8,7 @@ using Xunit;
 
 namespace IFit.Tests
 {
-    /// <summary>Compares the port with the output of the original Python code (see generate_golden.py).</summary>
+    /// <summary>Compares the port with recorded output of the original ianchi/ifit.</summary>
     public class GoldenTests
     {
         private static readonly JObject Golden = Load();

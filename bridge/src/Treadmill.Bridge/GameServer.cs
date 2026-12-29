@@ -7,9 +7,8 @@ namespace Treadmill.Bridge;
 
 /// Sends readings to the game mods as JSON lines on 127.0.0.1. See protocol/README.md.
 ///
-/// With a source for the incline it also accepts {"cmd":"set_incline","pct":N}, where null means "put it
-/// back". Anything else gets the sender disconnected, so that a web page cannot slip a command in.
-/// Without one it never reads from the games at all.
+/// Passes what the games send on to the session. Whoever sends anything unexpected is disconnected, so that a web page
+/// cannot slip a command in.
 sealed class GameServer : IDisposable
 {
     const double SendS = 0.1, GameGoneS = 10;
@@ -23,7 +22,14 @@ sealed class GameServer : IDisposable
         [property: JsonPropertyName("source")] string Source,
         [property: JsonPropertyName("belt_moving")] bool BeltMoving,
         [property: JsonPropertyName("stale")] bool Stale,
-        [property: JsonPropertyName("can_incline")] bool CanIncline);
+        [property: JsonPropertyName("can_incline")] bool CanIncline,
+        [property: JsonPropertyName("status")] string Status,
+        [property: JsonPropertyName("session_m")] double? SessionM,
+        [property: JsonPropertyName("session_s")] double? SessionS,
+        [property: JsonPropertyName("recording")] bool Recording,
+        [property: JsonPropertyName("slope_pct")] double SlopePct,
+        [property: JsonPropertyName("practice_pct")] double? PracticePct,
+        [property: JsonPropertyName("notice")] string Notice);
 
     sealed class Client(Socket socket)
     {
@@ -33,18 +39,18 @@ sealed class GameServer : IDisposable
 
     readonly SpeedTracker tracker;
     readonly Clock clock;
-    readonly ISource? inclineSource;
-    readonly InclineConfig incline;
+    readonly GameSession session;
+    readonly Func<string> status;
     readonly Socket server = new(AddressFamily.InterNetwork, SocketType.Stream, ProtocolType.Tcp);
     readonly List<Client> clients = [];
-    Client? requester; // whoever last asked for an incline
+    Client? player; // whoever last told us something
     double? goneAt; // when they disconnected
     double nextSend;
     bool closed;
 
-    public GameServer(int port, SpeedTracker tracker, Clock clock, ISource? inclineSource = null, InclineConfig? incline = null)
+    public GameServer(int port, SpeedTracker tracker, Clock clock, GameSession session, Func<string>? status = null)
     {
-        (this.tracker, this.clock, this.inclineSource, this.incline) = (tracker, clock, inclineSource, incline ?? new());
+        (this.tracker, this.clock, this.session, this.status) = (tracker, clock, session, status ?? (() => ""));
         server.ExclusiveAddressUse = true; // Windows would otherwise let two bridges share the port
         try
         {
@@ -72,7 +78,8 @@ sealed class GameServer : IDisposable
             clients.Add(new Client(socket));
         }
         double now = clock();
-        if (inclineSource != null) ReadRequests(inclineSource, now);
+        ReadMessages(now);
+        session.Update(speed);
         if (now < nextSend) return;
         nextSend = now + SendS;
         Send(speed, tracker.IsStale(now));
@@ -82,7 +89,8 @@ sealed class GameServer : IDisposable
     {
         var sample = tracker.Sample;
         byte[] line = [.. JsonSerializer.SerializeToUtf8Bytes(new Message(DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(), Math.Round(speed, 3),
-            sample?.DistanceM, sample?.InclinePct, "ifit", speed > 0, stale, inclineSource != null)), (byte)'\n'];
+            sample?.DistanceM, sample?.InclinePct, "ifit", speed > 0, stale, session.CanIncline, status(),
+            Round(session.Metres), Round(session.MovingS), session.Recording, Math.Round(session.SlopePct, 2), session.PracticePct, session.Notice)), (byte)'\n'];
         foreach (var client in clients.ToList())
         {
             int sent = client.Socket.Send(line, SocketFlags.None, out var error);
@@ -90,14 +98,16 @@ sealed class GameServer : IDisposable
         }
     }
 
+    static double? Round(double? value) => value is { } v ? Math.Round(v, 1) : null;
+
     void Drop(Client client)
     {
         client.Socket.Dispose();
         clients.Remove(client);
-        if (client == requester) (requester, goneAt) = (null, clock());
+        if (client == player) (player, goneAt) = (null, clock());
     }
 
-    void ReadRequests(ISource source, double now)
+    void ReadMessages(double now)
     {
         var buffer = new byte[MaxLine];
         foreach (var client in clients.ToList())
@@ -106,45 +116,36 @@ sealed class GameServer : IDisposable
             if (error == SocketError.WouldBlock) continue;
             byte[] data = [.. client.Unfinished, .. buffer.AsSpan(0, count)];
             bool good = error == SocketError.Success && count > 0;
-            for (int end; good && (end = Array.IndexOf(data, (byte)'\n')) >= 0; data = data[(end + 1)..]) good = Handle(source, client, data.AsMemory(0, end));
+            for (int end; good && (end = Array.IndexOf(data, (byte)'\n')) >= 0; data = data[(end + 1)..]) good = Handle(client, data.AsMemory(0, end));
             client.Unfinished = data;
             if (!good || data.Length > MaxLine) Drop(client);
         }
         if (goneAt is { } gone && now - gone > GameGoneS)
         {
             goneAt = null;
-            source.ResetIncline();
+            session.SetIncline(new InclineWish(InclineMode.Off));
+            session.End();
         }
     }
 
-    bool Handle(ISource source, Client client, ReadOnlyMemory<byte> line)
+    bool Handle(Client client, ReadOnlyMemory<byte> line)
     {
-        double? pct;
-        try
-        {
-            using var json = JsonDocument.Parse(line);
-            var message = json.RootElement;
-            if (message.GetProperty("cmd").GetString() != "set_incline") throw new FormatException("not an incline request");
-            var value = message.GetProperty("pct");
-            pct = value.ValueKind == JsonValueKind.Null ? null : value.GetDouble();
-            if (pct is { } number && !double.IsFinite(number)) throw new FormatException("not a number");
-        }
-        catch (Exception e) when (e is JsonException or FormatException or InvalidOperationException or KeyNotFoundException)
+        try { GameMessage.Handle(line, session); }
+        catch (FormatException e)
         {
             Log.Warn($"Disconnected a program that sent something unexpected: {e.Message}");
             return false;
         }
-        (requester, goneAt) = (client, null);
-        if (pct is { } wanted) source.RequestIncline(Math.Clamp(wanted, incline.MinPct, incline.MaxPct));
-        else source.ResetIncline();
+        (player, goneAt) = (client, null);
         return true;
     }
 
-    /// Tells the games that there is no more signal.
+    /// Ends the session, and tells the games that there is no more signal.
     public void Dispose()
     {
         if (closed) return;
         closed = true;
+        session.End();
         Send(0, stale: true);
         foreach (var client in clients)
         {
