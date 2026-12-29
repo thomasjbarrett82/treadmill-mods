@@ -70,11 +70,15 @@ animations look slow at true speed. The speed, pace and distance on screen are a
   road's edge elsewhere, and *Direct* goes the shortest way over any ground. Off-road checkpoints are always direct.
 - **Use crosswalks:** on sidewalks, it crosses streets at a crosswalk if there is one within a short detour. It does not
   wait for the lights.
+- **Path on the minimap:** a blue line shows where the autopilot is going. Turn it off in the menu.
 - **Places** in the menu takes you to one of 43 named spots around the map.
 - **Camera** in the menu: look around on autopilot. Every 20 seconds the camera glances 45 degrees to a side or 20 up, for
   5 seconds; all of that can be changed. Move the camera yourself to take over.
+  With "Look at sights" on, it often picks one of 41 landmarks that is in view, such as the Vinewood Sign, instead.
   If it does not look around, `Documents\Rockstar Games\GTAV Enhanced\GTRunV\camera.log` shows why.
 - **Wander** sends the autopilot to one random place after another.
+
+**World** in the menu sets the weather and the time of day. Both then run on as usual.
 
 The autopilot does not watch for traffic. The courses come from [GTBikeV](https://github.com/gtbikev/courses).
 To add more, put the files in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunV\Courses`.
@@ -87,6 +91,8 @@ Distance and speed are the treadmill's. The route is the one you took in the gam
 
 Each session is saved as both FIT and TCX. Import only one of the two, or the app may count the session twice. TCX
 requires calories, which are not measured, so they are 0.
+
+**Files older than 30 days are deleted for good** when the mod starts. To keep one, rename it or move it elsewhere.
 
 ## Incline control
 

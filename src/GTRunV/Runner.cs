@@ -40,6 +40,7 @@ public sealed class Runner : Script
         navigator = new Navigator(mover, settings) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
         menu = new ModMenu(settings, navigator, SetActive, DiscardActivity, () => active);
+        PurgeActivities();
         Tick += OnTick;
         KeyDown += OnKeyDown;
         KeyUp += (_, e) => held.Remove(e.KeyCode);
@@ -67,7 +68,7 @@ public sealed class Runner : Script
             trip = new Trip();
             savedAt = 0;
             recorder = settings.RecordActivities ? new ActivityRecorder(DateTime.UtcNow, new GeoMap(settings.GpsLat, settings.GpsLong)) : null;
-            activityPath = Path.Combine(ModSettings.ActivityFolder, $"{DateTime.Now:yyyy-MM-dd HH-mm-ss}.fit");
+            activityPath = Path.Combine(ModSettings.ActivityFolder, ActivityFiles.Name(DateTime.Now) + ".fit");
         }
         else
         {
@@ -156,6 +157,16 @@ public sealed class Runner : Script
         if (recorder == null || recorder.MovingSeconds < MinActivitySeconds) return false;
         // Not &&: one failing must not skip the other.
         return WriteActivity(activityPath, recorder.ToFit()) & WriteActivity(TcxPath, recorder.ToTcx());
+    }
+
+    static void PurgeActivities()
+    {
+        try
+        {
+            int deleted = ActivityFiles.Purge(ModSettings.ActivityFolder, DateTime.Now);
+            if (deleted > 0) Notification.PostTicker($"GTRunV deleted {deleted} activity files older than {ActivityFiles.KeepDays} days.", true);
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { } // next time
     }
 
     string TcxPath => Path.ChangeExtension(activityPath, ".tcx");

@@ -32,7 +32,8 @@ public sealed class ModSettings
     public Units Units = Units.Imperial;
     public WalkOn WalkOn = WalkOn.Roads;
     public bool UseCrosswalks = true;
-    public bool LookAround = false;
+    public bool ShowPath = true;
+    public bool LookAround = false, LookAtSights = true;
     public double LookEvery = 20, LookHold = 5, LookSideAngle = 45, LookUpAngle = 20;
     public bool ShowHud = true;
     public int BridgePort = 47800;
@@ -61,7 +62,9 @@ public sealed class ModSettings
             s.Units = ini.Choice("MAIN.Units", s.Units);
             s.WalkOn = ini.Choice("MAIN.WalkOn", s.WalkOn);
             s.UseCrosswalks = ini.Flag("MAIN.UseCrosswalks", s.UseCrosswalks);
+            s.ShowPath = ini.Flag("MAIN.ShowPath", s.ShowPath);
             s.LookAround = ini.Flag("CAMERA.LookAround", ini.Flag("MAIN.LookAround", s.LookAround)); // it began in MAIN
+            s.LookAtSights = ini.Flag("CAMERA.LookAtSights", s.LookAtSights);
             s.LookEvery = ini.Number("CAMERA.LookEvery", s.LookEvery, 10, 600);
             s.LookHold = ini.Number("CAMERA.LookHold", s.LookHold, 0, 60);
             s.LookSideAngle = ini.Number("CAMERA.LookSideAngle", s.LookSideAngle, 0, 120);
@@ -111,10 +114,14 @@ public sealed class ModSettings
             WalkOn={WalkOn}
             ; On sidewalks, cross streets at crosswalks where there are any
             UseCrosswalks={UseCrosswalks}
+            ; Show the autopilot's path on the minimap
+            ShowPath={ShowPath}
 
             [CAMERA]
             ; Look around while the autopilot walks: every so many seconds, for so many seconds, this many degrees
             LookAround={LookAround}
+            ; Often look at famous buildings and sights nearby
+            LookAtSights={LookAtSights}
             LookEvery={LookEvery}
             LookHold={LookHold}
             LookSideAngle={LookSideAngle}

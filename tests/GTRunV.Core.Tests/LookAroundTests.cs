@@ -75,3 +75,100 @@ public class LookAroundTests
         Assert.Equal(walker, camera, 0);
     }
 }
+
+public class SightTests
+{
+    const double Frame = 1 / 60.0;
+
+    static LookAround Looking(int seed, params Sight[] sights) => new(new Random(seed)) { Sights = sights, Every = 20, Hold = 5, SideAngle = 30, UpAngle = 20 };
+
+    static Dictionary<string, int> Count(LookAround look, int glances)
+    {
+        var counts = new Dictionary<string, int> { ["none"] = 0 };
+        Sight? before = null;
+        for (double t = 0; t < glances * 20; t += Frame)
+        {
+            look.Update(Frame, 0, 0, 0, false);
+            if (look.Target != null && look.Target != before) counts[look.Target.Name] = (counts.TryGetValue(look.Target.Name, out int n) ? n : 0) + 1;
+            before = look.Target;
+        }
+        return counts;
+    }
+
+    [Fact]
+    public void Looks_at_the_sights_in_view_more_often_but_not_always()
+    {
+        var look = Looking(1,
+            new Sight("near left", -60, 80, 30, 1000, 20, 3), new Sight("near right", 80, 60, 30, 1000, 20, 2),
+            new Sight("behind", 0, -100, 30, 1000, 20, 3), new Sight("too far", -2000, 2000, 30, 1000, 20, 3), new Sight("hidden", -80, 80, 30, 1000, 20, 3));
+        look.InView = s => s.Name != "hidden";
+        var counts = Count(look, 200);
+        Assert.DoesNotContain("behind", counts.Keys);
+        Assert.DoesNotContain("too far", counts.Keys);
+        Assert.DoesNotContain("hidden", counts.Keys);
+        int both = counts["near left"] + counts["near right"];
+        Assert.True(counts["near left"] > 20 && counts["near right"] > 20);
+        Assert.InRange(both, 60, 180);
+    }
+
+    [Fact]
+    public void Keeps_the_camera_on_a_sight_while_walking_by()
+    {
+        var tower = new Sight("tower", -50, 60, 20, 1000, 20, 1000); // so appealing that it is always chosen
+        var look = Looking(1, tower);
+        double y = 0, heading = 0, closest = 180;
+        for (double t = 0; t < 29; t += Frame, y += 1.5 * Frame)
+        {
+            look.Eye = (0, y, 0);
+            heading = look.Update(Frame, 0, 0, 0, false)!.Value.Heading;
+            double bearing = Math.Atan2(50, 60 - y) * 180 / Math.PI;
+            if (look.Target == tower) closest = Math.Min(closest, Math.Abs(bearing - heading));
+        }
+        Assert.InRange(closest, 0, 3);
+    }
+
+    [Fact]
+    public void Looks_ahead_while_turning_a_corner()
+    {
+        var look = Looking(1);
+        double walker = 0, heading = 0;
+        for (double t = 0; t < 23.5; t += Frame) heading = look.Update(Frame, walker, 0, 0, false)!.Value.Heading;
+        // A quarter turn within a second, in the middle of a glance.
+        for (double t = 0; t < 8; t += Frame)
+        {
+            walker = Math.Min(90, walker + 90 * Frame);
+            heading = look.Update(Frame, walker, 0, 0, false)!.Value.Heading;
+        }
+        Assert.Equal(90, heading, 0);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void Learns_how_far_the_character_turns_before_the_picture(int delay)
+    {
+        var lag = new TurnLag();
+        double early = 0, late = 0;
+        // The character's heading at each frame: walks with uneven turns, past north.
+        double Walker(int i) => 350 + 40 * Math.Sin(i / 40.0) + 3 * Math.Sin(i / 9.0);
+        double shown = 0;
+        for (int i = 0; i < 3000; i++)
+        {
+            double relative = lag.Update(Walker(i), shown, 0);
+            shown = Walker(i + delay) + relative;
+            double off = Math.Abs(Angle.Difference(shown, 0));
+            if (i < 20) early = Math.Max(early, off);
+            if (i > 1500) late = Math.Max(late, off);
+        }
+        Assert.InRange(late, 0, 0.12);
+        if (delay == 1) Assert.True(early > 0.5);
+        Assert.Equal(delay, lag.Frames, 1);
+    }
+
+    [Fact]
+    public void Sights_are_plausible_and_named_once()
+    {
+        Assert.Equal(Sight.All.Count, Sight.All.Select(s => s.Name).Distinct().Count());
+        Assert.All(Sight.All, s => { Assert.InRange(s.X, -3600, 4000); Assert.InRange(s.Y, -3500, 7000); Assert.InRange(s.Z, 1, 810); Assert.True(s.Range > s.Radius); });
+    }
+}

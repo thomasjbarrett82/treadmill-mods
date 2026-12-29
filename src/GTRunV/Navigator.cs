@@ -22,6 +22,7 @@ public sealed class Navigator
     readonly Random random = new();
     readonly LookCamera camera;
     readonly AutopilotLog log = new();
+    readonly PathMap pathMap = new();
     readonly List<Prop> props = new();
     readonly Stopwatch sinceProgress = Stopwatch.StartNew();
 
@@ -117,6 +118,7 @@ public sealed class Navigator
     public void Dispose()
     {
         camera.Stop();
+        pathMap.Clear();
         StopCourse();
         guide.Reset();
     }
@@ -144,6 +146,7 @@ public sealed class Navigator
     {
         Status = "";
         camera.Tick();
+        pathMap.Tick();
         var here = Me.Position;
 
         if (counts && course != null && course.Update(here.X, here.Y))
@@ -173,7 +176,7 @@ public sealed class Navigator
 
         if (course?.Next is { } next)
         {
-            SetBlip(V(next), next.Routed);
+            SetBlip(V(next), next.Routed && !ShowsPath);
             Status = $"{course.Course.Name}   {course.Index + 1}/{course.Course.WayPointList.Count}";
             World.DrawMarker(MarkerType.Cylinder, V(next) - new Vector3(0, 0, 1f), Vector3.Zero, Vector3.Zero,
                 new Vector3((float)next.Range, (float)next.Range, 2f), Color.FromArgb(110, 240, 200, 60),
@@ -181,11 +184,14 @@ public sealed class Navigator
         }
         else if (wander != null)
         {
-            SetBlip(V(wander), true);
+            SetBlip(V(wander), !ShowsPath);
             Status = "To " + wander.Name;
         }
         else ClearBlip();
     }
+
+    /// Our own line takes the place of the game's, which is meant for cars.
+    bool ShowsPath => Autopilot && settings.ShowPath;
 
     /// Moves the character for this frame.
     public void Steer(PaceSelector pace)
@@ -202,6 +208,7 @@ public sealed class Navigator
 
         var here = Me.Position;
         Vector3 aim;
+        bool guided = false;
         if (target is { } straight && offRoad)
         {
             aim = straight;
@@ -209,7 +216,8 @@ public sealed class Navigator
         }
         else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, settings.WalkOn, settings.UseCrosswalks, out aim))
         {
-            mover.Along(aim, guide.Surface == Surface.Sidewalk && !guide.Crossing && stuck == 0, pace);
+            mover.Along(aim, pace);
+            guided = true;
             Status += $"   ({guide.Surface.ToString().ToLowerInvariant()})";
         }
         else if (target is { } end)
@@ -218,7 +226,7 @@ public sealed class Navigator
             ahead.Z = 0;
             if (end.Z == 0) end.Z = here.Z;
             aim = OnGround(ahead.Length() > 40f ? here + Vector3.Normalize(ahead) * 40f : end, ahead.Length() > 40f ? 50f : 5f);
-            mover.Along(aim, false, pace);
+            mover.Along(aim, pace);
             if (settings.WalkOn != WalkOn.Direct && guide.Problem != "") Status += $"   ({guide.Problem})";
         }
         else
@@ -230,9 +238,17 @@ public sealed class Navigator
         }
         Status = "Autopilot   " + Status;
         log.Sample(() => FormattableString.Invariant(
-            $"at ({here.X:0.0}, {here.Y:0.0}, {here.Z:0.0}) facing {Me.Heading:0}, aim ({aim.X:0.0}, {aim.Y:0.0}, {aim.Z:0.0}) {here.DistanceTo2D(aim):0.0} m {guide.Surface}{(guide.Crossing ? " crossing" : "")}, {guide.State}, {mover.State}, rate {pace.Rate:0.00}, stuck {stuck}, {Status.Trim()}"));
+            $"at ({here.X:0.0}, {here.Y:0.0}, {here.Z:0.0}) facing {Me.Heading:0}, aim ({aim.X:0.0}, {aim.Y:0.0}, {aim.Z:0.0}) {here.DistanceTo2D(aim):0.0} m {guide.Surface}, {guide.State}, {mover.State}, rate {pace.Rate:0.00}, stuck {stuck}, {Status.Trim()}"));
+        if (settings.ShowPath) pathMap.Show(() => PathFrom(here, guided ? guide.Path() : Enumerable.Empty<Spot>(), target));
         Unstick(here, aim, pace);
         camera.Update();
+    }
+
+    static IEnumerable<Spot> PathFrom(Vector3 here, IEnumerable<Spot> way, Vector3? target)
+    {
+        yield return new Spot(here.X, here.Y, here.Z);
+        foreach (var spot in way) yield return spot;
+        if (target is { } end) yield return new Spot(end.X, end.Y, end.Z == 0 ? here.Z : end.Z);
     }
 
     /// Where the autopilot should go, or null to just follow the road.

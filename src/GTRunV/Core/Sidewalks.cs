@@ -113,9 +113,13 @@ public sealed class SidewalkPlan
     /// metres: how far along the road this is. must: walk right to it, as with the ends of a crosswalk.
     public void Add(Spot spot, double metres, bool must) => spots.Add((spot, metres, must));
 
+    /// The spots still to come.
+    public IEnumerable<Spot> Ahead => spots.Select(s => s.Spot);
+
     /// Adds a spot, crossing any street on the way to it at a crosswalk. Spots already planned past
-    /// that crosswalk are dropped, so that nobody walks on and then back again.
-    public void AddAcross(StreetMap map, Spot here, Spot last, Spot next, double metres)
+    /// that crosswalk are dropped, so that nobody walks on and then back again. If onlyAhead and the
+    /// crosswalk is behind the walker, adds nothing and returns false.
+    public bool AddAcross(StreetMap map, Spot here, Spot last, Spot next, double metres, bool onlyAhead = false)
     {
         var via = map.Via(last, next);
         if (via.Count > 0)
@@ -136,12 +140,24 @@ public sealed class SidewalkPlan
                 if (total >= best - 1) continue;
                 (best, keep, via) = (total, first + i, way);
             }
+            if (onlyAhead && TurnsBack(here, keep, via[0])) return false;
             if (keep < spots.Count) Log?.Invoke($"dropped {spots.Count - keep} spots past the crosswalk");
             spots.RemoveRange(keep, spots.Count - keep);
             foreach (var spot in via) Add(spot, metres, true);
             Log?.Invoke("crosswalk via " + string.Join(" ", via.Select(Show)));
         }
         Add(next, metres, false);
+        return true;
+    }
+
+    /// Whether going from the first so many spots to a point means turning round.
+    bool TurnsBack(Spot here, int keep, Spot to)
+    {
+        if (spots.Count == 0) return false;
+        // At the walker's own position, forwards is towards the first spot.
+        Spot at = keep == 0 ? here : spots[keep - 1].Spot, a = keep > 1 ? spots[keep - 2].Spot : here, b = keep == 0 ? spots[0].Spot : at;
+        double dx = b.X - a.X, dy = b.Y - a.Y, length = Math.Sqrt(dx * dx + dy * dy);
+        return length > 0.5 && ((to.X - at.X) * dx + (to.Y - at.Y) * dy) / length < -4;
     }
 
     static double Length(Spot from, List<Spot> via, Spot to)
@@ -172,6 +188,14 @@ public sealed class SidewalkPlan
             int pick = 0;
             while (pick + 1 < spots.Count && !spots[pick].Must && spots[pick + 1].Metres <= progress + lookahead
                 && here.DistanceTo(spots[pick + 1].Spot) < lookahead + 5) pick++;
+            // Never back to an earlier spot: at the limit of the lookahead that would go to and fro.
+            pick = Math.Max(pick, spots.FindIndex(s => s.Spot.DistanceTo(target) < 0.01));
+            // On the way to a later spot the walker can already have arrived there.
+            if (pick > 0 && here.DistanceTo(spots[pick].Spot) <= (spots[pick].Must ? Reached : Arrived))
+            {
+                spots.RemoveRange(0, pick + 1);
+                continue;
+            }
 
             // Some spots cannot be reached, such as a crosswalk end behind a pole. Skip one that gets no nearer.
             var spot = spots[pick].Spot;

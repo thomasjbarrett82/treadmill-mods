@@ -177,6 +177,9 @@ public sealed class RoadRoute
         (progress, OffRoute, started) = (found, nearest, true);
     }
 
+    /// The nodes more than this many metres from the start.
+    public IEnumerable<RoadNode> After(double metres) => Nodes.Where((_, i) => at[i] > metres);
+
     /// The point this many metres from the start, the road's direction there (length 1) and its half width.
     public (double X, double Y, double Z, double DirX, double DirY, double HalfWidth) PointAt(double metres)
     {

@@ -32,9 +32,10 @@ public sealed class ModMenu
         var incline = Menu("Incline", "Incline control");
         var camera = Menu("Camera", "Look around on autopilot");
         var places = Menu("Places", "Jump to a place");
+        var world = Menu("World", "Weather and time of day");
         var keys = Menu("Keys", "Choose one, then press the new key");
         var advanced = Menu("Advanced", "Advanced");
-        foreach (var menu in new[] { main, courses, places, camera, options, incline, keys, advanced }) pool.Add(menu);
+        foreach (var menu in new[] { main, courses, places, world, camera, options, incline, keys, advanced }) pool.Add(menu);
 
         main.Add(follow);
         follow.Activated += (_, _) => setActive(follow.Checked);
@@ -45,12 +46,15 @@ public sealed class ModMenu
         walkOn.ItemChanged += (_, e) => { settings.WalkOn = e.Object; settings.Save(); };
         main.Add(walkOn);
         Option(main, "Use crosswalks", "On sidewalks, the autopilot crosses streets at crosswalks where there are any.", settings.UseCrosswalks, v => settings.UseCrosswalks = v);
+        Option(main, "Path on the minimap", "Shows where the autopilot is going.", settings.ShowPath, v => settings.ShowPath = v);
         main.AddSubMenu(places);
         FillPlaces(places);
         main.AddSubMenu(courses);
         courses.Shown += (_, _) => refillCourses = true;
         Button(main, "Wander", "Autopilot to one random place after another.", navigator.Wander);
         Button(main, "Stop course or wandering", "", () => { navigator.StopCourse(); navigator.StopWandering(); });
+        main.AddSubMenu(world);
+        FillWorld(world);
         main.AddSubMenu(camera);
         main.AddSubMenu(incline);
         main.AddSubMenu(options);
@@ -76,6 +80,7 @@ public sealed class ModMenu
         FillAdvanced(advanced);
 
         Option(camera, "Look around on autopilot", "Now and then the camera slowly glances left, right or up. Move the camera yourself to take over.", settings.LookAround, v => settings.LookAround = v);
+        Option(camera, "Look at sights", "Often picks a famous building or landmark that is in view, instead of any direction.", settings.LookAtSights, v => settings.LookAtSights = v);
         Number(camera, "Glance every (seconds)", "", settings.LookEvery, v => settings.LookEvery = v, 10, 15, 20, 30, 40, 60);
         Number(camera, "Look for (seconds)", "", settings.LookHold, v => settings.LookHold = v, 1, 2, 3, 5, 8, 10);
         Number(camera, "Angle to the sides", "In degrees.", settings.LookSideAngle, v => settings.LookSideAngle = v, 0, 15, 30, 45, 60, 90);
@@ -178,6 +183,26 @@ public sealed class ModMenu
         }).ToList();
         menu.Items.AddRange(items.Take(items.Count - 1));
         menu.Add(items[items.Count - 1]);
+    }
+
+    static void FillWorld(NativeMenu menu)
+    {
+        bool showing = false;
+        var weather = new NativeListItem<string>("Weather", "The game changes it again in its own time.", Sky.Weathers.Select(w => w.Title).ToArray());
+        weather.ItemChanged += (_, _) => { if (!showing) Sky.SetWeather(weather.SelectedIndex); };
+        menu.Add(weather);
+
+        var hours = Enumerable.Range(0, 24).Select(h => $"{(h + 11) % 12 + 1} {(h < 12 ? "AM" : "PM")}").ToArray();
+        var time = new NativeListItem<string>("Time of day", "The clock runs on from there.", hours);
+        time.ItemChanged += (_, _) => { if (!showing) Sky.SetHour(time.SelectedIndex); };
+        menu.Shown += (_, _) =>
+        {
+            showing = true; // only shows them, does not set them
+            if (Sky.WeatherIndex is >= 0 and var now) weather.SelectedIndex = now;
+            time.SelectedIndex = Sky.Hour;
+            showing = false;
+        };
+        menu.Add(time);
     }
 
     static NativeMenu Menu(string title, string subtitle) => new(title, subtitle) { MouseBehavior = MenuMouseBehavior.Disabled };

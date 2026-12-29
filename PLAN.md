@@ -240,6 +240,13 @@ other hardware, deferred until someone can test it.
   reads the kind from the node's memory through SHVDN's `PathNode.MemoryAddress` (offsets as in SHVDN 3.9.0.6). It reads
   the highway flag the same way, because SHVDN reports every road as a highway. A spot that gets no nearer for 6 s is
   skipped, since some crosswalk ends cannot be reached. The recorded walk of 2026-12-28 stopped at several of them.
+- From the log of 2026-12-29: `KeepToPavements` is not used, since a character not yet on a pavement turns round to the
+  nearest one. Long walking tasks are given again every 14 m, because some went in circles after 20 m. The plan never
+  returns to an earlier spot, and does not turn round to change sides of the street.
+- **Path on the minimap** (`PathMap.cs`): the game's custom GPS route, simplified to 60 points (its real limit is unknown).
+- **Sights** (`Core/Sights.cs`): a fixed list, as the game does not mark its landmarks. A ray checks that nothing is in the
+  way, but only finds what the game has loaded nearby.
+- **First-person camera** (`TurnLag`): measures how far the character turns before the picture is drawn, and allows for it.
 - **Look around** (`Core/LookAround.cs`, `LookCamera.cs`, optional): a scripted camera aimed by the compass, because the
   game's own can only be aimed relative to the character and jerks when it turns. Only while the autopilot steers.
 - Targets, in order: the course's next checkpoint, the wander destination, the map waypoint. Delete switches it on or off.

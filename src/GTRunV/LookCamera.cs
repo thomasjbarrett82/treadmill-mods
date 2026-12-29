@@ -18,15 +18,23 @@ public sealed class LookCamera
 
     readonly ModSettings settings;
     readonly LookAround look = new(new Random());
+    readonly TurnLag lag = new();
+    readonly Stopwatch sinceReport = Stopwatch.StartNew();
+    double worst;
     readonly Stopwatch sinceHandover = Stopwatch.StartNew(), sinceTakeover = new();
     Camera? camera;
     Ped? walker;
     bool rendering, used, failed;
     string logged = "";
+    bool writing;
     double heading, pitch;
     float distance, height, shown;
 
-    public LookCamera(ModSettings settings) => this.settings = settings;
+    public LookCamera(ModSettings settings)
+    {
+        this.settings = settings;
+        look.InView = CanSee;
+    }
 
     /// Call every frame in which the autopilot steers, and only then: without autopilot the
     /// normal camera sets the direction.
@@ -41,10 +49,14 @@ public sealed class LookCamera
         else if (GameplayCamera.IsLookingBehind) Log("looking behind");
         (look.Every, look.Hold, look.SideAngle, look.UpAngle) = (settings.LookEvery, settings.LookHold, settings.LookSideAngle, settings.LookUpAngle);
 
+        var eye = me.Position + new Vector3(0, 0, 0.7f);
+        look.Eye = (eye.X, eye.Y, eye.Z);
+        look.Sights = settings.LookAtSights ? Sight.All : Array.Empty<Sight>();
         var normal = GameplayCamera.Rotation;
         var next = look.Update(Game.LastFrameTime, me.Heading, rendering ? heading : normal.Z, rendering ? pitch : normal.X, userIsLooking || GameplayCamera.IsLookingBehind);
         if (next is not { } aim)
         {
+            lag.Pause();
             HandBack(true);
             return;
         }
@@ -56,16 +68,39 @@ public sealed class LookCamera
             if (!rendering) TakeOver(me);
             if (rendering)
             {
-                Log("looking around");
+                Log("looking around" + Watched);
+                lag.Pause();
                 Place(me);
                 return;
             }
             failed = true; // could not be created
         }
         HandBack(false);
-        Log(failed ? "looking around with the game's camera: the game did not show ours" : "looking around in first person");
-        GameplayCamera.RelativeHeading = (float)Angle.Difference(heading, me.Heading);
+        Log(failed ? "looking around with the game's camera: the game did not show ours" : "looking around in first person" + Watched);
+        GameplayCamera.RelativeHeading = (float)lag.Update(me.Heading, normal.Z, heading);
+        Report();
         GameplayCamera.RelativePitch = (float)pitch;
+    }
+
+    string Watched => look.Target is { } sight ? " at " + sight.Name : "";
+
+    /// Whether nothing is in the way of a sight. Far away the game has no walls loaded to check for.
+    static bool CanSee(Sight sight)
+    {
+        var from = Game.Player.Character.Position + new Vector3(0, 0, 0.7f);
+        var to = new Vector3((float)sight.X, (float)sight.Y, (float)sight.Z);
+        var hit = World.Raycast(from, to, IntersectFlags.Map, Game.Player.Character);
+        return !hit.DidHit || sight.DistanceTo(hit.HitPosition.X, hit.HitPosition.Y) < sight.Radius;
+    }
+
+    /// Notes how smooth the first-person camera is, at most every 10 seconds.
+    void Report()
+    {
+        worst = Math.Max(worst, Math.Abs(lag.Error));
+        if (sinceReport.ElapsedMilliseconds < 10000) return;
+        if (worst > 1) Write(FormattableString.Invariant($"the view was off by up to {worst:0.0} degrees; allowing for {lag.Frames:0.00} frames of turning"));
+        worst = 0;
+        sinceReport.Restart();
     }
 
     /// Call every frame before Update: gives the camera back once the autopilot stops steering.
@@ -74,6 +109,7 @@ public sealed class LookCamera
         if (!used)
         {
             look.Stop();
+            lag.Pause();
             HandBack(true);
         }
         used = false;
@@ -134,15 +170,21 @@ public sealed class LookCamera
     void Log(string state, string detail = "")
     {
         if (state == logged) return;
-        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {state}{detail}\r\n";
+        Write(state + detail);
+        logged = state;
+    }
+
+    void Write(string text)
+    {
+        string line = $"{DateTime.Now:yyyy-MM-dd HH:mm:ss} {text}\r\n";
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(ModSettings.CameraLogFile)!);
-            if (logged == "") File.WriteAllText(ModSettings.CameraLogFile, line);
+            if (!writing) File.WriteAllText(ModSettings.CameraLogFile, line);
             else File.AppendAllText(ModSettings.CameraLogFile, line);
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
-        logged = state;
+        writing = true;
     }
 
     void Delete()

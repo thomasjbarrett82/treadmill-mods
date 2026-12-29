@@ -151,13 +151,23 @@ public sealed class RoadGuide
     Spot last;
     StreetMap? streets;
     Vector3 streetsAt;
-    double crossingUntil = double.MinValue;
 
     /// Called with a description of each decision.
     public Action<string>? Log { get; set; }
 
-    /// The way ahead crosses a street, so do not insist on pavement: the character would stop at the kerb.
-    public bool Crossing => sincePlan.Elapsed.TotalSeconds < crossingUntil;
+    /// The way ahead as far as it is known: the planned spots, then the middle of the road.
+    public IEnumerable<Spot> Path()
+    {
+        if (route == null) yield break;
+        double from = route.Progress + Lookahead;
+        if (plan is { Empty: false })
+        {
+            foreach (var spot in plan.Ahead) yield return spot;
+            from = Math.Max(laid, route.Progress);
+        }
+        else yield return new Spot(aim.X, aim.Y, aim.Z);
+        foreach (var node in route.After(from)) yield return new Spot(node.X, node.Y, node.Z);
+    }
 
     /// For the log.
     public string State => route == null ? "no route" : FormattableString.Invariant(
@@ -220,8 +230,6 @@ public sealed class RoadGuide
             if (plan!.Next(here.X, here.Y, route.Progress, 20, sincePlan.Elapsed.TotalSeconds) is { } next)
             {
                 Surface = next.Surface;
-                // Stays on for a while: from the middle of the street on, the rest of the way no longer crosses it.
-                if (streets?.CrossesStreet(new Spot(here.X, here.Y, here.Z), next) == true) crossingUntil = sincePlan.Elapsed.TotalSeconds + 10;
                 point = aim = new Vector3((float)next.X, (float)next.Y, (float)next.Z);
                 return true;
             }
@@ -250,7 +258,6 @@ public sealed class RoadGuide
     {
         (planned, goal, route, search, wanderer, aimAt, plan) = (true, destination, null, null, null, double.MinValue, null);
         sincePlan.Restart();
-        crossingUntil = double.MinValue;
         Log?.Invoke(destination is { } to ? $"planning a route to {to}" : "planning to follow the road");
         Problem = "no road here";
         if (roads.Nearest(here) is not { } start) return;
@@ -285,34 +292,41 @@ public sealed class RoadGuide
         }
         if (laid >= Math.Min(route!.Progress + 60, route.Progress + route.Remaining)) return;
         laid += Step;
-        var p = route.PointAt(laid);
-        var middle = new Vector3((float)p.X, (float)p.Y, (float)p.Z);
-        var left = new Vector3((float)-p.DirY, (float)p.DirX, 0);
-
-        var found = Pavement(middle, left, side, p.HalfWidth);
+        var found = Pavement(laid, side);
+        bool changing = false;
         if (found != null) missed = 0;
-        // Change sides only if this one has had none for a while, not at every driveway.
-        else if (++missed >= 3 && Pavement(middle, left, -side, p.HalfWidth) is { } other)
-        {
-            (found, side, missed) = (other, -side, 0);
-            Log?.Invoke($"changing to side {side} at {laid:0} m");
-        }
+        // Change sides only if this one has had none for a while and has none soon, and the other one
+        // goes on: each change means crossing the street.
+        else if (++missed >= 3 && Pavement(laid, -side) is { } other && Pavement(laid + Step, -side) != null
+            && !Enumerable.Range(1, 3).Any(i => Pavement(laid + i * Step, side) != null)) (found, changing) = (other, true);
 
+        bool added = false;
         if (found is { } at)
         {
             var next = new Spot(at.X, at.Y, at.Z);
             if (streets == null || streetsAt.DistanceTo2D(at) > 40) (streets, streetsAt) = (roads.Streets(at, 130f), at);
-            if (useCrosswalks) plan.AddAcross(streets, new Spot(here.X, here.Y, here.Z), last, next, laid);
+            added = true;
+            // Do not turn round to change sides. There may be a crosswalk further on.
+            if (useCrosswalks) added = plan.AddAcross(streets, new Spot(here.X, here.Y, here.Z), last, next, laid, onlyAhead: changing);
             else plan.Add(next, laid, false);
-            (last, lastPavement) = (next, laid);
+            if (added) (last, lastPavement) = (next, laid);
+            if (changing) Log?.Invoke(added ? $"changing to side {-side} at {laid:0} m" : $"not changing sides at {laid:0} m: the crosswalk is behind");
+            if (changing && added) (side, missed) = (-side, 0);
         }
-        else if (laid - lastPavement >= 40) // a junction has short gaps; this is a road without sidewalks
+        if (!added && laid - lastPavement >= 40) // a junction has short gaps; this is a road without sidewalks
         {
             var edge = RoadEdge(laid);
             last = new Spot(edge.X, edge.Y, edge.Z, Surface.Road);
             plan.Add(last, laid, false);
             Log?.Invoke($"no sidewalk at {laid:0} m: using the road's edge");
         }
+    }
+
+    /// The sidewalk this many metres along the route, or null.
+    Vector3? Pavement(double metres, int side)
+    {
+        var p = route!.PointAt(metres);
+        return Pavement(new Vector3((float)p.X, (float)p.Y, (float)p.Z), new Vector3((float)-p.DirY, (float)p.DirX, 0), side, p.HalfWidth);
     }
 
     /// A spot just inside the road's edge.

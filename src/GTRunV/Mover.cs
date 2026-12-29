@@ -12,11 +12,11 @@ public sealed class Mover
     readonly ModSettings settings;
     Ped? teleporting; // frozen, with the screen faded out
     Ped? carrying; // the character with our movement task and safety settings
-    bool alongPath, onPavement;
+    bool alongPath;
     int taskAt;
     float taskHeading;
     float taskBlend;
-    Vector3 taskTarget;
+    Vector3 taskTarget, taskFrom;
 
     public Mover(ModSettings settings) => this.settings = settings;
 
@@ -32,7 +32,7 @@ public sealed class Mover
         || p.ParachuteState > ParachuteState.None;
 
     /// For the log.
-    public string State => FormattableString.Invariant($"task {Me.GetScriptTaskStatus(alongPath ? ScriptTaskNameHash.FollowNavMeshToCoord : ScriptTaskNameHash.GoStraightToCoord)} {(Game.GameTime - taskAt) / 1000.0:0.0} s{(alongPath && onPavement ? ", pavement only" : "")}");
+    public string State => FormattableString.Invariant($"task {Me.GetScriptTaskStatus(alongPath ? ScriptTaskNameHash.FollowNavMeshToCoord : ScriptTaskNameHash.GoStraightToCoord)} {(Game.GameTime - taskAt) / 1000.0:0.0} s");
 
     public bool SwitchedCharacter => carrying != null && carrying != Me;
 
@@ -56,14 +56,16 @@ public sealed class Mover
     }
 
     /// To a point some way ahead, walking around obstacles.
-    public void Along(Vector3 point, bool pavement, PaceSelector pace)
+    public void Along(Vector3 point, PaceSelector pace)
     {
-        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 1f || pavement != onPavement))
+        // On a long way the character sometimes went round in circles after 20 m, so ask again before that.
+        bool stale = taskFrom.DistanceTo2D(taskTarget) > 25f && Me.Position.DistanceTo2D(taskFrom) > 14f;
+        if (NeedsTask(true, pace, point.DistanceTo2D(taskTarget) > 1f || stale))
         {
-            (taskTarget, onPavement) = (point, pavement);
+            (taskTarget, taskFrom) = (point, Me.Position);
             // NoStopping: keep walking while the game works out the path to the next point.
-            var flags = FollowNavMeshFlags.NoStopping | (pavement ? FollowNavMeshFlags.KeepToPavements : 0);
-            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Me, point.X, point.Y, point.Z, pace.Blend, -1, 1f, (int)flags, 40000f);
+            // Not KeepToPavements: a character who is not on one yet turns round to the nearest.
+            Function.Call(Hash.TASK_FOLLOW_NAV_MESH_TO_COORD, Me, point.X, point.Y, point.Z, pace.Blend, -1, 1f, (int)FollowNavMeshFlags.NoStopping, 40000f);
         }
         Apply(pace);
     }
