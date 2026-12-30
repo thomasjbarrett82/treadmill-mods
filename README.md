@@ -39,3 +39,12 @@ The design and the status are in [PLAN.md](PLAN.md).
 
 Put it in `mods/<game>`, in whatever language that game's mods use. It only needs to speak the
 [protocol](protocol/README.md). Mods share the bridge, not code: movement, cameras and menus differ too much between games.
+
+## Licence
+
+[MIT](LICENSE), except for what comes from others:
+
+- The iFit code in `bridge` is a port of [ianchi/ifit](https://github.com/ianchi/ifit), also MIT: see [its licence](bridge/LICENSE-ifit.txt).
+- The courses in `mods/gta5/courses` are from [GTBikeV](https://github.com/gtbikev/courses), under CC0.
+- The Witcher 3 mod is built with the headers of [TW3SE](https://github.com/MaximdeWinter/TW3SE), whose licence does not allow commercial use. They are not in this
+  repository.
