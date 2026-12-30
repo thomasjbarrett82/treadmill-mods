@@ -125,10 +125,11 @@ If you stop halfway, the course is listed with "Resume" the next time.
   Moving the mouse gives you the camera for a few seconds.
 - **Wander** sends the autopilot to one random place after another.
 
-The first time you follow the treadmill in a land, the mod reads its map, which can take up to about 15 seconds in Velen and Novigrad. Until
+The first time you follow the treadmill in a land, the mod reads its map, which can take up to about 20 seconds in Velen and Novigrad. Until
 then the autopilot waits. It knows the ground and the roads, but not doors: it stays out of houses.
 
-If it gets stuck, it looks for a way around, and after about 16 seconds hops a few metres ahead.
+It walks around people, animals, carts and fences in its way, and then goes back to the road. If it gets stuck,
+it looks for a way around, and after about 16 seconds hops a few metres ahead.
 
 **World** in the menu sets the weather and the time of day. Changing the time can upset quests that wait for a certain hour.
 
@@ -243,23 +244,31 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 12. Weather and time of day change, and the weather can be given back to the game.
 13. With "Look around on autopilot" on, the camera glances aside and Geralt walks straight on.
 14. The slope on screen makes sense in Skellige, and is about 0 on a bridge.
-15. Going to another land (Skellige, Toussaint) while following: places, courses and roads are that land's.
-
-16. The course builder's map and names fit the game, and a course made with it goes where its line went.
+15. On autopilot he passes people, horses and carts on the road without touching them, and does not swerve where the road is free. `autopilot.log`
+    says "something is in the way" each time.
+16. Going to another land (Skellige, Toussaint) while following: places, courses and roads are that land's.
+17. The course builder's map and names fit the game, and a course made with it goes where its line went.
 
 ## How it knows the roads
 
 The mod reads the land from the game's bundles, without changing them: which ground can be walked on, how high it is, what it is painted with
-(roads have their own paints), and the nets that people use on bridges and in towns. Doors are left out. `Core/Bundle.cpp`
-and `Core/WalkMap.Load.cpp` have the formats. The signposts and their names come from the running game. The course builder takes them
+(roads have their own paints), and the nets that people use on bridges and in towns. A net also covers the
+woods around a village or a castle: where it lies on ground without a road, it counts as a field. Doors are left out.
+
+Some roads have no paint of their own, and some fields have that of a road. So the mod also finds the roads in the game's own drawn map
+(`Core/DrawnRoads.cpp`), as long pale strips with sharp edges. A road may be in either, but it prefers those that are drawn. A few roads are in
+neither, mostly narrow paths under trees.
+
+`Core/Bundle.cpp` and `Core/WalkMap.Load.cpp` have the formats. The signposts and their names come from the running game. The course builder takes them
 from the game's files: `Pins.cpp` and `GameText.cpp` have those formats, and
-`DrawnMap.cpp` that of the game's drawn map.
+`Core/DrawnMap.cpp` that of the game's drawn map.
 
 ## How it is put together
 
 - `WitcherRun.dll`, a TW3SE plugin, has all the logic. It gives Lua one function, `w3.plugin.WitcherRun_Tick`, which takes the state of
   the game and answers with what to do and show, as JSON (`Core/Frame.h`).
-- `lua/`, the script, calls it in every frame. `game.lua` reads and changes the game, `way.lua` looks for a way around, and `draw.lua` draws.
+- `lua/`, the script, calls it in every frame. `game.lua` reads and changes the game, `near.lua` finds what is in the way,
+  `way.lua` looks for a way around, and `draw.lua` draws.
 - The course builder is a program of its own that uses the mod's code for the map and the way. `src/CourseBuilder` reads and draws the game's lands;
   the rest, with the page, is in [`mods/shared/course-builder`](../shared/course-builder), which CyberRun uses too. To try it
   without your own files: `build\course-builder.exe --folder <any folder>`.

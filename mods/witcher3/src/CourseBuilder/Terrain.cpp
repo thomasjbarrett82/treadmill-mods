@@ -83,11 +83,11 @@ namespace WitcherRun
                 auto kind = known[i] ? ground.At(square(x), square(y)) : Ground::Blocked;
                 put(x, y, Shade(east, north, !known[i] || h < 0, kind == Ground::Blocked, ground.Road(square(x), square(y)), kind == Ground::InNet));
             }
-        // Where people walk in towns and over bridges.
+        // The roads, and where people walk in towns and over bridges.
         for (int p = 0; map && p < map->Count(); p++)
             for (auto& step : map->From(p))
             {
-                if (step.kind != WalkMap::Kind::Town || step.to < p) continue;
+                if ((step.kind != WalkMap::Kind::Town && step.kind != WalkMap::Kind::Road) || step.to < p) continue;
                 Vec3 a = map->At(p), way = map->At(step.to) - a;
                 int parts = std::max(1, int(way.Flat() / metres * 1.5));
                 for (int i = 0; i <= parts; i++)
@@ -135,7 +135,7 @@ namespace WitcherRun
         for (int p = 0; map && p < map->Count(); p++)
             for (auto& step : map->From(p))
             {
-                if (step.kind != WalkMap::Kind::Town || step.to < p) continue;
+                if ((step.kind != WalkMap::Kind::Town && step.kind != WalkMap::Kind::Road) || step.to < p) continue;
                 Vec3 a = map->At(p), b = map->At(step.to);
                 for (int x = tile(std::min(a.x, b.x) - 2); x <= tile(std::max(a.x, b.x) + 2); x++)
                     for (int y = tile(std::min(a.y, b.y) - 2); y <= tile(std::max(a.y, b.y) + 2); y++) streets[{ x, y }].emplace_back(p, step.to);
@@ -189,7 +189,7 @@ namespace WitcherRun
             }
         soft(blocked), soft(net), soft(road);
 
-        // Where people walk in towns and over bridges, 1.5 m wide.
+        // The roads, and where people walk in towns and over bridges, 1.5 m wide.
         std::vector<float> street(all);
         double left = tx * land.tile - land.tiles * land.tile / 2, bottom = ty * land.tile - land.tiles * land.tile / 2, half = std::max(0.75 / metres, 0.7);
         if (auto found = streets.find({ tx, ty }); found != streets.end())

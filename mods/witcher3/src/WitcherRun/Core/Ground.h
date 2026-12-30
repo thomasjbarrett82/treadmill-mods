@@ -8,6 +8,7 @@
 
 #include "Core/Basics.h"
 #include "Core/Bundle.h"
+#include "Core/DrawnRoads.h"
 
 namespace WitcherRun
 {
@@ -107,11 +108,18 @@ namespace WitcherRun
             int value = t->free[i / 4] >> (i % 4 * 2) & 3;
             return value == 0 ? Free : value == 2 ? InNet : Blocked;
         }
-        bool Road(int x, int y) const
+        /// Whether it is painted as a road or a path.
+        bool Painted(int x, int y) const
         {
             auto t = Tile(x, y);
             return t && t->paints && land.roads >> (Number(t->paint, t->paints, x, y) & 31) & 1;
         }
+        /// Whether the game's drawing has a road there.
+        bool Drawn(int x, int y) const { return Inside(x, y) && drawing.Road(Share(x), Share(y)); }
+        /// Whether there is a drawing of this place, with roads or without.
+        bool HasDrawing(int x, int y) const { return Inside(x, y) && drawing.Drawn(Share(x), Share(y)); }
+        bool Road(int x, int y) const { return Painted(x, y) || Drawn(x, y); }
+        void Take(DrawnRoads roads) { drawing = std::move(roads); }
         float Height(int x, int y) const
         {
             auto t = Tile(x, y);
@@ -135,9 +143,12 @@ namespace WitcherRun
             Bytes free, height, paint;
             int heights = 0, paints = 0;
         };
+        bool Inside(int x, int y) const { return x >= 0 && y >= 0 && x < side * land.tiles && y < side * land.tiles; }
+        /// Where the middle of a square is, as a part of the land.
+        double Share(int i) const { return (i + 0.5) / (double(side) * land.tiles); }
         const Part* Tile(int x, int y) const
         {
-            if (side == 0 || x < 0 || y < 0 || x >= side * land.tiles || y >= side * land.tiles) return nullptr;
+            if (!Inside(x, y)) return nullptr;
             auto& t = tiles[size_t(y / side) * land.tiles + x / side];
             return t.free.empty() ? nullptr : &t;
         }
@@ -149,6 +160,7 @@ namespace WitcherRun
 
         const Land& land;
         std::vector<Part> tiles;
+        DrawnRoads drawing;
         int side = 0;
     };
 }

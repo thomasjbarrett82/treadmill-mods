@@ -46,6 +46,11 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    - Movement is the controller's stick, answered by a hook on the game's own input function, with the speed set through the animation
      speed. No key presses, and the camera is turned through the game's camera functions.
    - Routes come from the game's cooked walkable ground and nets, with the roads recognised by the paint on the terrain.
+     **Fixed 2026-12-30, after a run in Toussaint:** the nets also cover the woods around villages and castles, and counted as streets, so the
+     autopilot cut through them. Roads now also come from the game's drawn map (`Core/DrawnRoads.cpp`), as some have no paint and some fields do.
+     Of the ways between signposts in Toussaint, 6% are now over open ground instead of 16%. Not yet tried in the game.
+   - **Added 2026-12-30:** the autopilot steps aside for people, beasts, carts and fences (`Core/Sidestep.cpp`, `lua/near.lua`) instead of pushing against
+     them. The script looks five times a second. Not yet tried in the game: in the first run it stood still against someone for 5 s.
    - Places are the game's own signposts, asked from the running game, and courses are made from them. So no courses are shipped, and
      every land has some.
    - **Added 2026-12-30:** a course builder outside the game (`src/CourseBuilder`): a program that reads the game's files and shows a map in the

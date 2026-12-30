@@ -1,4 +1,4 @@
-#include "DrawnMap.h"
+#include "Core/DrawnMap.h"
 
 #include <array>
 #include <charconv>
@@ -62,7 +62,7 @@ namespace WitcherRun
         return tiles;
     }
 
-    std::optional<Image> DrawnMap::Tile(int x, int y)
+    std::optional<DrawnTile> DrawnMap::Tile(int x, int y)
     {
         auto found = entries.find({ x, y });
         if (found == entries.end()) return std::nullopt;
@@ -83,11 +83,11 @@ namespace WitcherRun
         return Unpack(data, e.width, e.height, e.alpha);
     }
 
-    std::optional<Image> DrawnMap::Unpack(const Bytes& data, int width, int height, bool alpha)
+    std::optional<DrawnTile> DrawnMap::Unpack(const Bytes& data, int width, int height, bool alpha)
     {
         size_t block = alpha ? 16 : 8;
         if (width < 4 || height < 4 || width > 4096 || height > 4096 || width % 4 || height % 4 || data.size() < size_t(width) * height / 16 * block) return std::nullopt;
-        Image image{ width, height, std::string(size_t(width) * height * 3, '\0') };
+        DrawnTile image{ width, height, std::string(size_t(width) * height * 3, '\0') };
         size_t at = 0;
         for (int by = 0; by < height; by += 4)
             for (int bx = 0; bx < width; bx += 4, at += block)

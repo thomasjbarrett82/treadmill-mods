@@ -1,6 +1,7 @@
 -- What the mod reads from the game and changes in it. Headings are clockwise from north here; the game's yaw goes the other way.
 
 local way = require("way")
+local near = require("near")
 
 local world = {}
 
@@ -20,6 +21,7 @@ local friendly, unhurt = false, false
 local view = nil
 local wantGround, wantPlaces, path, pathId = false, false, nil, 0
 local seeId, seeMissing = 0, 0
+local surroundings, blind = nil, false -- what is near, until the plugin has it; and whether we cannot find out
 local sinceRest, sincePins, pin = 0, 1, nil
 local saved = nil                   -- goes with each saved game: what of ours is in it
 
@@ -167,7 +169,9 @@ end
 local function forget()
     stick, rate, rateId, running, sprinting, friendly, unhurt, view = nil, 1, nil, nil, false, false, false, nil
     wantGround, wantPlaces, path, sincePins, pin = false, false, nil, 1, nil
+    surroundings = nil
     way.forget()
+    near.forget()
 end
 
 local Moves = { Exploration = true, CombatSteel = true, CombatSilver = true, CombatFists = true }
@@ -213,6 +217,7 @@ function world.look(elapsed)
     if found then path, pathId = found, id end
     state.path, state.pathId = path, pathId
     path = nil
+    state.around, surroundings = surroundings, nil
     state.seeId, state.seeMissing = seeId, seeMissing
     return state
 end
@@ -236,6 +241,14 @@ function world.obey(orders, state)
     end
     if orders.jump then player:TeleportWithRotation(vector(orders.jump.at), { Pitch = 0, Yaw = -orders.jump.heading, Roll = 0 }) end
     if orders.pathTo then way.ask(orders.pathId, state.at, orders.pathTo) end
+    if orders.feel and not blind then
+        -- Without this the mod still walks, so an error here must not stop it.
+        local good, found = pcall(near.look, orders.feel, player, state.at)
+        if good then surroundings = found else
+            blind = true
+            print("WitcherRun: cannot see what is in the way: " .. tostring(found))
+        end
+    end
     if orders.see then seeId, seeMissing = orders.seeId, missing(player:GetWorldPosition(), orders.see) end
     if orders.hour then w3.time.set(orders.hour, 0) end
     if orders.weather == "" then w3.weather.random(10) elseif orders.weather then w3.weather.set(orders.weather, 10) end

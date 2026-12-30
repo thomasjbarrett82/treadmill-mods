@@ -3,6 +3,8 @@
 namespace WitcherRun
 {
     static constexpr double Arrived = 8; // metres
+    static constexpr double Check = 2;   // seconds between looks at whether we get anywhere
+    static constexpr int Hop = 8;        // that many times not: about 16 s
 
     static std::string Show(const Vec3& p) { return std::format("({:.1f}, {:.1f}, {:.1f})", p.x, p.y, p.z); }
 
@@ -176,6 +178,7 @@ namespace WitcherRun
     {
         PrepareMap();
         mover.Walk(pace);
+        sidestep.Learn(mover.Now().elapsed, mover.Now().around);
         Target target;
         if (autopilot) target = Find();
         if (!autopilot) // not else: arriving switches it off
@@ -204,11 +207,18 @@ namespace WitcherRun
         status = "Autopilot   " + status;
         if (auto around = Detour(here, *aim, orders)) aim = around;
         Vec3 way = *aim - here;
-        if (way.Flat() > 0.3) mover.Face(Angle::Of(way.x, way.y));
+        bool wasAside = sidestep.Aside();
+        if (way.Flat() > 0.3)
+        {
+            double to = Angle::Of(way.x, way.y), heading = sidestep.Steer(here, to, pace.GameMps());
+            mover.Face(heading);
+            orders.feel = sidestep.Ask(to, way.Flat(), pace.GameMps());
+            if (sidestep.Aside() && !wasAside) log.Event("something is in the way: going around it");
+        }
         steered = !detour && stuck == 0; // otherwise keep the eyes on the way
         log.Sample([&] {
             return std::format("at {} facing {:.0f}, aim {} {:.1f} m, {}: {}, stuck {}{}, {}", WitcherRun::Show(here), now.heading, WitcherRun::Show(*aim), way.Flat(), Name(pace.Current()),
-                mover.Describe(), stuck, detour ? ", on a detour" : "", status);
+                mover.Describe(), stuck, detour ? ", on a detour" : sidestep.Aside() ? ", stepping aside" : "", status);
         });
         Unstick(here, *aim, pace);
     }
@@ -285,6 +295,7 @@ namespace WitcherRun
         stuck = 0;
         sinceProgress = 0;
         progressFrom = mover.Now().at;
+        sidestep.Reset();
         detour.reset();
         askedPath = 0;
     }
@@ -293,14 +304,14 @@ namespace WitcherRun
     void Navigator::Unstick(const Vec3& here, const Vec3& aim, const PaceSelector& pace)
     {
         sinceProgress += mover.Now().elapsed;
-        if (sinceProgress < 4) return;
-        // The slowest belt speed covers less than a metre in 4 s, so judge by the pace.
-        bool moved = (here - progressFrom).Flat() > 4 * pace.GameMps() * 0.25;
+        if (sinceProgress < Check) return;
+        // The slowest belt speed covers little in that time, so judge by the pace.
+        bool moved = (here - progressFrom).Flat() > Check * pace.GameMps() * 0.25;
         sinceProgress = 0;
         progressFrom = here;
         stuck = moved ? 0 : stuck + 1;
-        if (stuck > 0) log.Event(std::format("not getting anywhere ({} of 4)", stuck));
-        if (stuck < 4) return;
+        if (stuck > 0) log.Event(std::format("not getting anywhere ({} of {})", stuck, Hop));
+        if (stuck < Hop) return;
         ResetStuck();
         // Only along the way: anywhere else there may be no ground.
         if (!guided) return;

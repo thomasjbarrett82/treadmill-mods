@@ -3,6 +3,7 @@
 #include <vector>
 
 #include "Core/Places.h"
+#include "Core/Sidestep.h"
 
 namespace WitcherRun
 {
@@ -34,6 +35,8 @@ namespace WitcherRun
         /// The answer to Orders::see: how near to the point the view gets before something blocks it, 0 = all the way.
         int seeId = 0;
         double seeMissing = 0;
+        /// The answer to Orders::feel.
+        std::optional<Surroundings> around;
 
         /// Throws if the script and the plugin do not belong together.
         static GameState Parse(std::string_view json);
@@ -71,6 +74,7 @@ namespace WitcherRun
         std::optional<View> view;
         std::optional<Vec3> see; // can this be seen?
         int seeId = 0;
+        std::optional<Sidestep::Question> feel; // what is in our way?
         std::optional<std::string> weather;
         std::optional<int> hour;
         std::vector<std::string> notices;

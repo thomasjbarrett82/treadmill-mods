@@ -2,7 +2,7 @@
 
 #include "Api.h"
 #include "Core/Tours.h"
-#include "DrawnMap.h"
+#include "Core/DrawnMap.h"
 #include "GameText.h"
 #include "Page.h"
 #include "Pins.h"
@@ -15,7 +15,7 @@ using namespace CourseBuilder;
 static const std::atomic<bool> Never = false;
 
 // In MapTests.cpp
-void WriteLand(const std::filesystem::path& game, size_t cut);
+void WriteLand(const std::filesystem::path& game, size_t cut, float netNorth, float netHeight);
 std::filesystem::path RealGame();
 std::shared_ptr<const WalkMap> RealMap(const std::string& world);
 #define NEEDS_GAME if (!std::filesystem::exists(RealGame() / "bin/x64_dx12/witcher3.exe")) SKIP("set WITCHER3_DIR to the game's folder")
@@ -166,7 +166,7 @@ std::shared_ptr<const WalkMap> CourseBuilder::TwoRoads()
 TEST("Shows a land to the page")
 {
     TempFolder game, documents;
-    WriteLand(game.path, 0);
+    WriteLand(game.path, 0, 100, 24);
     Page page(OpenGame(game.path, documents.path));
     EQUAL(size_t(5), page.Good("start")["worlds"].size());
     auto land = page.Wait("world/prolog_village");

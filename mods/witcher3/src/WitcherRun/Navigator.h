@@ -91,6 +91,7 @@ namespace WitcherRun
         std::optional<Vec3> arrivedAt; // the marker we have been to
         std::string status;
         bool autopilot = false, wandering = false, guided = false, toMarker = false, steered = false;
+        Sidestep sidestep;
         std::optional<Route> detour;
         int askedPath = 0, pathsAsked = 0; // the one we wait for, or 0
         double sinceAsked = 0, onDetour = 0;

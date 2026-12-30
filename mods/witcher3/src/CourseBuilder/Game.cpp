@@ -62,7 +62,7 @@ static std::string Language(const std::filesystem::path& documents)
         {
             if (look == "ground") return detail->Tile(x, y);
             auto image = look == "drawn" ? drawn->Tile(x, y) : std::nullopt;
-            return image ? Png(*image) : "";
+            return image ? Png({ image->width, image->height, std::move(image->rgb) }) : "";
         }
         std::optional<float> Height(const Vec3& at) const override { return terrain->Height(at); }
         std::string Straight(std::vector<Vec3>& line) const override

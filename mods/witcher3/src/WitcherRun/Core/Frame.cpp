@@ -41,6 +41,14 @@ namespace WitcherRun
         s.pathId = j.value("pathId", 0);
         if (auto p = j.find("path"); p != j.end() && p->is_array())
             for (auto& point : *p) s.path.push_back(Point(point));
+        if (auto n = j.find("around"); n != j.end() && n->is_object())
+        {
+            s.around.emplace();
+            if (auto w = n->find("walkers"); w != n->end() && w->is_array())
+                for (auto& one : *w) s.around->walkers.push_back({ one.at(0).get<int>(), Point(Json::array({ one.at(1), one.at(2), one.at(3) })), one.at(4).get<double>() });
+            if (auto f = n->find("free"); f != n->end() && f->is_array())
+                for (auto& part : *f) s.around->free.push_back(part.get<double>());
+        }
         if (auto all = j.find("places"); all != j.end())
         {
             s.places.emplace();
@@ -71,6 +79,7 @@ namespace WitcherRun
             if (view->up) j["view"]["up"] = *view->up;
         }
         if (see) j["see"] = Point(*see), j["seeId"] = seeId;
+        if (feel) j["feel"] = { { "heading", feel->heading }, { "reach", feel->reach }, { "range", feel->range } };
         if (jump) j["jump"] = { { "at", Point(jump->at) }, { "heading", jump->heading } };
         if (pathTo) j["pathTo"] = Point(*pathTo), j["pathId"] = pathId;
         if (weather) j["weather"] = *weather;

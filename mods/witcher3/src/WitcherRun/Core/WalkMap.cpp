@@ -78,7 +78,7 @@ namespace WitcherRun
     static double Cost(const WalkMap::Step& step, bool roads)
     {
         using enum WalkMap::Kind;
-        return step.length * (step.kind == Road ? 1 : step.kind == Town ? 1.1 : roads ? 3 : 1.15);
+        return step.length * (step.kind == Road ? 1 : step.kind == Town ? 1.1 : step.kind == Painted ? (roads ? 1.25 : 1) : roads ? 3 : 1.15);
     }
 
     using Queue = std::priority_queue<std::pair<double, int>, std::vector<std::pair<double, int>>, std::greater<>>;

@@ -1,8 +1,10 @@
 #include "Core/WalkMap.h"
 
 #include <charconv>
+#include <future>
 #include <map>
 
+#include "Core/DrawnMap.h"
 #include "Core/Ground.h"
 
 namespace WitcherRun
@@ -88,6 +90,11 @@ namespace WitcherRun
         auto land = Land::Find(world);
         if (!land) return nullptr;
 
+        // Meanwhile, as both take seconds. Without the drawing there is still the paint.
+        auto drawing = std::async(std::launch::async, [&] {
+            DrawnMap drawn(game, *land);
+            return DrawnRoads(drawn.Tiles(), [&](int x, int y) { return drawn.Tile(x, y); }, land->tiles, land->tile, cancel);
+        });
         Ground ground(*land);
         land->EachTile(game, false, cancel, [&](int x, int y, const Bytes& free, const Bytes& height, const Bytes& paint) { ground.Add(x, y, free, height, paint); });
         Bundle runtime(land->Runtime(game), std::string(land->folder) + "navi_cooked\\instance_");
@@ -100,12 +107,27 @@ namespace WitcherRun
             std::from_chars(name.data() + name.rfind("instance_") + 9, name.data() + name.size(), number, 16);
             if (auto net = ReadNet(runtime.Read(name)); net && !net->points.empty()) nets.emplace(number, std::move(*net));
         }
-        if (ground.Side() == 0 && nets.empty()) return nullptr;
+        ground.Take(drawing.get());
+        if (cancel || (ground.Side() == 0 && nets.empty())) return nullptr;
 
         std::vector<Vec3> points;
         std::vector<Kind> kinds;
         std::vector<Edge> edges;
         auto add = [&](const Vec3& at, Kind kind) { points.push_back(at), kinds.push_back(kind); return int(points.size()) - 1; };
+
+        // A net also covers the woods and slopes around a village or a castle. Only what is a road, or is built above the ground, such as
+        // a bridge or a paved street, is as good as a street.
+        auto street = [&](const Vec3& a, const Vec3& b) {
+            constexpr int Parts = 4;
+            int open = 0;
+            for (int i = 0; i <= Parts; i++)
+            {
+                Vec3 p = a + (b - a) * (float(i) / float(Parts));
+                int x = ground.Index(p.x), y = ground.Index(p.y);
+                open += ground.HasTile(x, y) && std::abs(p.z - ground.Height(x, y)) < 0.4 && !ground.Road(x, y);
+            }
+            return open * 2 <= Parts;
+        };
 
         // The nets, with more points where they are far apart.
         constexpr double Longest = 8;
@@ -122,7 +144,7 @@ namespace WitcherRun
                 for (int i = 1; i <= parts; i++)
                 {
                     int next = i == parts ? end : add(from + way * (float(i) / float(parts)), Kind::Town);
-                    edges.push_back({ last, next, Kind::Town });
+                    edges.push_back({ last, next, street(points[size_t(last)], points[size_t(next)]) ? Kind::Town : Kind::Ground });
                     last = next;
                 }
                 int steps = std::max(1, int(std::ceil(way.Length() / 2)));
@@ -142,6 +164,7 @@ namespace WitcherRun
         int blocks = ground.Blocks();
         std::vector<int> roadAt(size_t(blocks) * blocks, None), fieldAt(size_t(blocks / Sparse + 1) * (blocks / Sparse + 1), None);
         auto road = [&](int x, int y) { return x < 0 || y < 0 || x >= blocks || y >= blocks ? None : roadAt[size_t(y) * blocks + x]; };
+        std::vector<bool> surely; // by point: whether a point on a road is on one that is drawn
         int fields = blocks / Sparse;
         auto field = [&](int x, int y) { return x < 0 || y < 0 || x >= fields || y >= fields ? None : fieldAt[size_t(y) * fields + x]; };
         // The free square nearest to the middle of those that count.
@@ -172,9 +195,18 @@ namespace WitcherRun
             for (int x = 0; x < blocks; x++)
             {
                 if (!ground.HasTile(x * Ground::Block, y * Ground::Block)) continue;
-                if (auto at = place(x, y, [&](int i, int j) { return ground.Road(i, j) && ground.At(i, j) != Ground::Blocked; }, Ground::Block * Ground::Block / 5)) roadAt[size_t(y) * blocks + x] = add(*at, Kind::Road);
+                // On the drawn road if there is one, and not between it and some paint beside it.
+                constexpr int Least = Ground::Block * Ground::Block / 5;
+                auto at = place(x, y, [&](int i, int j) { return ground.Drawn(i, j) && ground.At(i, j) != Ground::Blocked; }, Least);
+                bool sure = at.has_value();
+                if (!at)
+                {
+                    at = place(x, y, [&](int i, int j) { return ground.Painted(i, j) && ground.At(i, j) != Ground::Blocked; }, Least);
+                    sure = !ground.HasDrawing(x * Ground::Block, y * Ground::Block);
+                }
+                if (at) roadAt[size_t(y) * blocks + x] = add(*at, Kind::Road), surely.resize(points.size()), surely.back() = sure;
                 if (x % Sparse != Sparse / 2 || y % Sparse != Sparse / 2) continue;
-                if (auto at = place(x, y, [&](int i, int j) { return ground.At(i, j) == Ground::Free; }, Ground::Block * Ground::Block / 4)) fieldAt[size_t(y / Sparse) * fields + x / Sparse] = add(*at, Kind::Ground);
+                if (at = place(x, y, [&](int i, int j) { return ground.At(i, j) == Ground::Free; }, Ground::Block * Ground::Block / 4); at) fieldAt[size_t(y / Sparse) * fields + x / Sparse] = add(*at, Kind::Ground);
             }
         }
 
@@ -190,7 +222,7 @@ namespace WitcherRun
                 if (int a = road(x, y); a != None)
                     for (int j = 0; j <= Reach; j++)
                         for (int i = j == 0 ? 1 : -Reach; i <= Reach; i++)
-                            if (int b = road(x + i, y + j); b != None) join(a, b, Kind::Road);
+                            if (int b = road(x + i, y + j); b != None) join(a, b, surely[size_t(a)] && surely[size_t(b)] ? Kind::Road : Kind::Painted);
         }
         for (int y = 0; y < fields; y++)
         {

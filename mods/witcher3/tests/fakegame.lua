@@ -13,6 +13,7 @@ fake = {
     land = "levels\\novigrad\\novigrad.w2w", area = "AN_NMLandNovigrad",
     mainMenu = false, paused = false, menu = false, scene = false, fading = false, horse = false, dead = false, state = "Exploration", overlay = false,
     walkToggle = false, sprintToggle = false, sprinting = false, wall = nil, pin = nil, blocked = false,
+    people = {}, -- { x, y, radius, how fast it goes east and north }
     causers = {}, nextCauser = 1, attitude = "player", immortal = "AIM_None", stamina = 50, weather = "", hour = 8,
     jumps = 0, falls = false, printed = "", drawn = {}, dots = 0, clock = 100, asked = 0, broken = false,
     signs = {
@@ -73,6 +74,14 @@ function fake.step(dt)
     local yaw = math.rad(fake.yaw)
     local nx, ny = fake.x - math.sin(yaw) * fake.speed * dt, fake.y + math.cos(yaw) * fake.speed * dt
     if fake.wall and ny > fake.wall and fake.y <= fake.wall and math.abs(nx) < 3 then ny = fake.y end
+    -- Nobody gives way, and nobody is pushed.
+    fake.touched = false
+    for _, p in ipairs(fake.people) do
+        p[1], p[2] = p[1] + (p[4] or 0) * dt, p[2] + (p[5] or 0) * dt
+        local before, after = math.sqrt((fake.x - p[1]) ^ 2 + (fake.y - p[2]) ^ 2), math.sqrt((nx - p[1]) ^ 2 + (ny - p[2]) ^ 2)
+        fake.nearest = math.min(fake.nearest or 1e9, after - p[3] - 0.4)
+        if after < p[3] + 0.4 and after < before then nx, ny, fake.touched, fake.touches = fake.x, fake.y, true, (fake.touches or 0) + 1 end
+    end
     fake.x, fake.y = nx, ny
     if fake.falls then fake.z = fake.z - 5 * dt else fake.z = heightAt(nx, ny) end
     fake.cameraYaw = fake.cameraYaw + fake.mouse * dt * 60
@@ -187,6 +196,19 @@ w3 = strict("w3", {
     plugin = strict("plugin", { WitcherRun_Tick = WitcherRun_Tick }),
     mod = function(about) assert(about.name == "WitcherRun" and about.tw3se) end,
     player = function() return not fake.mainMenu and player or nil end,
+    near = function(range, class)
+        assert(range > 0 and class == "CActor" and not fake.noNear, "no near")
+        local all = { player }
+        for _, p in ipairs(fake.people) do
+            p.actor = p.actor or strict("actor", {
+                IsAlive = function() return not p.dead end, GetRadius = function() return p[3] end, GetWorldPosition = function() return vector(p[1], p[2], fake.z) end,
+                IsHorse = p.horse and function() return true end or function() error("no such function") end,
+            })
+            if math.sqrt((p[1] - fake.x) ^ 2 + (p[2] - fake.y) ^ 2) < range then all[#all + 1] = p.actor end
+        end
+        return all
+    end,
+    addr = function(object) return tostring(object) end,
     valid = function(object) return object == player end,
     global = function(name) return strict("globals", { theGame = game, theInput = input })[name] end,
     call = function(name, ...)

@@ -51,6 +51,7 @@ struct FakeGame
     std::unique_ptr<Runner> runner;
     lua_State* lua = luaL_newstate();
     double mph = 0;
+    bool mayPrint = false;
     std::string received;
 
     explicit FakeGame(std::string settings = "", const std::filesystem::path& game = "Z:/missing", const char* course = nullptr)
@@ -105,7 +106,7 @@ struct FakeGame
         {
             if (sinceSaid.Seconds() > 0.2) sinceSaid.Restart(), Say();
             Do(std::format("fake.step({}) fake.frame()", Frame));
-            EQUAL("", Get("fake.printed").get<std::string>());
+            if (!mayPrint) EQUAL("", Get("fake.printed").get<std::string>());
             each();
         }
         Take();
@@ -417,13 +418,70 @@ TEST("Finds a way around when it is stuck")
 {
     FakeGame game("", "Z:/missing", R"({"Name":"Wall","World":"novigrad","StartPoint":{"X":0,"Y":0,"Z":0},"WayPointList":[{"X":0,"Y":60,"Z":0,"Routed":false,"CloseByRange":5}]})");
     game.Menu({ "Courses", "Wall" });
-    game.Do("fake.wall = 20");
+    game.mayPrint = true;
+    game.Do("fake.wall = 20 fake.noNear = true"); // it does not see the wall coming
     game.Press(Keys::Delete);
     game.Belt(4);
     game.Press(Keys::Home);
     game.Run(70);
     CHECK(Files::Read(game.folder / Folder::Autopilot)->find("the way around has ") != std::string::npos);
     CHECK(game.Number("y") > 50 && game.Number("jumps") == 1);
+}
+
+static const char* North = R"({"Name":"North","World":"novigrad","StartPoint":{"X":0,"Y":0,"Z":0},"WayPointList":[{"X":0,"Y":60,"Z":0,"Routed":false,"CloseByRange":5}]})";
+
+TEST("Walks around a wall that it sees coming, without getting stuck")
+{
+    FakeGame game("", "Z:/missing", North);
+    game.Menu({ "Courses", "North" });
+    game.Do("fake.wall = 20");
+    game.Press(Keys::Delete);
+    game.Belt(4);
+    game.Press(Keys::Home);
+    game.Run(40);
+    auto log = Files::Read(game.folder / Folder::Autopilot).value_or("");
+    CHECK(log.find("something is in the way") != std::string::npos && log.find("not getting anywhere") == std::string::npos);
+    CHECK(game.Number("y") > 50 && game.Number("jumps") == 1);
+}
+
+TEST("Walks around people and beasts without touching them")
+{
+    for (double mph : { 1.0, 3.0, 6.0, 9.0 })
+        for (auto [who, people] : { std::pair("someone in the way", "{ 0, 25, 0.4 }"), { "a horse across the road", "{ 0.5, 25, 0.8, horse = true }" }, { "two who talk", "{ -0.5, 25, 0.4 }, { 0.6, 25.2, 0.4 }" },
+                 { "someone who comes towards us", "{ 0.1, 45, 0.4, 0, -1.2 }" }, { "someone slower", "{ 0, 6, 0.4, 0, 0.25 }" }, { "one after the other", "{ 0.2, 20, 0.4 }, { -0.4, 25, 0.4 }, { 0.3, 30, 0.4 }" } })
+        {
+            FakeGame game("", "Z:/missing", North);
+            game.Menu({ "Courses", "North" });
+            game.Run(3);
+            game.Do(std::format("fake.people = {{ {} }}", people));
+            game.Press(Keys::Delete);
+            game.Belt(mph);
+            game.Press(Keys::Home);
+            double aside = 0;
+            for (int i = 0; i < 1000 && game.Number("y") < 53; i++) game.Run(0.2, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+            auto wrong = std::format("{} at {} mph: y {:.1f}, up to {:.1f} m aside, touched {}, {} jumps", who, mph, game.Number("y"), aside, game.Get("fake.touches or 0").dump(), game.Number("jumps") - 1);
+            if (game.Number("y") < 53 || game.Get("fake.touches or 0") != 0 || aside > 3.5 || game.Number("jumps") != 1) FAIL(wrong);
+        }
+}
+
+TEST("Walks straight on when nobody is in the way, and when it cannot find out")
+{
+    for (auto what : { "fake.people = { { 3, 25, 0.4 }, { -2.5, 30, 0.4 }, { 0, 24, 0, dead = true } }", "fake.noNear = true" })
+    {
+        FakeGame game("", "Z:/missing", North);
+        game.Menu({ "Courses", "North" });
+        game.Run(3);
+        game.mayPrint = true;
+        game.Do(what);
+        game.Press(Keys::Delete);
+        game.Belt(4);
+        game.Press(Keys::Home);
+        double aside = 0;
+        game.Run(14, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+        CHECK(game.Number("y") > 20);
+        BETWEEN(aside, 0, 0.3);
+        CHECK((game.Get("fake.printed").get<std::string>().find("cannot see") != std::string::npos) == (what[5] == 'n'));
+    }
 }
 
 TEST("Puts the player back when the ground loads late")

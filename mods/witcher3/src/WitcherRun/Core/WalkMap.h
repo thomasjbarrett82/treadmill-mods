@@ -15,13 +15,14 @@ namespace WitcherRun
 {
     /// Where one can walk in a land of The Witcher 3. Read from the game's own files, which are not changed.
     ///
-    /// Three kinds of files say it. For each tile of the land: where the ground is free, and what it is painted with, from which
-    /// we know the roads. For villages, cities, castles and bridges: a net of points with the ways between them.
+    /// Four kinds of files say it. For each tile of the land: where the ground is free, and what it is painted with. The game's drawing
+    /// of the land. From these two we know the roads. For villages, cities, castles and bridges: a net of points with the ways between them.
     class WalkMap
     {
     public:
-        /// Town: any part of a village or a city, or a bridge. Ground: fields, woods and beaches.
-        enum class Kind : std::uint8_t { Road, Town, Ground };
+        /// Town: any part of a village or a city, or a bridge. Painted: the ground has the paint of a road, but the game's drawing shows
+        /// none, so it may be a bare field. Only for steps. Ground: fields, woods and beaches.
+        enum class Kind : std::uint8_t { Road, Town, Painted, Ground };
         static constexpr int None = -1;
 
         struct Edge { int a, b; Kind kind; };

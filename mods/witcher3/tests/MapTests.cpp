@@ -1,7 +1,9 @@
+#include <array>
 #include <cstdlib>
 #include <fstream>
 
 #include "Core/Bundle.h"
+#include "Core/DrawnRoads.h"
 #include "Core/Guide.h"
 #include "Core/Tours.h"
 #include "TempFolder.h"
@@ -41,8 +43,8 @@ static void WriteBundle(const std::filesystem::path& game, const std::string& na
 }
 
 /// One tile of 125 m. Along its southern edge is a road. A wall from north to south leaves only the road free. In the north-west
-/// is a bridge, 20 m above the ground.
-void WriteLand(const std::filesystem::path& game, size_t cut = 0)
+/// is a bridge, 20 m above the ground, unless its net is put elsewhere.
+void WriteLand(const std::filesystem::path& game, size_t cut = 0, float netNorth = 100, float netHeight = 24)
 {
     constexpr int Side = 256;
     auto free = [](int x, int) { return x < 120 || x > 124; };
@@ -63,7 +65,7 @@ void WriteLand(const std::filesystem::path& game, size_t cut = 0)
     float line[] = { 5, 30, 60 };
     for (std::uint32_t i = 0; i < 3; i++)
     {
-        net.Put<std::uint16_t>(0).Put(line[i]).Put(100.f).Put(24.f).Put<std::uint16_t>(0);
+        net.Put<std::uint16_t>(0).Put(line[i]).Put(netNorth).Put(netHeight).Put<std::uint16_t>(0);
         std::vector<std::pair<std::uint32_t, std::uint32_t>> links;
         if (i == 0) links = { { 1, 0xFFFFFFFF } };
         if (i == 1) links = { { 0, 0xFFFFFFFF }, { 2, 0x14C823 } }; // a door
@@ -106,6 +108,63 @@ TEST("Reads the ground and the nets from the game's files and joins them")
     EQUAL(5, map->Island(bridge));
     EQUAL(1, map->Island(behind));
     CHECK(!WalkMap::Load(game.path, "elsewhere", Never));
+}
+
+TEST("A net is a street only on a road or above the ground")
+{
+    using Kind = WalkMap::Kind;
+    // The ground is 4 m high, and the road is in the south.
+    for (auto [north, height, kind] : { std::tuple(100.f, 4.1f, Kind::Ground), { 3.f, 4.1f, Kind::Town }, { 100.f, 24.f, Kind::Town }, { 100.f, 4.8f, Kind::Town } })
+    {
+        TempFolder game;
+        WriteLand(game.path, 0, north, height);
+        auto map = WalkMap::Load(game.path, "prolog_village", Never);
+        CHECK(map);
+        int links = 0;
+        for (int p = 0; p < map->Count(); p++)
+            for (auto& step : map->From(p))
+                if (map->KindAt(p) == Kind::Town && map->KindAt(step.to) == Kind::Town)
+                {
+                    links++;
+                    CHECK(step.kind == kind);
+                }
+        CHECK(links > 0);
+    }
+}
+
+TEST("Finds the roads in the game's drawing, and not what only looks like them")
+{
+    // Two tiles of 128 m beside each other, with half a metre to a point.
+    constexpr int Size = 256;
+    auto colour = [](double x, double y) -> std::array<int, 3> {
+        constexpr std::array Field{ 110, 80, 50 }, Sand{ 175, 145, 110 }, Tree{ 40, 60, 30 }, Water{ 90, 140, 170 };
+        auto within = [](double v, double middle, double wide) { return std::abs(v - middle) < wide / 2; };
+        if (within(y, 100 + 6 * std::sin(x / 15), 4)) return Sand; // a winding road through both
+        if (within(x, 40, 4) && within(y, 82, 14)) return Sand;    // too short
+        if (within(y, 70, 4)) return Water;                        // a stream
+        if (within(y, 50, 28)) { int fade = int(65 * (1 - std::abs(y - 50) / 14)); return { 110 + fade, 80 + fade, 50 + fade }; } // a cliff
+        if (y < 30) return std::hypot(std::fmod(x, 9) - 4.5, std::fmod(y, 9) - 4.5) < 3.8 ? Tree : Sand; // a wood on pale ground
+        return Field;
+    };
+    auto source = [&](int tx, int ty) -> std::optional<DrawnTile> {
+        if (ty != 0) return std::nullopt;
+        DrawnTile tile{ Size, Size, {} };
+        for (int j = 0; j < Size; j++)
+            for (int i = 0; i < Size; i++)
+                for (int part : colour(tx * 128 + (i + 0.5) / 2, 128 - (j + 0.5) / 2)) tile.rgb += char(part);
+        return tile;
+    };
+    DrawnRoads roads({ { 0, 0 }, { 1, 0 }, { 0, 1 } }, source, 2, 128, Never);
+    auto road = [&](double x, double y) { return roads.Road(x / 256, y / 256); };
+    for (double x = 6; x < 250; x += 1) CHECK(road(x, 100 + 6 * std::sin(x / 15)));
+    int wrong = 0;
+    for (double x = 1; x < 256; x += 2)
+        for (double y = 1; y < 90; y += 2) wrong += road(x, y);
+    EQUAL(0, wrong);
+    CHECK(roads.Drawn(0.2, 0.2) && !roads.Drawn(0.2, 0.7));
+    CHECK(!DrawnRoads().Road(0.5, 0.5) && !DrawnRoads().Drawn(0.5, 0.5));
+    CHECK(!DrawnRoads({}, source, 2, 128, Never).Road(0.5, 0.5));
+    CHECK(!DrawnRoads({ { 0, 0 } }, source, 2, 128, std::atomic<bool>(true)).Road(0.2, 0.4));
 }
 
 TEST("Survives damaged and missing files")
@@ -231,7 +290,7 @@ TEST("Long ways keep to the roads")
         auto map = RealMap(world);
         std::mt19937 random(3);
         double all = 0, ground = 0;
-        for (int found = 0; found < 10;)
+        for (int found = 0; found < 60;)
         {
             int a = int(random() % unsigned(map->Count())), b = int(random() % unsigned(map->Count()));
             double metres = (map->At(a) - map->At(b)).Flat();
@@ -247,8 +306,27 @@ TEST("Long ways keep to the roads")
                 if (std::max(map->KindAt(way[i]), map->KindAt(way[i - 1])) == WalkMap::Kind::Ground) ground += length;
             }
         }
-        if (ground / all > 0.25) FAIL(std::format("{}: {:.0f}% through fields", world, 100 * ground / all));
+        if (ground / all > 0.2) FAIL(std::format("{}: {:.0f}% through fields", world, 100 * ground / all));
     }
+}
+
+TEST("Stays on the road where it once left it")
+{
+    NEEDS_GAME;
+    auto map = RealMap("bob");
+    // How near the way from one place to the other comes to a third.
+    auto nearest = [&](const Vec3& from, const Vec3& to, const Vec3& place) {
+        int a = map->Nearest(from, 20), b = map->Nearest(to, 20);
+        CHECK(a != WalkMap::None && b != WalkMap::None);
+        double best = 1e9;
+        for (int p : map->Find(a, b, true, Never)) best = std::min(best, double((map->At(p) - place).Flat()));
+        return best;
+    };
+    // From the castle to the signpost by the winding path, not down through the wood.
+    CHECK(nearest({ 846, -565, 56 }, { 1109, -764, 40 }, { 1045, -651, 50 }) > 25);
+    // On the road past the estate, which has no road paint, and over the bridge. The way has a point every few metres.
+    Vec3 east{ 870, -1100, 4 }, west{ 665, -1105, 9 };
+    for (Vec3 road : { Vec3{ 722, -1110, 9 }, { 780, -1094, 5 }, { 818, -1105, 2 } }) CHECK(nearest(east, west, road) < 5);
 }
 
 TEST("The guide follows the road without a destination")

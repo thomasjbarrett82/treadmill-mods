@@ -3,12 +3,15 @@
 #include <memory>
 #include <mutex>
 
+#include "Core/DrawnMap.h"
 #include "Core/Ground.h"
 #include "Core/WalkMap.h"
-#include "DrawnMap.h"
+#include "Png.h"
 
 namespace WitcherRun
 {
+    using CourseBuilder::Image, CourseBuilder::Png;
+
     /// The ground of a land, for drawing it and for walking straight over it. In less detail than the game's files, which would need
     /// 2 GB for Velen.
     class Terrain
