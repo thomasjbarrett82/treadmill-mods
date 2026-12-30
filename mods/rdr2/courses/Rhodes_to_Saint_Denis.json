@@ -1,0 +1,31 @@
+{
+ "Name": "Rhodes to Saint Denis",
+ "StartPoint": {
+  "X": 1326,
+  "Y": -1292,
+  "Z": 77
+ },
+ "WayPointList": [
+  {
+   "X": 1833,
+   "Y": -1276,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 2372,
+   "Y": -1216,
+   "Z": 48,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 2644,
+   "Y": -1293,
+   "Z": 51,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

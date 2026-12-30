@@ -1,0 +1,74 @@
+{
+ "CourseList": [
+  {
+   "Name": "Valentine to Emerald Ranch",
+   "Description": "Across the Heartlands, past the oil field. 1.1 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Emerald Ranch to Van Horn",
+   "Description": "East to the Lannahechee River. 1.0 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Van Horn to Annesburg",
+   "Description": "North along the river. 0.5 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Rhodes to Saint Denis",
+   "Description": "From the red dirt to the big city, past Caliga Hall. 0.8 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Rhodes to Braithwaite Manor",
+   "Description": "South through the cotton fields. 0.7 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Saint Denis Loop",
+   "Description": "Through the streets and back to the bank. 0.7 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Valentine to Strawberry",
+   "Description": "Down to the Dakota River and up into the hills. 1.7 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Strawberry to Blackwater",
+   "Description": "Down from the hills to Flat Iron Lake. 0.9 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Blackwater to Beecher's Hope",
+   "Description": "Over the Great Plains. 0.5 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  },
+  {
+   "Name": "Armadillo to Tumbleweed",
+   "Description": "Through the desert. 1.2 miles in straight lines, more by road.",
+   "Type": [
+    "run"
+   ]
+  }
+ ]
+}

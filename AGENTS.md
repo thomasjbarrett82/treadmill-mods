@@ -31,9 +31,10 @@ dotnet test bridge\tests\Treadmill.Bridge.Tests --filter "FullyQualifiedName~Inc
 bridge\start.ps1 --sim                                  # build and run with a simulated treadmill
 dotnet run --project bridge\src\IFit.Cli -- scan        # the ifit tool
 
-# GTA mods: the tests do not need the game
+# GTA and Red Dead mods: the tests do not need the game
 dotnet test mods\gta5\tests\GTRunV.Core.Tests
 dotnet test mods\gta4\tests\GTRunIV.Core.Tests
+dotnet test mods\rdr2\tests\RedDeadRun2.Core.Tests
 dotnet build mods\gta5\src\GTRunV -c Release            # needs the game and its script hook installed; -p:GtaDir=... if elsewhere
 
 # Skyrim, Cyberpunk and Witcher 3 mods (C++23, CMake, vcpkg; needs Visual Studio's C++ workload; the first build takes minutes)
@@ -67,7 +68,7 @@ reproduce. `bridge/IFIT.md` lists the deliberate differences.
 **Protocol** (`protocol/README.md`). `protocol/samples/*.jsonl` is read by the tests of the bridge and of every mod, so a
 protocol change means updating the README, the samples, the bridge and every mod.
 
-**Mods** (`mods/gta5` GTRunV, `mods/gta4` GTRunIV, `mods/skyrim` SkyRun, `mods/cyberpunk` CyberRun, `mods/witcher3` WitcherRun). They share the bridge but deliberately no framework.
+**Mods** (`mods/gta5` GTRunV, `mods/gta4` GTRunIV, `mods/skyrim` SkyRun, `mods/cyberpunk` CyberRun, `mods/witcher3` WitcherRun, `mods/rdr2` Red Dead Run 2). They share the bridge but deliberately no framework.
 All have the same shape and mostly the same file names:
 
 - `Core/` must not depend on the game. It is what the tests compile, so put testable logic there.
@@ -79,9 +80,9 @@ All have the same shape and mostly the same file names:
 Code that exists more than once and must be kept in step:
 
 - Many `Core/` files of GTRunV and GTRunIV are identical apart from the namespace (`BridgeClient`, `BridgeHost`,
-  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). SkyRun, CyberRun and WitcherRun have C++
+  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). Red Dead Run 2 has the same ones except `Sidewalks`, and its menu, keyboard and speed test come from GTRunIV. SkyRun, CyberRun and WitcherRun have C++
   versions of most, which are identical to each other apart from the namespace and Skyrim's units.
-- `bridge/src/Shared/BridgeConfig.cs` is compiled into the bridge and both GTA mods, so it must also build for .NET
+- `bridge/src/Shared/BridgeConfig.cs` is compiled into the bridge, both GTA mods and Red Dead Run 2, so it must also build for .NET
   Framework 4.8. `Core/BridgeConfig.*` in the Skyrim, Cyberpunk and Witcher 3 mods is its C++ version.
 
 Platform constraints:
@@ -93,10 +94,12 @@ Platform constraints:
 - CyberRun: a RED4ext plugin (`Plugin.cpp`, all logic) and a Cyber Engine Tweaks script (`lua/`, only reads, obeys and draws), which
   exchange JSON once a frame (`Core/Frame.h`). Only `Plugin.cpp` knows RED4ext. `tests/fakegame.lua` refuses game functions it does not have,
   so add new ones there, after checking them against the game's real scripts.
+- Red Dead Run 2: .NET Framework 4.8, x64, ScriptHookRDR2DotNet-V2 2.2.0, whose DLL the build needs (`-p:RdrDir=...`). Some of its native declarations are wrong
+  (`bool*` is one byte, the game writes four): check them against the native database, and call by hash where they are.
 - WitcherRun: the same split, on TW3SE: a plugin (`Plugin.cpp`, the only file that knows TW3SE) and its Lua 5.4 script. TW3SE's licence is
   noncommercial, so its headers are downloaded by CMake and never copied into this repo.
 
-GTRunIV, SkyRun, CyberRun and WitcherRun have not been tried in the game yet; their READMEs list what to check.
+GTRunIV, SkyRun, CyberRun, WitcherRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
 
 ## Domain facts
 

@@ -1,0 +1,59 @@
+{
+ "Name": "Saint Denis Loop",
+ "StartPoint": {
+  "X": 2644,
+  "Y": -1293,
+  "Z": 51
+ },
+ "WayPointList": [
+  {
+   "X": 2827,
+   "Y": -1317,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2740,
+   "Y": -1399,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2508,
+   "Y": -1450,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2502,
+   "Y": -1309,
+   "Z": 47,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2553,
+   "Y": -1164,
+   "Z": 55,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2698,
+   "Y": -1200,
+   "Z": 57,
+   "Routed": "True",
+   "CloseByRange": 40
+  },
+  {
+   "X": 2644,
+   "Y": -1293,
+   "Z": 51,
+   "Routed": "True",
+   "CloseByRange": 40
+  }
+ ]
+}

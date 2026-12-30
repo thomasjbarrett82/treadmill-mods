@@ -1,0 +1,24 @@
+{
+ "Name": "Van Horn to Annesburg",
+ "StartPoint": {
+  "X": 2946,
+  "Y": 523,
+  "Z": 45
+ },
+ "WayPointList": [
+  {
+   "X": 2965,
+   "Y": 796,
+   "Z": 50,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 2934,
+   "Y": 1283,
+   "Z": 43,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

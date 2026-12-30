@@ -1,0 +1,31 @@
+{
+ "Name": "Valentine to Strawberry",
+ "StartPoint": {
+  "X": -309,
+  "Y": 808,
+  "Z": 118
+ },
+ "WayPointList": [
+  {
+   "X": -332,
+   "Y": -360,
+   "Z": 87,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": -1095,
+   "Y": -575,
+   "Z": 81,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": -1792,
+   "Y": -387,
+   "Z": 159,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

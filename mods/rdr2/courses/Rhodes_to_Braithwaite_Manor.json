@@ -1,0 +1,24 @@
+{
+ "Name": "Rhodes to Braithwaite Manor",
+ "StartPoint": {
+  "X": 1326,
+  "Y": -1292,
+  "Z": 77
+ },
+ "WayPointList": [
+  {
+   "X": 980,
+   "Y": -2025,
+   "Z": 47,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 1011,
+   "Y": -1771,
+   "Z": 48,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

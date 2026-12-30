@@ -1,0 +1,24 @@
+{
+ "Name": "Valentine to Emerald Ranch",
+ "StartPoint": {
+  "X": -309,
+  "Y": 808,
+  "Z": 118
+ },
+ "WayPointList": [
+  {
+   "X": 480,
+   "Y": 680,
+   "Z": 116,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 1420,
+   "Y": 378,
+   "Z": 91,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

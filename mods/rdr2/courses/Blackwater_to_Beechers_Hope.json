@@ -1,0 +1,17 @@
+{
+ "Name": "Blackwater to Beecher's Hope",
+ "StartPoint": {
+  "X": -818,
+  "Y": -1317,
+  "Z": 45
+ },
+ "WayPointList": [
+  {
+   "X": -1640,
+   "Y": -1361,
+   "Z": 82,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

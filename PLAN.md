@@ -15,6 +15,7 @@ mods/gta4/       GTRunIV: src, tests, courses, deploy.ps1
 mods/skyrim/     SkyRun: src, tests, courses, build.ps1, deploy.ps1
 mods/cyberpunk/  CyberRun: src (C++ and Lua), tests, courses, build.ps1, deploy.ps1
 mods/witcher3/   WitcherRun: src (C++ and Lua), tests, build.ps1, deploy.ps1
+mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
 ```
 
 1. **Done:** move the GTA V mod to `mods/gta5`, unchanged.
@@ -47,6 +48,12 @@ mods/witcher3/   WitcherRun: src (C++ and Lua), tests, build.ps1, deploy.ps1
    - Routes come from the game's cooked walkable ground and nets, with the roads recognised by the paint on the terrain.
    - Places are the game's own signposts, asked from the running game, and courses are made from them. So no courses are shipped, and
      every land has some.
+10. **Written 2026-12-29:** Red Dead Run 2, for Red Dead Redemption 2's story mode (Script Hook RDR2 and ScriptHookRDR2DotNet-V2, C#), in `mods/rdr2`,
+   with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Not yet tried in the
+   game, which was not installed when it was written: see its [README](mods/rdr2/README.md). Decided on the way:
+   - The game gives scripts the points of its roads without their links, so the mod infers those (`Core/RoadGraph.cs`).
+   - The game plays animations at most 15% faster, so the pace is capped there. Its own speeds are guesses until measured.
+   - Positions of places and courses are those of buildings, from a public list. The mod goes on to the nearest road.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.

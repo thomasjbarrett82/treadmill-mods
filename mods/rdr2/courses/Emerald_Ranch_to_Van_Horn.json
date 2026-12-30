@@ -1,0 +1,24 @@
+{
+ "Name": "Emerald Ranch to Van Horn",
+ "StartPoint": {
+  "X": 1420,
+  "Y": 378,
+  "Z": 91
+ },
+ "WayPointList": [
+  {
+   "X": 1867,
+   "Y": 585,
+   "Z": 112,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": 2946,
+   "Y": 523,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

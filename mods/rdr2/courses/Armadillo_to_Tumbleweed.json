@@ -1,0 +1,24 @@
+{
+ "Name": "Armadillo to Tumbleweed",
+ "StartPoint": {
+  "X": -3702,
+  "Y": -2593,
+  "Z": -15
+ },
+ "WayPointList": [
+  {
+   "X": -4369,
+   "Y": -2417,
+   "Z": 19,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": -5512,
+   "Y": -2912,
+   "Z": -3,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}

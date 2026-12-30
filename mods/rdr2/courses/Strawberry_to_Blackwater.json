@@ -1,0 +1,24 @@
+{
+ "Name": "Strawberry to Blackwater",
+ "StartPoint": {
+  "X": -1792,
+  "Y": -387,
+  "Z": 159
+ },
+ "WayPointList": [
+  {
+   "X": -1095,
+   "Y": -575,
+   "Z": 81,
+   "Routed": "True",
+   "CloseByRange": 60
+  },
+  {
+   "X": -818,
+   "Y": -1317,
+   "Z": 45,
+   "Routed": "True",
+   "CloseByRange": 60
+  }
+ ]
+}
