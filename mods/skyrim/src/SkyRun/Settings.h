@@ -12,6 +12,8 @@ namespace SkyRun
     struct Folder
     {
         static const std::filesystem::path& Mod();
+        /// Another folder than that. Only the course builder has this.
+        static void Use(std::filesystem::path folder);
         static std::filesystem::path File(const char* name) { return Mod() / name; }
         static constexpr auto Settings = "SkyRunConfig.ini", Activities = "Activities", Errors = "errors.log", Autopilot = "autopilot.log", Camera = "camera.log",
             Bridge = "bridge.log", Progress = "course-progress.txt", Speeds = "speeds.csv", Courses = "Courses";

@@ -11,34 +11,56 @@ marker or the road. Sessions are saved as FIT and TCX files. It is the Skyrim ve
 > over the game's own map. Movement, the camera, the keys, the menu and the drawing have not been run. **Save your game
 > first**, and see [To check in the game](#to-check-in-the-game).
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. You also need:
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Install [SKSE](https://skse.silverlock.org/), the version for your Skyrim. From now on, start the game with `skse64_loader.exe`.
+3. Install [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), the file for your version. Without
+   it the game stops with an error when it starts.
+4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
 
-1. [SKSE](https://skse.silverlock.org/), the version for your Skyrim. Start the game with `skse64_loader.exe`.
-2. [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), the file for your version.
-   Without it the game stops with an error when it starts.
-3. To build the mod: Visual Studio with "Desktop development with C++", which has everything else.
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+5. Close the game, open PowerShell in this folder (`mods\skyrim`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-SkyrimDir "<the folder with SkyrimSE.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+6. Start the game with `skse64_loader.exe` and load your game. A message says that SkyRun is loaded. If not, see
+   [Troubleshooting](#troubleshooting).
+7. Press **F7** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
 
 Made for Skyrim 1.7.104 with SKSE 2.3. Not for Skyrim VR, nor the 2011 edition.
-
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close Skyrim first. Game elsewhere? Add -SkyrimDir
-```
-
-The first build downloads and compiles libraries, which takes several minutes.
 
 Not compatible with True Directional Movement, which also takes over the camera. Mods that change how fast you walk or
 run are fine: measure the speeds again.
 
+After you update this project, or move its folder, run `deploy.ps1` again.
+
 ## Play
 
-1. Close the iFit app, which can hold the treadmill's Bluetooth connection.
-2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
-3. **The first time:** stand on level, open ground, put your weapon away, and choose Options, "Measure the speeds" in the
-   menu (F7). Your character walks and runs for half a minute.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
+2. Start the game with `skse64_loader.exe` and load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
+3. **The first time:** stand on level, open ground, put your weapon away, and choose Options, "Measure the speeds" in the menu (F7). Your
+   character walks and runs for half a minute.
 4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
-5. Start the belt from the treadmill console at a slow walk.
+5. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+6. Steer with the camera, or press **Delete** for the autopilot, which follows the road.
+7. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
 loses its signal, and repeats.
@@ -79,6 +101,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F7** for the menu and choose Courses.
+2. Choose a course. You are taken to its start, as after fast travel.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows its waypoints. There are 13, from 0.5 to 5.7 miles, nearly all
   on roads, such as Riverwood to Whiterun and the Seven Thousand Steps. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next waypoint, or to the marker you set on the map. With neither, it follows the road
@@ -96,8 +130,48 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 Changing the time can upset quests that wait for a certain hour.
 
 The autopilot works outdoors only. The five walled cities are worlds of their own, so walk through the gate yourself. It does
-not watch for wolves. To add courses, put the files in `Documents\My Games\Skyrim Special Edition\SkyRun\Courses`. They
+not watch for wolves. To add courses, use the course builder below, or put the files in `Documents\My Games\Skyrim Special Edition\SkyRun\Courses`. They
 are in [GTBikeV](https://github.com/gtbikev/courses)'s format, with positions as the console's `getpos` shows them.
+
+### Make your own courses
+
+The game need not run for this.
+
+1. Open the folder `Documents\My Games\Skyrim Special Edition\SkyRun` and double-click **Course builder**, which `deploy.ps1` put there. A
+   black window opens, and then a map in your browser, after a few seconds. If the browser stays closed, open the address that the black
+   window shows.
+2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest road, or to other ground that can be walked on if there is none; hold **Alt**
+   to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **red** parts, which the autopilot cannot walk, and **orange** ones, which may go wrong: the list on the right says why. Move or
+   add a waypoint there.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F7). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+   changed.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- The map shows the ground from above, with roads in yellow. Ground that cannot be walked on is a little darker. Buildings are not drawn, and the five walled
+  cities are worlds of their own.
+- The line is the way that the autopilot will take, with the same setting for *Roads* or *Direct*. **Red** means that it cannot get there, and
+  **orange** that you should look at the note in the list, such as that it goes through water.
+- A leg can also be *Straight*: choose the waypoint in the list. Then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- The builder is a web server for your own computer only: nothing goes to the internet.
 
 ## Activities
 
@@ -118,9 +192,9 @@ rest becomes a second activity, and the distance on screen starts again from 0. 
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Skyrim is much steeper than Los Santos, so the treadmill is often at your limit. Lower "Hill strength" if that is too much.
@@ -171,6 +245,7 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 10. Wolves and bandits ignore you while following, also in the middle of a fight, and notice you again afterwards.
 11. With "Can't be hurt" on, a fall does no harm while following, and does again afterwards.
 12. The slope on screen makes sense on a hill, and is about 0 on a bridge.
+13. The course builder's map and places fit the game, and a course made with it goes where its line went.
 
 ## How it knows the roads
 
@@ -179,6 +254,10 @@ The mod reads the navigation meshes that Skyrim's own people walk on from the ga
 2 million triangles, of which 52,000 are marked as road. Reading them takes about a second, on another thread, the first time you
 use the autopilot in a world, and takes some memory. `Core/NavMap.cpp` has the format, and the tests walk every course
 on the installed game's map.
+
+The course builder uses the same code, and draws the land from the heights in the same files (`src/CourseBuilder/Terrain.h` has the format). It takes the active
+plugins from the game's `Plugins.txt`. The rest of it is in [`mods/shared/course-builder`](../shared/course-builder), and works in metres. To try it without your
+own files: `build\course-builder.exe --folder <any folder>`.
 
 ## Tests
 
@@ -193,4 +272,4 @@ and stops the real bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bri
 
 [CommonLibSSE-NG](https://github.com/alandtse/CommonLibSSE-NG), which finds the way into the game, is under the GPL 3 or later,
 with exceptions for modding. If you give `SkyRun.dll` to others, the GPL applies to it: offer them the source too. Building it for
-yourself asks nothing of you. The others are Dear ImGui, nlohmann/json, zlib, spdlog, rapidcsv, Xbyak and DirectXTK.
+yourself asks nothing of you. The course builder does not contain it. The others are Dear ImGui, nlohmann/json, cpp-httplib (only in the course builder), zlib, spdlog, rapidcsv, Xbyak and DirectXTK.

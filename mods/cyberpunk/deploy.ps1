@@ -2,6 +2,9 @@
 param([string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\Cyberpunk 2077")
 $ErrorActionPreference = "Stop"
 if (Get-Process Cyberpunk2077 -ErrorAction Ignore) { throw "Cyberpunk 2077 is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CyberRun"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 $exe = "$GameDir\bin\x64\Cyberpunk2077.exe"
 if (-not (Test-Path $exe)) { throw "Cyberpunk 2077 is not in $GameDir. Add -GameDir with the folder that has bin\x64\Cyberpunk2077.exe." }
 if (-not (Test-Path "$GameDir\red4ext\RED4ext.dll")) { throw "RED4ext is not in $GameDir. Install it first: see Setup in README.md." }
@@ -22,12 +25,12 @@ if (-not (Test-Path "$bridge\config.local.toml")) {
 & "$PSScriptRoot\build.ps1"
 $plugin = "$GameDir\red4ext\plugins\CyberRun"
 $script = "$GameDir\bin\x64\plugins\cyber_engine_tweaks\mods\CyberRun"
-$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "CyberRun"
 $courses = "$modFolder\Courses"
 New-Item -ItemType Directory -Force $plugin, $script, $courses | Out-Null
 Copy-Item "$PSScriptRoot\build\CyberRun.dll" $plugin
 Copy-Item "$PSScriptRoot\src\CyberRun\lua\*.lua" $script
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
+& $builder -ModFolder $modFolder -Build "$PSScriptRoot\build" -GameDir $GameDir
 # Tell the mod where the bridge is.
 $ini = "$modFolder\CyberRunConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

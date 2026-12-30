@@ -116,4 +116,44 @@ public class RoadTests
         new RoadWanderer(map).Extend(alone, 500, 1, 0);
         Assert.Single(alone);
     }
+
+    sealed class Chain : IRoadMap
+    {
+        public readonly RoadNode[] Nodes = Enumerable.Range(0, 100).Select(i => new RoadNode(i, i * 10, 0, 0)).ToArray();
+        /// 0 to 59 is one road in a ring, and the rest another.
+        public IEnumerable<RoadNode> Neighbours(RoadNode n) => n.Id < 60 ? new[] { Nodes[(n.Id + 1) % 60], Nodes[(n.Id + 59) % 60] } : n.Id < 99 ? new[] { Nodes[n.Id + 1] } : new RoadNode[0];
+    }
+
+    [Fact]
+    public void A_survey_finds_every_road_in_slices()
+    {
+        var map = new Chain();
+        var survey = new RoadSurvey(map, new[] { map.Nodes[5], map.Nodes[5] });
+        survey.Run(10);
+        Assert.False(survey.Done);
+        while (!survey.Done) survey.Run(7);
+        Assert.Equal(Enumerable.Range(0, 60), survey.Found.Select(f => f.Node.Id).OrderBy(i => i));
+        Assert.Equal(new[] { 0, 58 }, survey.Found.Single(f => f.Node.Id == 59).Links.OrderBy(i => i));
+        survey = new RoadSurvey(map, new[] { map.Nodes[0], map.Nodes[60] });
+        while (!survey.Done) survey.Run(7);
+        Assert.Equal(100, survey.Found.Count);
+    }
+
+    [Fact]
+    public void The_road_map_is_saved_whole_or_refused()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "roads.txt");
+        var a = new RoadNode(-5, 1.25f, -2000.5f, 3, 4, 5.4);
+        RoadBook.Write(path, new[] { (a, (IReadOnlyList<int>)new[] { 7, -9 }), (new RoadNode(7, 0, 0, 0), new int[0]) });
+        var read = RoadBook.Read(path);
+        Assert.Equal((2, -5, 1.25f, -2000.5f, 4.0, 5.4), (read.Count, read[0].Node.Id, read[0].Node.X, read[0].Node.Y, read[0].Node.Cost, read[0].Node.HalfWidth));
+        Assert.Equal(new[] { 7, -9 }, read[0].Links);
+        string text = System.IO.File.ReadAllText(path);
+        foreach (string bad in new[] { "", "roads 2 0\n", text.Substring(0, text.IndexOf("\n7") + 1), text.Replace("-2000.5", "x"), "roads 1 1\n5 1\n" })
+        {
+            System.IO.File.WriteAllText(path, bad);
+            Assert.Throws<System.IO.InvalidDataException>(() => RoadBook.Read(path));
+        }
+        System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(path)!, true);
+    }
 }

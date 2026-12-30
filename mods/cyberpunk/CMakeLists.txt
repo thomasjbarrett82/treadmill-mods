@@ -16,13 +16,16 @@ target_compile_definitions(CyberRunCore PUBLIC UNICODE _UNICODE NOMINMAX WIN32_L
 target_compile_options(CyberRunCore PUBLIC /utf-8 /W4 /permissive-)
 target_link_libraries(CyberRunCore PUBLIC nlohmann_json::nlohmann_json PRIVATE ws2_32 shell32 user32 ole32)
 
+include(../shared/course-builder/CourseBuilder.cmake)
+add_course_builder(CyberRunCore)
+
 # The tests run the mod's Lua in the same kind of Lua as Cyber Engine Tweaks.
 find_path(LUAJIT_INCLUDE lua.hpp PATH_SUFFIXES luajit REQUIRED)
 find_library(LUAJIT_LIBRARY NAMES lua51 luajit REQUIRED)
-file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
+file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h ../shared/course-builder/tests/*.cpp)
 add_executable(CyberRunTests ${tests})
-target_link_libraries(CyberRunTests PRIVATE CyberRunCore ${LUAJIT_LIBRARY} ws2_32)
-target_include_directories(CyberRunTests PRIVATE ${LUAJIT_INCLUDE})
+target_link_libraries(CyberRunTests PRIVATE CourseBuilderLib CyberRunCore ${LUAJIT_LIBRARY} ws2_32)
+target_include_directories(CyberRunTests PRIVATE tests ../shared/course-builder/tests ${LUAJIT_INCLUDE})
 target_compile_definitions(CyberRunTests PRIVATE LUA_SCRIPTS="${CMAKE_CURRENT_SOURCE_DIR}/src/CyberRun/lua"
     COURSES="${CMAKE_CURRENT_SOURCE_DIR}/courses" TESTS="${CMAKE_CURRENT_SOURCE_DIR}/tests" SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/../../protocol/samples")
 

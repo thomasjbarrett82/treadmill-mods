@@ -11,31 +11,53 @@ pavement. Sessions are saved as FIT and TCX files. It is the Cyberpunk version o
 > simulated game, and finds its way over the real map of Night City. The key presses, the mouse, the drawing and the calls to the
 > game itself have not been run. **Save your game first**, and see [To check in the game](#to-check-in-the-game).
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. You also need:
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Install [RED4ext](https://github.com/wopss/RED4ext/releases) 1.32 or later: unzip it into the game's folder.
+3. Install [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks/releases) 1.40 or later: unzip it into the game's folder
+   too.
+4. Start the game once. Cyber Engine Tweaks asks for a key for its own window: **do not choose Home, End, Delete or F7**, which this mod
+   uses. Close the game again.
+5. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
 
-1. [RED4ext](https://github.com/wopss/RED4ext/releases) 1.32 or later. Unzip it into the game's folder.
-2. [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks/releases) 1.40 or later. Unzip it into the game's folder too. The
-   first time, it asks for a key for its own window: **do not choose Home, End, Delete or F7**, which this mod uses.
-3. To build the mod: Visual Studio with "Desktop development with C++", which has everything else.
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
 
-Made for Cyberpunk 2077 2.51, with or without Phantom Liberty.
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+6. Close the game, open PowerShell in this folder (`mods\cyberpunk`) and run:
 
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close the game first. Game elsewhere? Add -GameDir
-```
+   ```powershell
+   .\deploy.ps1
+   ```
 
-The first build downloads and compiles libraries, which takes a few minutes.
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64\Cyberpunk2077.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+7. Load your game. A message says that CyberRun is loaded. If not, see [Troubleshooting](#troubleshooting).
+8. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
+   pastes it. If you have set up the bridge before, for another mod, it is there already.
 
-Finish the first act before you go far: until then the game keeps you in Watson.
+Made for Cyberpunk 2077 2.51, with or without Phantom Liberty. Finish the first act before you go far: until then the game keeps you in
+Watson.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Play
 
-1. Close the iFit app, which can hold the treadmill's Bluetooth connection.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
 2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
 3. Stand on a pavement and press **Home**. Wait until the screen no longer says it is connecting.
-4. Start the belt from the treadmill console at a slow walk.
+4. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+5. Steer with the mouse, or press **Delete** for the autopilot, which follows the pavement.
+6. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30
 seconds, slows down, pauses, walks, loses its signal, and repeats.
@@ -82,6 +104,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F7** for the menu and choose Courses.
+2. Choose a course. You are taken to its start.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows its waypoints. There are 14, from 0.7 to 5.6 miles, such as Japantown
   Nights and Across Night City. All but one keep to pavements and crossings nearly all the way. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next waypoint, or to the pin you set on the map. With neither, it follows the street
@@ -103,7 +137,47 @@ for traffic or traffic lights.
 
 **World** in the menu sets the weather and the time of day. Changing the time can upset quests that wait for a certain hour.
 
-To add courses, put the files in `Documents\CyberRun\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s
+### Make your own courses
+
+The game need not run for this.
+
+1. Open the folder `Documents\CyberRun` and double-click **Course builder**, which `deploy.ps1` put there. A black window opens, and then a
+   map in your browser, after a few seconds. If the browser stays closed, open the address that the black window shows.
+2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest pavement; hold **Alt** to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **red** parts, which the autopilot cannot walk, and **orange** ones, which may go wrong: the list on the right says why. Move or
+   add a waypoint there.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F7). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+   changed.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- The yellow lines are pavements and footpaths, fainter where they go under something. Buildings are drawn as the game's own map has them, without their
+  passages.
+- **Where streets lie above each other**, a new waypoint takes the level nearest in height to the one before it. Choose the waypoint in the list to pick
+  another level.
+- The line is the way that the autopilot will take, with the same setting for *Pavements* or *Direct*. **Red** means that it cannot get there, and
+  **orange** that you should look at the note in the list, such as that it goes along a highway. If a way is much longer than you expect, the short one
+  may have no pavement: add a waypoint on it. A leg can also be *Straight*: then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- The builder is a web server for your own computer only: nothing goes to the internet.
+
+You can also write courses by hand, or get them from others: put the files in `Documents\CyberRun\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s
 format, with positions in metres as Cyber Engine Tweaks shows them.
 
 ## Activities
@@ -124,9 +198,9 @@ rest becomes a second activity, and the distance on screen starts again from 0. 
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or paste the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or paste the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Most of the city is flat. North Oak and the way up to the dam are not.
@@ -182,6 +256,7 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
     camera looks, the mod says so and stops glancing; `autopilot.log` has the angles.
 14. The landmarks are where the mod looks.
 15. The slope on screen makes sense on the way up to North Oak, and is about 0 on a bridge.
+16. The course builder's map and places fit the game, and a course made with it goes where its line went.
 
 ## How it knows the pavements
 
@@ -190,6 +265,9 @@ of which nearly 800 km are pavement. Where they meet is in the same files. If yo
 has Dogtown. Reading them takes about a second, on another thread, the first time you follow the treadmill. `Core/Archive.cpp` and
 `Core/WalkMap.cpp` have the formats.
 
+The course builder draws its map from the models and data of the game's own 3D map: `src/CourseBuilder/City.cpp` has those formats. Where each district lies
+was measured in version 2.51, so if buildings are in the wrong place after a game update, look there.
+
 ## How it is put together
 
 Scripts in Cyber Engine Tweaks can reach the game but not the bridge, and a RED4ext plugin the other way round, so there are both:
@@ -197,6 +275,10 @@ Scripts in Cyber Engine Tweaks can reach the game but not the bridge, and a RED4
 - `CyberRun.dll`, the plugin, has all the logic. It has one function, `CyberRun_Tick`, which takes the state of the game
   and answers with what to do and show, as JSON (`Core/Frame.h`).
 - `lua/`, the script, calls it in every frame. `game.lua` reads and changes the game, and `draw.lua` draws.
+
+The course builder is a program of its own that uses the mod's code for the map and the way. `src/CourseBuilder` reads and draws the city; the rest, with the
+page, is in [`mods/shared/course-builder`](../shared/course-builder), which the other mods use too. To try it without your own files:
+`build\course-builder.exe --folder <any folder>`.
 
 ## Tests
 
@@ -210,4 +292,4 @@ bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bridge.exe`. `-NoPlugi
 
 ## Libraries
 
-[RED4ext.SDK](https://github.com/wopss/RED4ext.SDK) and nlohmann/json, both under the MIT licence. The tests also use LuaJIT.
+[RED4ext.SDK](https://github.com/wopss/RED4ext.SDK), nlohmann/json and cpp-httplib (only in the course builder), all under the MIT licence, and zlib (also only there), under its own. The tests also use LuaJIT.

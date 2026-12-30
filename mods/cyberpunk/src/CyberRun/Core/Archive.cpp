@@ -49,15 +49,23 @@ namespace CyberRun
 
     std::optional<std::vector<std::uint8_t>> Archives::Read(std::string_view path) const
     {
+        auto parts = Find(path, false);
+        return parts.empty() ? std::nullopt : std::optional(std::move(parts.front()));
+    }
+
+    std::vector<std::vector<std::uint8_t>> Archives::ReadAll(std::string_view path) const { return Find(path, true); }
+
+    std::vector<std::vector<std::uint8_t>> Archives::Find(std::string_view path, bool all) const
+    {
         auto hash = Hash(path);
         for (auto part : { "ep1", "content" })
         {
             std::error_code error;
             for (std::filesystem::directory_iterator it(game / "archive" / "pc" / part, error), end; !error && it != end; it.increment(error))
                 if (it->path().extension() == ".archive")
-                    if (auto file = ReadFrom(it->path(), hash)) return file;
+                    if (auto parts = ReadFrom(it->path(), hash, all); !parts.empty()) return parts;
         }
-        return std::nullopt;
+        return {};
     }
 
     static std::optional<std::vector<std::uint8_t>> Piece(std::ifstream& file, std::uint64_t at, std::uint32_t size)
@@ -69,17 +77,17 @@ namespace CyberRun
         return file && file.gcount() == std::streamsize(size) ? std::optional(std::move(data)) : std::nullopt;
     }
 
-    std::optional<std::vector<std::uint8_t>> Archives::ReadFrom(const std::filesystem::path& archive, std::uint64_t hash) const
+    std::vector<std::vector<std::uint8_t>> Archives::ReadFrom(const std::filesystem::path& archive, std::uint64_t hash, bool all) const
     {
         std::ifstream file(archive, std::ios::binary);
         auto head = Piece(file, 0, 20);
-        if (!head) return std::nullopt;
+        if (!head) return {};
         Bytes header(*head);
-        if (header.Take<std::uint32_t>() != ArchiveMark) return std::nullopt;
+        if (header.Take<std::uint32_t>() != ArchiveMark) return {};
         header.Take<std::uint32_t>(); // the version
         auto place = header.Take<std::uint64_t>();
         auto indexData = Piece(file, place, header.Take<std::uint32_t>());
-        if (!indexData) return std::nullopt;
+        if (!indexData) return {};
 
         Bytes index(*indexData);
         index.Go(16); // the index's own place and checksum
@@ -90,16 +98,23 @@ namespace CyberRun
             index.Go(Begin + i * FileSize);
             if (index.Take<std::uint64_t>() != hash) continue;
             index.Go(Begin + i * FileSize + 20);
-            size_t first = index.Take<std::uint32_t>();
-            if (first >= segments) return std::nullopt;
-            index.Go(Begin + files * FileSize + first * SegmentSize);
-            auto at = index.Take<std::uint64_t>();
-            auto packed = index.Take<std::uint32_t>(), size = index.Take<std::uint32_t>();
-            if (index.Broken()) return std::nullopt;
-            auto data = Piece(file, at, packed);
-            return !data || packed == size ? data : Unpack(*data);
+            size_t first = index.Take<std::uint32_t>(), end = index.Take<std::uint32_t>();
+            std::vector<std::vector<std::uint8_t>> parts;
+            for (size_t s = first; s < (all ? end : first + 1); s++)
+            {
+                if (s >= segments) return {};
+                index.Go(Begin + files * FileSize + s * SegmentSize);
+                auto at = index.Take<std::uint64_t>();
+                auto packed = index.Take<std::uint32_t>(), size = index.Take<std::uint32_t>();
+                if (index.Broken()) return {};
+                auto data = Piece(file, at, packed);
+                if (data && packed != size) data = Unpack(*data);
+                if (!data) return {};
+                parts.push_back(std::move(*data));
+            }
+            return parts;
         }
-        return std::nullopt;
+        return {};
     }
 
     std::optional<std::vector<std::uint8_t>> Archives::Unpack(std::span<const std::uint8_t> packed) const
@@ -142,10 +157,16 @@ namespace CyberRun
             data.Take<std::uint32_t>(); // its hash
             resource.names.push_back(data.TextAt(size_t(tables[0].at) + text));
         }
-        data.Go(size_t(tables[4].at) + 8);
-        size_t size = data.Take<std::uint32_t>(), at = data.Take<std::uint32_t>();
-        if (data.Broken() || at > file.size() || size > file.size() - at) return std::nullopt;
-        resource.root = file.subspan(at, size);
+        for (std::uint32_t i = 0; i < tables[4].count; i++)
+        {
+            data.Go(size_t(tables[4].at) + size_t(i) * 24);
+            auto type = data.Take<std::uint16_t>();
+            data.Go(size_t(tables[4].at) + size_t(i) * 24 + 8);
+            size_t size = data.Take<std::uint32_t>(), at = data.Take<std::uint32_t>();
+            if (data.Broken() || at > file.size() || size > file.size() - at) return std::nullopt;
+            // The names stay where they are when this moves.
+            resource.objects.push_back({ resource.Name(type), file.subspan(at, size) });
+        }
         return resource;
     }
 }

@@ -2,6 +2,9 @@
 param([string]$RdrDir = "C:\Program Files (x86)\Steam\steamapps\common\Red Dead Redemption 2")
 $ErrorActionPreference = "Stop"
 if (Get-Process RDR2 -ErrorAction Ignore) { throw "Red Dead Redemption 2 is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar Games\Red Dead Redemption 2\RedDeadRun2"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 if (-not (Test-Path "$RdrDir\RDR2.exe")) { throw "Red Dead Redemption 2 is not in $RdrDir. Add -RdrDir with the folder that has RDR2.exe." }
 foreach ($file in "ScriptHookRDR2.dll", "ScriptHookRDRDotNet.asi", "ScriptHookRDRNetAPI.dll") {
     if (-not (Test-Path "$RdrDir\$file")) { throw "$file is not in $RdrDir. Install the script hooks first: see Setup in README.md." }
@@ -22,10 +25,10 @@ if ($LASTEXITCODE) { throw "Build failed." }
 $out = "$PSScriptRoot\src\RedDeadRun2\bin\Release\net48"
 New-Item -ItemType Directory -Force "$RdrDir\scripts" | Out-Null
 Copy-Item "$out\RedDeadRun2.dll" "$RdrDir\scripts\"
-$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar Games\Red Dead Redemption 2\RedDeadRun2"
 $courses = "$modFolder\Courses"
 New-Item -ItemType Directory -Force $courses | Out-Null
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
+& $builder -ModFolder $modFolder -Project "$PSScriptRoot\src\CourseBuilder"
 # Tell the mod where the bridge is.
 $ini = "$modFolder\RedDeadRun2Config.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

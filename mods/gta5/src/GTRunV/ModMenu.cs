@@ -17,6 +17,7 @@ public sealed partial class ModMenu
     readonly ModSettings settings;
     readonly Navigator navigator;
     readonly Func<bool> isActive;
+    readonly MapSaver mapSaver;
     Action<Keys>? takeKey; // waiting for a new key to be pressed
     readonly NativeMenu main = Menu("GTRunV", "Treadmill mod");
     readonly NativeMenu courses = Menu("Courses", "Courses");
@@ -24,12 +25,13 @@ public sealed partial class ModMenu
     readonly NativeCheckboxItem follow = new("Follow the treadmill", "Your character moves when the belt does.");
     readonly NativeCheckboxItem autopilot = new("Autopilot", "Steers to your course or map waypoint, or along the road if you have neither. Otherwise you steer with the camera.");
 
-    public ModMenu(ModSettings settings, Navigator navigator, Action<bool> setActive, Action discard, Func<bool> isActive,
+    public ModMenu(ModSettings settings, Navigator navigator, Action<bool> setActive, Action discard, Func<bool> isActive, MapSaver mapSaver,
         BridgeConfig config, BridgeHost host, Func<string> bridgeStatus)
     {
         this.settings = settings;
         this.navigator = navigator;
         this.isActive = isActive;
+        this.mapSaver = mapSaver;
         (this.config, this.host, this.bridgeStatus) = (config, host, bridgeStatus);
         var options = Menu("Options", "Options");
         var incline = Menu("Incline", "Incline control");
@@ -53,7 +55,11 @@ public sealed partial class ModMenu
         main.AddSubMenu(places);
         FillPlaces(places);
         main.AddSubMenu(courses);
-        courses.Shown += (_, _) => refillCourses = true;
+        courses.Shown += (_, _) =>
+        {
+            navigator.Library = CourseLibrary.Load(settings.AllCourseFolders); // the course builder may have saved some
+            refillCourses = true;
+        };
         Button(main, "Wander", "Autopilot to one random place after another.", navigator.Wander);
         Button(main, "Stop course or wandering", "", () => { navigator.StopCourse(); navigator.StopWandering(); });
         main.AddSubMenu(world);
@@ -171,6 +177,7 @@ public sealed partial class ModMenu
             settings.Save();
             more.AltTitle = "";
         });
+        Button(menu, "Save the map for the course builder", "Do this once, before you first use the course builder. It takes a moment.", mapSaver.Start);
         Text(menu, "Map latitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",
             () => settings.GpsLat.ToString(CultureInfo.InvariantCulture), t => Parse(t, 80) is { } v && Set(() => settings.GpsLat = v));
         Text(menu, "Map longitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",

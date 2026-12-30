@@ -47,7 +47,11 @@ public sealed partial class ModMenu
         SubMenu(main, "Places", "Jump to a place.", places);
         FillPlaces(places);
         SubMenu(main, "Courses", "", courses);
-        courses.Opening = FillCourses;
+        courses.Opening = () =>
+        {
+            navigator.Library = CourseLibrary.Load(settings.AllCourseFolders); // the course builder may have saved some
+            FillCourses();
+        };
         Button(main, "Wander", "Autopilot to one random street corner after another, on the island you are on.", navigator.Wander);
         Button(main, "Stop course or wandering", "", () => { navigator.StopCourse(); navigator.StopWandering(); });
         SubMenu(main, "World", "Weather and time of day.", world);

@@ -21,7 +21,12 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 
 The design and the status are in [PLAN.md](PLAN.md).
 
-To begin, set up the [bridge](bridge/README.md), then a mod.
+## Begin
+
+1. Choose your game's mod in the table above and open its README.
+2. Follow **Setup** there. It also builds the [bridge](bridge/README.md) and asks for your treadmill's address, so there is nothing to do for the bridge first.
+3. Follow **Play** to walk, and **Walk a course** to follow one.
+4. Follow **Make your own courses** to click one together on a map, in your browser. Every mod has a course builder.
 
 ## Safety
 

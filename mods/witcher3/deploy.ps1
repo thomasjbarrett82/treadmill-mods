@@ -2,6 +2,9 @@
 param([string]$GameDir = "C:\Program Files (x86)\Steam\steamapps\common\The Witcher 3")
 $ErrorActionPreference = "Stop"
 if (Get-Process witcher3 -ErrorAction Ignore) { throw "The Witcher 3 is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "WitcherRun"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 $bin = "$GameDir\bin\x64_dx12"
 if (-not (Test-Path "$bin\witcher3.exe")) { throw "The Witcher 3 is not in $GameDir. Add -GameDir with the folder that has bin\x64_dx12\witcher3.exe." }
 if (-not (Test-Path "$bin\tw3se\tw3se.dll") -or -not (Test-Path "$bin\dinput8.dll")) { throw "TW3SE is not in $bin. Install it first: see Setup in README.md." }
@@ -19,10 +22,10 @@ if (-not (Test-Path "$bridge\config.local.toml")) {
 & "$PSScriptRoot\build.ps1"
 $plugin = "$bin\tw3se\plugins"
 $script = "$GameDir\Mods\modWitcherRun\tw3se"
-$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "WitcherRun"
 New-Item -ItemType Directory -Force $plugin, $script, "$modFolder\Courses" | Out-Null
 Copy-Item "$PSScriptRoot\build\WitcherRun.dll" $plugin
 Copy-Item "$PSScriptRoot\src\WitcherRun\lua\*.lua" $script
+& $builder -ModFolder $modFolder -Build "$PSScriptRoot\build" -GameDir $GameDir
 # Tell the mod where the bridge is.
 $ini = "$modFolder\WitcherRunConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

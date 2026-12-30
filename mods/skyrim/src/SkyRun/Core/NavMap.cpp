@@ -3,8 +3,7 @@
 #include <cstring>
 #include <queue>
 
-#include <Windows.h>
-#include <zlib.h>
+#include "Core/PluginFile.h"
 
 namespace SkyRun
 {
@@ -12,71 +11,6 @@ namespace SkyRun
 
     namespace
     {
-        struct Damaged {};
-
-        /// Part of a file. Reading past its end throws.
-        struct Bytes
-        {
-            const std::uint8_t* data = nullptr;
-            size_t size = 0;
-
-            Bytes Part(size_t from, size_t count) const
-            {
-                if (from > size || count > size - from) throw Damaged();
-                return { data + from, count };
-            }
-            template <class T>
-            T Get(size_t at) const
-            {
-                T value;
-                std::memcpy(&value, Part(at, sizeof(T)).data, sizeof(T));
-                return value;
-            }
-            bool Is(size_t at, const char (&type)[5]) const { return std::memcmp(Part(at, 4).data, type, 4) == 0; }
-        };
-
-        class Mapped
-        {
-        public:
-            explicit Mapped(const std::filesystem::path& path)
-            {
-                file = CreateFileW(path.c_str(), GENERIC_READ, FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE, nullptr, OPEN_EXISTING, 0, nullptr);
-                LARGE_INTEGER length{};
-                if (file == INVALID_HANDLE_VALUE || !GetFileSizeEx(file, &length)) return;
-                mapping = CreateFileMappingW(file, nullptr, PAGE_READONLY, 0, 0, nullptr);
-                if (mapping) view = MapViewOfFile(mapping, FILE_MAP_READ, 0, 0, 0);
-                if (view) bytes = { static_cast<const std::uint8_t*>(view), size_t(length.QuadPart) };
-            }
-            ~Mapped()
-            {
-                if (view) UnmapViewOfFile(view);
-                if (mapping) CloseHandle(mapping);
-                if (file != INVALID_HANDLE_VALUE) CloseHandle(file);
-            }
-            Mapped(const Mapped&) = delete;
-            Bytes bytes;
-
-        private:
-            HANDLE file, mapping = nullptr;
-            void* view = nullptr;
-        };
-
-        /// Calls take(type, contents) for each subrecord.
-        template <class F>
-        void Subrecords(Bytes record, F take)
-        {
-            std::optional<std::uint32_t> longer; // the size of the next, when it does not fit in 16 bits
-            for (size_t at = 0; at + 6 <= record.size;)
-            {
-                size_t count = longer ? *longer : record.Get<std::uint16_t>(at + 4);
-                longer.reset();
-                Bytes contents = record.Part(at + 6, count);
-                if (record.Is(at, "XXXX")) longer = contents.Get<std::uint32_t>(0);
-                else take(record.Part(at, 4), contents);
-                at += 6 + count;
-            }
-        }
-
         struct Link { std::uint64_t mesh; int triangle; };
         struct RawTriangle { std::uint16_t corners[3]; std::int16_t next[3]; std::uint16_t flags, cover; };
         struct Mesh
@@ -96,12 +30,8 @@ namespace SkyRun
                 Mapped file(path);
                 Bytes all = file.bytes;
                 if (all.size < 24 || !all.Is(0, "TES4")) return;
+                owners = Owners(all, path);
                 size_t header = 24 + size_t(all.Get<std::uint32_t>(4));
-                owners.clear();
-                Subrecords(all.Part(24, header - 24), [&](Bytes type, Bytes text) {
-                    if (type.Is(0, "MAST")) owners.push_back(Text::Lower(std::string(reinterpret_cast<const char*>(text.data), strnlen(reinterpret_cast<const char*>(text.data), text.size))));
-                });
-                owners.push_back(Text::Lower(Text::Utf8(path.filename())));
                 for (size_t at = header; at + 24 <= all.size;)
                 {
                     size_t count = all.Get<std::uint32_t>(at + 4);
@@ -151,14 +81,7 @@ namespace SkyRun
                 std::vector<std::uint8_t> plain;
                 try
                 {
-                    if (flags & 0x40000)
-                    {
-                        uLongf size = contents.Get<std::uint32_t>(0);
-                        if (size > 64 << 20) return;
-                        plain.resize(size);
-                        if (uncompress(plain.data(), &size, contents.data + 4, uLong(contents.size - 4)) != Z_OK) return;
-                        contents = { plain.data(), size };
-                    }
+                    contents = Unpacked(flags, contents, plain);
                     Subrecords(contents, [&](Bytes type, Bytes mesh) { if (type.Is(0, "NVNM")) meshes[key] = Parse(mesh); });
                 }
                 catch (const Damaged&) {} // skip this one

@@ -2,6 +2,9 @@
 param([string]$GtaDir = "C:\Program Files (x86)\Steam\steamapps\common\Grand Theft Auto V Enhanced")
 $ErrorActionPreference = "Stop"
 if (Get-Process GTA5_Enhanced -ErrorAction Ignore) { throw "GTA V is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar Games\GTAV Enhanced\GTRunV"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 $bridge = Resolve-Path "$PSScriptRoot\..\..\bridge"
 $bridgeExe = "$bridge\src\Treadmill.Bridge\bin\Release\net10.0-windows10.0.19041.0\treadmill-bridge.exe"
 # It quits by itself soon after the game. It is not killed, because it may be putting the incline back.
@@ -24,6 +27,7 @@ $modSettings = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar
 $courses = "$modSettings\GTRunV\Courses"
 New-Item -ItemType Directory -Force $courses | Out-Null
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
+& $builder -ModFolder $modFolder -Project "$PSScriptRoot\src\CourseBuilder"
 # Tell the mod where the bridge is.
 $ini = "$modSettings\GTRunVConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

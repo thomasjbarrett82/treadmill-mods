@@ -16,9 +16,16 @@ target_compile_definitions(SkyRunCore PUBLIC UNICODE _UNICODE NOMINMAX WIN32_LEA
 target_compile_options(SkyRunCore PUBLIC /utf-8 /W4 /permissive-)
 target_link_libraries(SkyRunCore PUBLIC nlohmann_json::nlohmann_json PRIVATE ZLIB::ZLIB ws2_32 shell32)
 
-file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
+include(../shared/course-builder/CourseBuilder.cmake)
+add_course_builder(SkyRunCore)
+# These two do not need the game either.
+target_sources(CourseBuilderLib PRIVATE src/SkyRun/Settings.cpp src/SkyRun/Keys.cpp)
+target_link_libraries(CourseBuilderLib PRIVATE user32 ole32)
+
+file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h ../shared/course-builder/tests/*.cpp)
 add_executable(SkyRunTests ${tests})
-target_link_libraries(SkyRunTests PRIVATE SkyRunCore ws2_32)
+target_link_libraries(SkyRunTests PRIVATE CourseBuilderLib SkyRunCore ZLIB::ZLIB ws2_32)
+target_include_directories(SkyRunTests PRIVATE tests ../shared/course-builder/tests)
 target_compile_definitions(SkyRunTests PRIVATE
     COURSES="${CMAKE_CURRENT_SOURCE_DIR}/courses" SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/../../protocol/samples")
 

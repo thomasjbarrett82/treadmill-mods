@@ -22,6 +22,7 @@ public sealed class Runner : Script
     readonly Mover mover;
     readonly Navigator navigator;
     readonly BridgeSession session;
+    readonly MapSaver mapSaver;
     readonly PaceSelector pace = new();
     readonly HashSet<Keys> held = new();
 
@@ -45,7 +46,8 @@ public sealed class Runner : Script
         session = new BridgeSession(bridge.Send, () => bridge.Connection);
         navigator = new Navigator(mover, settings, screen) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
-        menu = new ModMenu(settings, navigator, screen, SetActive, session.Discard, () => active, StartSpeedTest, config, host, () => BridgeStatus);
+        mapSaver = new MapSaver(screen.Notice, () => navigator.Autopilot);
+        menu = new ModMenu(settings, navigator, screen, SetActive, session.Discard, () => active, StartSpeedTest, mapSaver, config, host, () => BridgeStatus);
         UseSpeeds();
         Interval = 0; // every frame
         Tick += OnTick;
@@ -164,6 +166,7 @@ public sealed class Runner : Script
         if (mover.SwitchedCharacter) mover.Halt(evenIfBusy: true);
         bool canMove = Mover.CanMove;
         navigator.Update(active && canMove);
+        mapSaver.Tick();
         if (speedTest != null)
         {
             MeasureSpeeds(speedTest, canMove);

@@ -23,6 +23,7 @@ public sealed class Runner : Script
     readonly Mover mover;
     readonly Navigator navigator;
     readonly BridgeSession session;
+    readonly MapSaver mapSaver;
     readonly PaceSelector pace = new();
     readonly HashSet<Keys> held = new();
 
@@ -44,7 +45,8 @@ public sealed class Runner : Script
         session = new BridgeSession(bridge.Send, () => bridge.Connection);
         navigator = new Navigator(mover, settings) { Library = CourseLibrary.Load(settings.AllCourseFolders) };
         navigator.CourseFinished += OnCourseFinished;
-        menu = new ModMenu(settings, navigator, SetActive, session.Discard, () => active, config, host, () => BridgeStatus);
+        mapSaver = new MapSaver(() => navigator.Autopilot);
+        menu = new ModMenu(settings, navigator, SetActive, session.Discard, () => active, mapSaver, config, host, () => BridgeStatus);
         Tick += OnTick;
         KeyDown += OnKeyDown;
         KeyUp += (_, e) => held.Remove(e.KeyCode);
@@ -132,6 +134,7 @@ public sealed class Runner : Script
         if (mover.SwitchedCharacter) mover.Halt();
         bool canMove = Mover.CanMove;
         navigator.Update(active && canMove);
+        mapSaver.Tick();
         if (!active)
         {
             mover.Halt(); // finishes a halt that had to wait

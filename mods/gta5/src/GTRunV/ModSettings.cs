@@ -20,6 +20,7 @@ public sealed class ModSettings
     public static readonly string CameraLogFile = Path.Combine(GameFolder, "GTRunV", "camera.log");
     public static readonly string BridgeLogFile = Path.Combine(GameFolder, "GTRunV", "bridge.log");
     public static readonly string ProgressFile = Path.Combine(GameFolder, "GTRunV", "course-progress.txt");
+    public static readonly string RoadsFile = Path.Combine(GameFolder, "GTRunV", RoadBook.FileName);
 
     /// Our courses, then any GTBikeV ones (it uses the Legacy folder name), then the user's own.
     public IEnumerable<string> AllCourseFolders => new[]

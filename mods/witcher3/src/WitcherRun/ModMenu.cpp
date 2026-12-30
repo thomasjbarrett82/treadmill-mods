@@ -23,7 +23,11 @@ namespace WitcherRun
         SubMenu(main, "Places", "Jump to a place in this land.", places);
         places.opening = [this] { FillPlaces(); };
         SubMenu(main, "Courses", "", courses);
-        courses.opening = [this] { FillCourses(); };
+        courses.opening = [this] {
+            // The course builder may have saved one meanwhile.
+            navigator.courses = Course::Load(settings.CourseFolders());
+            FillCourses();
+        };
         Button(main, "Wander", "Autopilot to one random place after another.", [this] { navigator.Wander(); });
         Button(main, "Stop course or wandering", "", [this] { navigator.StopCourse(); navigator.StopWandering(); });
         SubMenu(main, "World", "Weather and time of day.", world);

@@ -8,27 +8,51 @@ map waypoint. Sessions are saved as FIT and TCX files.
 
 > **Never use this in GTA Online.** It needs BattlEye off, and mods can get you banned.
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. You also need these in the game folder:
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
+2. Install these in the game's folder, the one with `GTA5_Enhanced.exe`, as their pages say:
+   - [ScriptHookV](https://www.dev-c.com/gtav/scripthookv/)
+   - [ScriptHookVDotNet Enhanced](https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced/releases)
+3. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
+4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
 
-- [ScriptHookV](https://www.dev-c.com/gtav/scripthookv/)
-- [ScriptHookVDotNet Enhanced](https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced/releases)
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+5. Close the game, open PowerShell in this folder (`mods\gta5`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them.
+   - The game is elsewhere? Add `-GtaDir "<the folder with GTA5_Enhanced.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+6. Start Story Mode. A message says that GTRunV is loaded. If not, see [Troubleshooting](#troubleshooting).
+7. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
 
 Tested together: GTA V Enhanced 1.0.1158.16, ScriptHookV 3889.0/1158.13, SHVDN Enhanced 1.1.0.6. A game update
 can break them, so hold back updates.
 
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close GTA first. Game elsewhere? Add -GtaDir
-```
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Play
 
-1. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
-2. Close the iFit app, which can hold the treadmill's Bluetooth connection.
-3. Start Story Mode. The mod starts the [bridge](../../bridge/README.md) in the background.
-4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
-5. Start the belt from the treadmill console at a slow walk.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
+2. Start Story Mode. The mod starts the [bridge](../../bridge/README.md) in the background.
+3. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
+4. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+5. Steer with the camera, or press **Delete** for the autopilot, which follows the road.
+6. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
 loses its signal, and repeats.
@@ -58,6 +82,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F9** for the menu and choose Courses. "Show all courses" adds those that are not marked for running.
+2. Choose a course. You are taken to its start.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows its checkpoints. It lists the 14 marked for running;
   "Show all courses" adds the other 26. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. With neither, it just
@@ -77,7 +113,53 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 **World** in the menu sets the weather and the time of day. Both then run on as usual.
 
 The autopilot does not watch for traffic. The courses come from [GTBikeV](https://github.com/gtbikev/courses).
-To add more, put the files in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunV\Courses`.
+To add more, use the course builder below, or put the files in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunV\Courses`.
+
+### Make your own courses
+
+**Once, save the map in the game.** Only the game itself can tell where its roads are, as its files are encrypted.
+
+1. Start Story Mode.
+2. Press **F9** for the mod's menu, and choose Options, Advanced, "Save the map for the course builder".
+3. Walk on or wait until a message says that the map is saved. It takes a moment.
+
+Do it again only if a game update changes the roads.
+
+**Then make a course.** The game need not run.
+
+1. Open the folder `Documents\Rockstar Games\GTAV Enhanced\GTRunV` and double-click **Course builder**, which `deploy.ps1` put there. A
+   black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
+2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest road; hold **Alt** to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **orange** parts: the list on the right says what to look at.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F9). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+   changed.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- **Where roads lie above each other**, a new waypoint takes the level nearest in height to the one before it. Choose the waypoint in the list to pick
+  another level.
+- The line is the way that the autopilot will take, along the middle of the road: in the game it keeps to the edge or the sidewalk. **Orange** means that
+  you should look at the note in the list, such as that it goes along a highway, or far from any road.
+- A leg can also be *Straight*: choose the waypoint in the list. Then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- The map has roads and the names of places, but no buildings or water.
+- The builder is a web server for your own computer only: nothing goes to the internet.
 
 ## Activities
 
@@ -98,9 +180,9 @@ rest becomes a second activity, and the distance on screen starts again from 0.
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
@@ -128,10 +210,23 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 - **The mod stops or its menu closes by itself:** look in `Documents\Rockstar Games\GTAV Enhanced\GTRunV\errors.log`.
 - **No message when the game loads:** look in `ScriptHookV.log` and `ScriptHookVDotNet.log` in the game folder.
 
+## To check in the game
+
+The mod itself has been walked with, but saving the map for the course builder has not been tried in the game yet:
+
+1. "Save the map for the course builder" says that it is saved, without stutter, also with the autopilot on. A complete map has tens of
+   thousands of points.
+2. The autopilot still finds its way afterwards.
+3. The course builder's roads and places fit the game, and a course made with it goes where its line went.
+
+The map is `roads.txt` in `Documents\Rockstar Games\GTAV Enhanced\GTRunV` (`Core/RoadBook.cs` has the format). The rest of the builder is in `src/CourseBuilder`
+and [`mods/shared/course-builder`](../shared/course-builder).
+
 ## Tests
 
 ```powershell
 dotnet test tests\GTRunV.Core.Tests
+dotnet test tests\CourseBuilder.Tests
 ```
 
 To include the test that starts and stops the real bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bridge.exe`.

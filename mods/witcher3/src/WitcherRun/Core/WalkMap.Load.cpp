@@ -1,63 +1,15 @@
 #include "Core/WalkMap.h"
 
 #include <charconv>
-#include <cstring>
 #include <map>
 
-#include "Core/Bundle.h"
+#include "Core/Ground.h"
 
 namespace WitcherRun
 {
     namespace
     {
         using Kind = WalkMap::Kind;
-
-        struct Land
-        {
-            std::string_view name, folder;
-            int tiles;                 // in each direction; the middle of the land is at 0, 0
-            double tile;               // metres
-            double low, range;         // heights
-            std::uint32_t roads;       // the ground textures that are used for roads and paths
-        };
-
-        constexpr std::uint32_t Of(std::initializer_list<int> numbers)
-        {
-            std::uint32_t all = 0;
-            for (int n : numbers) all |= 1u << n;
-            return all;
-        }
-
-        /// Not in the game's files in a form that we can read, so measured: the heights by comparing with the points of the nets,
-        /// and the roads by looking at a picture of where each texture is.
-        constexpr Land Lands[] = {
-            { "prolog_village", "levels\\prolog_village\\", 16, 125, -37, 82, Of({ 2, 4, 8, 11, 14, 15, 18, 19, 26, 27 }) },
-            { "prolog_village_winter", "levels\\prolog_village_winter\\", 16, 125, -37, 82, 0 },
-            { "novigrad", "levels\\novigrad\\", 46, 187.5, -65, 360, Of({ 4, 7, 8, 14, 15, 16, 17 }) },
-            { "skellige", "levels\\skellige\\", 32, 233.5, -77, 384.85, Of({ 3, 18, 19 }) },
-            { "kaer_morhen", "levels\\kaer_morhen\\", 16, 500, -118, 1800, Of({ 11, 14, 15, 16 }) },
-            { "bob", "dlc\\bob\\data\\levels\\bob\\", 32, 250, -15, 1800, Of({ 3, 9, 10, 20 }) },
-            { "wyzima_castle", "levels\\wyzima_castle\\", 9, 400, -49.85, 99.7, 0 },
-            { "island_of_mist", "levels\\island_of_mist\\", 4, 466.7, -80, 388, 0 },
-            { "the_spiral", "levels\\the_spiral\\", 24, 1000.0 / 3, -100, 700, 0 },
-        };
-
-        /// Reads numbers one after the other. good is false once there are not enough.
-        struct Reader
-        {
-            const Bytes& bytes;
-            size_t at = 0;
-            bool good = true;
-
-            template <class T> T Take()
-            {
-                T value{};
-                if (at + sizeof(T) > bytes.size()) { good = false; return value; }
-                std::memcpy(&value, bytes.data() + at, sizeof(T));
-                at += sizeof(T);
-                return value;
-            }
-        };
 
         /// The net of points of a village, a bridge and so on.
         struct Net
@@ -107,92 +59,6 @@ namespace WitcherRun
             return net;
         }
 
-        /// The ground of the whole land in small squares.
-        class Ground
-        {
-        public:
-            /// Free: one can walk there. Net: part of a village and so on, whose net says more.
-            enum Square { Free, Blocked, InNet };
-            static constexpr int Block = 8; // squares: about 3 to 4 m
-
-            explicit Ground(const Land& land) : land(land), tiles(size_t(land.tiles) * land.tiles) {}
-
-            void Add(int x, int y, const Bytes& free, const Bytes& height, const Bytes& paint)
-            {
-                Reader r{ free };
-                r.Take<std::uint16_t>();
-                int across = r.Take<std::uint16_t>();
-                size_t size = size_t(across) * across / 4;
-                if (x >= land.tiles || y >= land.tiles || across < 64 || free.size() < 4 + size || height.empty() || (side && side != across)) return;
-                side = across;
-                auto& t = tiles[size_t(y) * land.tiles + x];
-                t.free.assign(free.begin() + 4, free.begin() + 4 + std::ptrdiff_t(size));
-                t.height = height;
-                t.paint = paint;
-                t.heights = int(std::sqrt(double(height.size() / 2)) + 0.5);
-                t.paints = int(std::sqrt(double(paint.size() / 2)) + 0.5);
-            }
-
-            int Side() const { return side; }
-            int Blocks() const { return side / Block * land.tiles; }
-            double Metres() const { return land.tile / std::max(side, 1); }
-            int Index(double metres) const { return int(std::floor((metres + land.tiles * land.tile / 2) / Metres())); }
-            double Place(double index) const { return (index + 0.5) * Metres() - land.tiles * land.tile / 2; }
-
-            bool HasTile(int x, int y) const { return Tile(x, y) != nullptr; }
-            Square At(int x, int y) const
-            {
-                auto t = Tile(x, y);
-                if (!t) return Blocked;
-                size_t i = size_t(y % side) * side + x % side;
-                int value = t->free[i / 4] >> (i % 4 * 2) & 3;
-                return value == 0 ? Free : value == 2 ? InNet : Blocked;
-            }
-            bool Road(int x, int y) const
-            {
-                auto t = Tile(x, y);
-                return t && t->paints && land.roads >> (Number(t->paint, t->paints, x, y) & 31) & 1;
-            }
-            float Height(int x, int y) const
-            {
-                auto t = Tile(x, y);
-                return t ? float(land.low + Number(t->height, t->heights, x, y) / 65535.0 * land.range) : 0;
-            }
-            /// Whether one can walk straight from one to the other.
-            bool Clear(const Vec3& a, const Vec3& b) const
-            {
-                int parts = std::max(1, int(std::ceil((b - a).Flat() / Metres())));
-                for (int i = 1; i < parts; i++)
-                {
-                    Vec3 p = a + (b - a) * (float(i) / float(parts));
-                    if (At(Index(p.x), Index(p.y)) == Blocked) return false;
-                }
-                return true;
-            }
-
-        private:
-            struct Part
-            {
-                Bytes free, height, paint;
-                int heights = 0, paints = 0;
-            };
-            const Part* Tile(int x, int y) const
-            {
-                if (side == 0 || x < 0 || y < 0 || x >= side * land.tiles || y >= side * land.tiles) return nullptr;
-                auto& t = tiles[size_t(y / side) * land.tiles + x / side];
-                return t.free.empty() ? nullptr : &t;
-            }
-            int Number(const Bytes& of, int across, int x, int y) const
-            {
-                size_t i = (size_t(y % side) * across / side * across + size_t(x % side) * across / side) * 2;
-                return of[i] | of[i + 1] << 8;
-            }
-
-            const Land& land;
-            std::vector<Part> tiles;
-            int side = 0;
-        };
-
         /// Points by where they are, to find those near.
         class Near
         {
@@ -215,52 +81,24 @@ namespace WitcherRun
             std::unordered_map<std::uint64_t, std::vector<std::pair<Vec3, int>>> cells;
         };
 
-        /// The two numbers in a name such as terrain_4x12.navtile.
-        std::optional<std::pair<int, int>> Numbers(std::string_view name, std::string_view before, std::string_view between)
-        {
-            size_t a = name.rfind(before), b = name.find(between, a + before.size());
-            if (a == name.npos || b == name.npos) return std::nullopt;
-            int x = -1, y = -1;
-            std::from_chars(name.data() + a + before.size(), name.data() + b, x);
-            std::from_chars(name.data() + b + between.size(), name.data() + name.size(), y);
-            return x < 0 || y < 0 ? std::nullopt : std::optional(std::pair(x, y));
-        }
     }
 
     std::shared_ptr<const WalkMap> WalkMap::Load(const std::filesystem::path& game, const std::string& world, const std::atomic<bool>& cancel)
     {
-        auto land = std::ranges::find(Lands, world, &Land::name);
-        if (land == std::end(Lands)) return nullptr;
-        auto folder = game / "content" / "content0" / "bundles";
-        Bundle runtime(folder / ("world_" + world + "_runtime.bundle"), std::string(land->folder) + "navi_cooked\\");
-        Bundle buffers(folder / "buffers.bundle", std::string(land->folder) + "terrain_tiles\\");
+        auto land = Land::Find(world);
+        if (!land) return nullptr;
 
-        // The ground.
         Ground ground(*land);
-        std::map<std::pair<int, int>, std::string> tiles;
-        for (auto& name : buffers.Names())
-            if (name.ends_with(".w2ter.1.buffer"))
-                if (auto n = Numbers(name, "tile_", "_x_")) tiles[{ n->second, n->first }] = name.substr(0, name.size() - 8);
+        land->EachTile(game, false, cancel, [&](int x, int y, const Bytes& free, const Bytes& height, const Bytes& paint) { ground.Add(x, y, free, height, paint); });
+        Bundle runtime(land->Runtime(game), std::string(land->folder) + "navi_cooked\\instance_");
         std::map<int, Net> nets;
         for (auto& name : runtime.Names())
         {
             if (cancel) return nullptr;
-            if (name.ends_with(".navtile"))
-            {
-                auto n = Numbers(name, "terrain_", "x");
-                auto tile = n ? tiles.find(*n) : tiles.end();
-                if (tile == tiles.end()) continue;
-                auto free = runtime.Read(name);
-                // Much of a land is sea: nothing is free.
-                if (free.size() < 5 || std::all_of(free.begin() + 4, free.end(), [](auto b) { return b == 0x55; })) continue;
-                ground.Add(n->first, n->second, free, buffers.Read(tile->second + "1.buffer"), buffers.Read(tile->second + "2.buffer"));
-            }
-            else if (size_t at = name.rfind("instance_"); at != name.npos && name.ends_with(".navgraph"))
-            {
-                int number = 0;
-                std::from_chars(name.data() + at + 9, name.data() + name.size(), number, 16);
-                if (auto net = ReadNet(runtime.Read(name)); net && !net->points.empty()) nets.emplace(number, std::move(*net));
-            }
+            if (!name.ends_with(".navgraph")) continue;
+            int number = 0;
+            std::from_chars(name.data() + name.rfind("instance_") + 9, name.data() + name.size(), number, 16);
+            if (auto net = ReadNet(runtime.Read(name)); net && !net->points.empty()) nets.emplace(number, std::move(*net));
         }
         if (ground.Side() == 0 && nets.empty()) return nullptr;
 

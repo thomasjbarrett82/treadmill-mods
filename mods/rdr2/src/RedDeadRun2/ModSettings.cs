@@ -20,6 +20,7 @@ public sealed class ModSettings
     public static readonly string CameraLogFile = Path.Combine(GameFolder, "RedDeadRun2", "camera.log");
     public static readonly string BridgeLogFile = Path.Combine(GameFolder, "RedDeadRun2", "bridge.log");
     public static readonly string ProgressFile = Path.Combine(GameFolder, "RedDeadRun2", "course-progress.txt");
+    public static readonly string RoadsFile = Path.Combine(GameFolder, "RedDeadRun2", RoadBook.FileName);
 
     public static readonly string SpeedFile = Path.Combine(GameFolder, "RedDeadRun2", "speeds.csv");
 

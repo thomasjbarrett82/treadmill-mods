@@ -299,6 +299,17 @@ TEST("Walks a course on autopilot from the menu, and says when it is finished")
     CHECK(!game.Shows("Autopilot"));
 }
 
+TEST("Finds a course that was saved while the game runs")
+{
+    FakeGame game;
+    game.Menu({ "Courses" });
+    for (int i = 0; i < 2; i++) game.Press(Keys::Num0);
+    Files::Write(game.folder / Folder::Courses / "new.json", Straight);
+    game.Menu({ "Courses", "Test walk" });
+    game.Run(3);
+    BETWEEN(game.Number("x"), 99, 101);
+}
+
 TEST("Courses and places belong to a land")
 {
     FakeGame game("", "Z:/missing", Straight);

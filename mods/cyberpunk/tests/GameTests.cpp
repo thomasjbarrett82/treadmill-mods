@@ -290,6 +290,17 @@ TEST("Walks a course on autopilot from the menu, and says when it is finished")
 
 std::filesystem::path RealGame();
 
+TEST("Finds a course that was saved while the game runs")
+{
+    FakeGame game;
+    game.Menu({ "Courses" });
+    for (int i = 0; i < 2; i++) game.Press(Keys::Num0);
+    Files::Write(game.folder / Folder::Courses / "new.json", Straight);
+    game.Menu({ "Courses", "Test walk" });
+    game.Run(3);
+    BETWEEN(game.Number("x"), 99, 101);
+}
+
 TEST("Walks through the real city to a pin on the map")
 {
     if (!std::filesystem::exists(RealGame() / "bin/x64/Cyberpunk2077.exe")) SKIP("set CYBERPUNK_DIR to the game's folder");

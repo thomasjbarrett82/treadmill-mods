@@ -17,12 +17,16 @@ target_compile_definitions(WitcherRunCore PUBLIC UNICODE _UNICODE NOMINMAX WIN32
 target_compile_options(WitcherRunCore PUBLIC /utf-8 /W4 /permissive-)
 target_link_libraries(WitcherRunCore PUBLIC nlohmann_json::nlohmann_json PRIVATE ZLIB::ZLIB ws2_32 shell32 user32 ole32)
 
+# The course builder: a program of its own, which needs neither the game running nor TW3SE.
+include(../shared/course-builder/CourseBuilder.cmake)
+add_course_builder(WitcherRunCore)
+
 # The tests run the mod's Lua in the same version of Lua as TW3SE.
 find_package(Lua 5.4 REQUIRED)
-file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h)
+file(GLOB tests CONFIGURE_DEPENDS tests/*.cpp tests/*.h ../shared/course-builder/tests/*.cpp)
 add_executable(WitcherRunTests ${tests})
-target_link_libraries(WitcherRunTests PRIVATE WitcherRunCore ${LUA_LIBRARIES} ws2_32)
-target_include_directories(WitcherRunTests PRIVATE ${LUA_INCLUDE_DIR})
+target_link_libraries(WitcherRunTests PRIVATE CourseBuilderLib WitcherRunCore ${LUA_LIBRARIES} ws2_32)
+target_include_directories(WitcherRunTests PRIVATE tests ../shared/course-builder/tests ${LUA_INCLUDE_DIR})
 target_compile_definitions(WitcherRunTests PRIVATE LUA_SCRIPTS="${CMAKE_CURRENT_SOURCE_DIR}/src/WitcherRun/lua" TESTS="${CMAKE_CURRENT_SOURCE_DIR}/tests" SAMPLES="${CMAKE_CURRENT_SOURCE_DIR}/../../protocol/samples")
 
 option(WITCHERRUN_PLUGIN "Build the plugin, not only the tests" ON)

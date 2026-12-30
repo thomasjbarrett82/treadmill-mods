@@ -35,12 +35,15 @@ dotnet run --project bridge\src\IFit.Cli -- scan        # the ifit tool
 dotnet test mods\gta5\tests\GTRunV.Core.Tests
 dotnet test mods\gta4\tests\GTRunIV.Core.Tests
 dotnet test mods\rdr2\tests\RedDeadRun2.Core.Tests
+dotnet test mods\gta5\tests\CourseBuilder.Tests        # the course builder; also in mods\gta4 and mods\rdr2
+dotnet run --project mods\gta4\src\CourseBuilder -- --folder <temp>  # try it without touching the user's own courses; also gta5, rdr2
 dotnet build mods\gta5\src\GTRunV -c Release            # needs the game and its script hook installed; -p:GtaDir=... if elsewhere
 
 # Skyrim, Cyberpunk and Witcher 3 mods (C++23, CMake, vcpkg; needs Visual Studio's C++ workload; the first build takes minutes)
 mods\skyrim\build.ps1 -Test                             # builds the plugin and runs all tests; there is no test filter
 mods\cyberpunk\build.ps1 -Test                          # the same for Cyberpunk; -NoPlugin leaves out the plugin itself
 mods\witcher3\build.ps1 -Test                           # the same for The Witcher 3, also with -NoPlugin
+mods\witcher3\build\course-builder.exe --folder <temp>  # its course builder, without touching the user's own courses; also in mods\cyberpunk\build and mods\skyrim\build
 
 # Build the bridge and a mod, and install the mod into the game (which must be closed)
 mods\<game>\deploy.ps1
@@ -98,6 +101,13 @@ Platform constraints:
   (`bool*` is one byte, the game writes four): check them against the native database, and call by hash where they are.
 - WitcherRun: the same split, on TW3SE: a plugin (`Plugin.cpp`, the only file that knows TW3SE) and its Lua 5.4 script. TW3SE's licence is
   noncommercial, so its headers are downloaded by CMake and never copied into this repo.
+- Every mod has a course builder: a program with a local web page. The page (`mods/shared/course-builder/web`) is the same for all, but there are two servers
+  behind it, which must be kept in step: C++ in `mods/shared/course-builder` (Skyrim, Cyberpunk, Witcher 3) and C# in its `dotnet` folder (both GTAs, Red Dead). So a change
+  to what the page asks for means changing `Api.cpp` and `dotnet/Api.cs`, and testing all six. Each mod's `src/CourseBuilder` only reads and draws its game (`Game.cpp` or
+  `Game.cs`), and compiles in the mod's own path finder, so that the preview is the autopilot's own way. In C++, `Mod.h` adapts the mod: Skyrim's converts its units, as the
+  shared part works in metres. Logic goes in the server, where it is tested; `web/` only draws and edits. They must listen on 127.0.0.1 only, keep checking the host and the
+  token, and write only course files in their folder.
+- GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
 
 GTRunIV, SkyRun, CyberRun, WitcherRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
 

@@ -48,6 +48,14 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    - Routes come from the game's cooked walkable ground and nets, with the roads recognised by the paint on the terrain.
    - Places are the game's own signposts, asked from the running game, and courses are made from them. So no courses are shipped, and
      every land has some.
+   - **Added 2026-12-30:** a course builder outside the game (`src/CourseBuilder`): a program that reads the game's files and shows a map in the
+     browser. It uses the mod's own path finder. The background is the game's own drawn map.
+   - **Also 2026-12-30:** the same for Cyberpunk 2077, with what both share moved to `mods/shared/course-builder`. Its map is drawn from the models and
+     data of the game's own 3D map.
+   - **Also 2026-12-30:** the same for Skyrim, both GTAs and Red Dead Redemption 2. Skyrim's uses the C++ server, and draws the land from the heights in the game's plugins. The
+     other three have a server in C# (`mods/shared/course-builder/dotnet`) for the same page, so that they can use their mods' own path finder. GTA IV's roads and buildings come
+     from its files. GTA V's files are encrypted, and Red Dead's roads are only known in the game, so those mods save the road map from their menu.
+     **Not yet tried in the game:** that saving, in either game. Their builders were only tested with made-up roads.
 10. **Written 2026-12-29:** Red Dead Run 2, for Red Dead Redemption 2's story mode (Script Hook RDR2 and ScriptHookRDR2DotNet-V2, C#), in `mods/rdr2`,
    with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Not yet tried in the
    game, which was not installed when it was written: see its [README](mods/rdr2/README.md). Decided on the way:

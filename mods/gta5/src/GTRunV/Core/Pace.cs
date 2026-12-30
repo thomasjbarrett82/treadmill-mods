@@ -24,6 +24,11 @@ public sealed class PaceSelector
     /// The move blend ratio that selects the gait in the game.
     public float Blend => (float)Gait;
 
+    /// The character's speed in the game in metres per second.
+    public double GameMps => Gait == Gait.Stopped ? 0 : Natural * Rate / MphPerMps;
+
+    double Natural => Gait == Gait.Walk ? WalkMph : Gait == Gait.Jog ? JogMph : SprintMph;
+
     public void Update(double beltMph)
     {
         if (beltMph <= 0) { Gait = Gait.Stopped; Rate = 1f; return; }
@@ -32,8 +37,7 @@ public sealed class PaceSelector
         bool jog = beltMph >= JogFrom - (Gait >= Gait.Jog ? Hysteresis : 0);
         Gait = sprint ? Gait.Sprint : jog ? Gait.Jog : Gait.Walk;
 
-        double natural = Gait == Gait.Walk ? WalkMph : Gait == Gait.Jog ? JogMph : SprintMph;
-        Rate = (float)Math.Max(0.1, Math.Min(1.5, GameMph(beltMph, Gait) / natural));
+        Rate = (float)Math.Max(0.1, Math.Min(1.5, GameMph(beltMph, Gait) / Natural));
     }
 
     /// "Lively" speeds, chosen by the user: walking matches the belt, but jogging and sprinting

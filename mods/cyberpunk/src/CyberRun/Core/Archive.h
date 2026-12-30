@@ -53,24 +53,34 @@ namespace CyberRun
 
         /// The main part of a file, or none. An expansion's version comes before the original.
         std::optional<std::vector<std::uint8_t>> Read(std::string_view path) const;
+        /// The same, and then its other parts, which are the buffers that it numbers from 1. Empty if there is no such file.
+        std::vector<std::vector<std::uint8_t>> ReadAll(std::string_view path) const;
         /// The hash that stands for a path.
         static std::uint64_t Hash(std::string_view path);
 
     private:
-        std::optional<std::vector<std::uint8_t>> ReadFrom(const std::filesystem::path& archive, std::uint64_t hash) const;
+        std::vector<std::vector<std::uint8_t>> Find(std::string_view path, bool all) const;
+        std::vector<std::vector<std::uint8_t>> ReadFrom(const std::filesystem::path& archive, std::uint64_t hash, bool all) const;
         std::optional<std::vector<std::uint8_t>> Unpack(std::span<const std::uint8_t> packed) const;
         std::filesystem::path game;
     };
 
-    /// The first object in a resource file ("CR2W"): named properties, and then sometimes data without names.
+    /// The objects in a resource file ("CR2W"): named properties, and then sometimes data without names.
     class Resource
     {
     public:
+        Resource(Resource&&) = default; // no copies: the objects point into it
         /// None if it is not one.
         static std::optional<Resource> Open(std::span<const std::uint8_t> file);
 
-        /// The object itself, at its first property.
-        Bytes Root() const { return Bytes(root); }
+        /// The first object, at its first property.
+        Bytes Root() const { return Bytes(objects.front().data); }
+        struct Object
+        {
+            std::string_view type;
+            std::span<const std::uint8_t> data;
+        };
+        std::span<const Object> Objects() const { return objects; }
         /// Goes through an object's properties: each gets the name and the bytes of its value. Ends just after the object.
         template <class F>
         void Properties(Bytes& object, F each) const
@@ -89,8 +99,9 @@ namespace CyberRun
         }
 
     private:
+        Resource() = default;
         std::string_view Name(std::uint16_t index) const { return index < names.size() ? std::string_view(names[index]) : ""; }
-        std::span<const std::uint8_t> root;
+        std::vector<Object> objects;
         std::vector<std::string> names;
     };
 }

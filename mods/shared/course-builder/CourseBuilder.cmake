@@ -1,0 +1,16 @@
+# The course builder of a mod: what is shared, and the mod's own src/CourseBuilder, which reads its game.
+# Makes the library CourseBuilderLib, for the tests, and the program course-builder. core: the mod's own library.
+set(COURSE_BUILDER_SHARED ${CMAKE_CURRENT_LIST_DIR})
+function(add_course_builder core)
+    find_package(ZLIB REQUIRED)
+    find_package(httplib CONFIG REQUIRED)
+    file(GLOB sources CONFIGURE_DEPENDS ${COURSE_BUILDER_SHARED}/*.cpp ${COURSE_BUILDER_SHARED}/*.h src/CourseBuilder/*.cpp src/CourseBuilder/*.h)
+    list(FILTER sources EXCLUDE REGEX "/Main\\.cpp$")
+    add_library(CourseBuilderLib STATIC ${sources})
+    target_include_directories(CourseBuilderLib PUBLIC ${COURSE_BUILDER_SHARED} src/CourseBuilder)
+    target_link_libraries(CourseBuilderLib PUBLIC ${core} PRIVATE ZLIB::ZLIB shell32)
+    file(GLOB page CONFIGURE_DEPENDS ${COURSE_BUILDER_SHARED}/web/*)
+    set_source_files_properties(${COURSE_BUILDER_SHARED}/web.rc PROPERTIES OBJECT_DEPENDS "${page}")
+    add_executable(course-builder ${COURSE_BUILDER_SHARED}/Main.cpp ${COURSE_BUILDER_SHARED}/web.rc)
+    target_link_libraries(course-builder PRIVATE CourseBuilderLib httplib::httplib shell32)
+endfunction()

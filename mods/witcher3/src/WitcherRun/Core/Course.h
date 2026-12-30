@@ -28,6 +28,8 @@ namespace WitcherRun
 
         /// Where to stand when setting off for the given waypoint.
         Vec3 StartFor(int index) const { return index <= 0 ? start : points[size_t(index) - 1].at; }
+        /// As a file. old: the file as it was, whose fields that we do not know are kept.
+        std::string Write(std::string_view old = {}) const;
         /// None if the text is not a usable course.
         static std::optional<Course> Parse(std::string_view text);
         /// Reads every course in the folders. The first of several with the same name wins. Other JSON files, unreadable

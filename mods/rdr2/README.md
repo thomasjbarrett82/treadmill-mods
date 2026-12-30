@@ -9,27 +9,50 @@ map waypoint. Sessions are saved as FIT and TCX files. It is the Red Dead versio
 > **Not tried in the game yet.** It builds against the script hook, and the parts that do not need the game are tested.
 > Movement, the camera, the menu, the drawing and the roads have not been run. See [To check in the game](#to-check-in-the-game).
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. Then put these in the game's folder, the one with `RDR2.exe`:
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
+2. Install [Script Hook RDR2](http://www.dev-c.com/rdr2/scripthookrdr2/) by Alexander Blade: put `ScriptHookRDR2.dll` and `dinput8.dll` in
+   the game's folder, the one with `RDR2.exe`. It must support your version of the game, or the game stops with "Unknown game version".
+3. Install [ScriptHookRDR2DotNet-V2](https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases) 2.2.0: put `ScriptHookRDRDotNet.asi`,
+   `ScriptHookRDRDotNet.ini` and `ScriptHookRDRNetAPI.dll` in the same folder.
+4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
 
-1. [Script Hook RDR2](http://www.dev-c.com/rdr2/scripthookrdr2/) by Alexander Blade: `ScriptHookRDR2.dll` and `dinput8.dll`. It must
-   support your version of the game, or the game stops with "Unknown game version".
-2. [ScriptHookRDR2DotNet-V2](https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases) 2.2.0: `ScriptHookRDRDotNet.asi`,
-   `ScriptHookRDRDotNet.ini`, `ScriptHookRDRNetAPI.dll`.
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
 
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close the game first. Game elsewhere? Add -RdrDir
-```
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+5. Close the game, open PowerShell in this folder (`mods\rdr2`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them.
+   - The game is elsewhere? Add `-RdrDir "<the folder with RDR2.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+6. Load your game. A message says that Red Dead Run 2 is loaded. If not, see [Troubleshooting](#troubleshooting).
+7. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Play
 
-1. Close the iFit app, which can hold the treadmill's Bluetooth connection.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
 2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
-3. **The first time:** stand with 200 m of level, empty ground ahead of you, and choose Options, "Measure the speeds" in the
-   menu (F9). Your character walks and runs for half a minute. Until then, its speed is a guess.
+3. **The first time:** stand with 200 m of level, empty ground ahead of you, and choose Options, "Measure the speeds" in the menu (F9). Your
+   character walks and runs for half a minute. Until then, its speed is a guess.
 4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
-5. Start the belt from the treadmill console at a slow walk.
+5. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+6. Steer with the camera, or press **Delete** for the autopilot, which follows the road.
+7. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
 loses its signal, and repeats.
@@ -63,6 +86,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F9** for the menu and choose Courses.
+2. Choose a course. You are taken to its start.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows its checkpoints. There are 10, from town to town. Their lengths are
   in straight lines, so the way is longer. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. With neither, it just
@@ -81,8 +116,54 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 **Places that the story has not opened yet**, such as Blackwater and New Austin, can get you hunted or shot. "No wanted level"
 helps only while the treadmill is moving you, and may not stop that.
 
-The autopilot does not watch for wagons, trains or animals. To add courses, put the files in
+The autopilot does not watch for wagons, trains or animals. To add courses, use the course builder below, or put the files in
 `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s format.
+
+### Make your own courses
+
+**Once, save the map in the game.** Only the game itself can tell where its roads are, as its files are encrypted.
+
+1. Load your game.
+2. Press **F9** for the mod's menu, and choose Options, Advanced, "Save the map for the course builder".
+3. Walk on or wait until a message says that the map is saved. It takes some minutes, and waits while the autopilot is on.
+
+Do it again only if a game update changes the roads.
+
+**Then make a course.** The game need not run.
+
+1. Open the folder `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2` and double-click **Course builder**, which `deploy.ps1` put
+   there. A black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
+2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest road or trail; hold **Alt** to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **orange** parts: the list on the right says what to look at.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F9). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+   changed.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- **Where roads lie above each other**, a new waypoint takes the level nearest in height to the one before it. Choose the waypoint in the list to pick
+  another level.
+- The line is about the way that the autopilot will take. In the game it plans far ways in stages, so it can choose another road; add waypoints to be sure.
+  **Orange** means that you should look at the note in the list, such as that it goes far from any road.
+- A leg can also be *Straight*: choose the waypoint in the list. Then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- The map has roads and the names of places, but no buildings or water.
+- The builder is a web server for your own computer only: nothing goes to the internet.
 
 ## Activities
 
@@ -103,9 +184,9 @@ rest becomes a second activity, and the distance on screen starts again from 0.
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
@@ -137,19 +218,21 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 With "Simulated treadmill" on, and the real belt off. Save first, and keep a copy of your saves.
 
-1. The welcome message shows, texts fit their boxes, and the menu works with the number pad. The game does not tell scripts
-   how wide a text is, so `Core/TextLayout.cs` estimates it.
-2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. The speeds built in
-   (3.4, 7.8 and 12.5 mph) are guesses.
-3. The character walks, jogs and sprints smoothly, and stops when the signal is lost. Afterwards you can walk, run and
-   get a wanted level as usual.
-4. The autopilot follows the road, takes sensible turns, and gets through a whole course and to a waypoint far away. How long
-   does "finding the way" take, and does the game stutter? `autopilot.log` shows each decision.
+1. The welcome message shows, texts fit their boxes, and the menu works with the number pad. The game does not tell scripts how wide a text
+   is, so `Core/TextLayout.cs` estimates it.
+2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. The speeds built in (3.4, 7.8 and
+   12.5 mph) are guesses.
+3. The character walks, jogs and sprints smoothly, and stops when the signal is lost. Afterwards you can walk, run and get a wanted level as
+   usual.
+4. The autopilot follows the road, takes sensible turns, and gets through a whole course and to a waypoint far away. How long does "finding
+   the way" take, and does the game stutter? `autopilot.log` shows each decision.
 5. The line on the minimap follows the way, and the checkpoint shows on the map.
 6. The camera looks around without jerks, and gives control back.
 7. Jumping to each place puts the character on a road, not in a building or through the ground.
 8. Typing the treadmill's address does not move the character.
 9. Horses, wagons, cutscenes and camps are left alone: the mod waits until you walk again.
+10. "Save the map for the course builder" ends, without stutter, and finds the roads of the whole map, not only those near you. The roads
+    and places in the course builder fit the game, and a course made with it goes about where its line went.
 
 ## How it knows the roads
 
@@ -162,10 +245,14 @@ Only the roads around the player are sure to be in memory. The mod asks for more
 The positions of places, courses and sights are those of buildings, from the list in
 [rdr3_discoveries](https://github.com/femga/rdr3_discoveries). Courses therefore count a checkpoint from 40 to 60 m away.
 
+For the course builder, the mod goes through the map in squares and saves the points it finds (`Core/RoadSurvey.cs`, `Core/RoadBook.cs`), and the builder works out
+the links in the same way. The rest of it is in `src/CourseBuilder` and [`mods/shared/course-builder`](../shared/course-builder).
+
 ## Tests
 
 ```powershell
 dotnet test tests\RedDeadRun2.Core.Tests
+dotnet test tests\CourseBuilder.Tests
 ```
 
 They do not need the game. To include the test that starts and stops the real bridge, set `GTRUN_TEST_BRIDGE` to the path of

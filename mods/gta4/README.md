@@ -9,27 +9,51 @@ map waypoint. Sessions are saved as FIT and TCX files. It is the GTA IV version 
 > **Not tried in the game yet.** It builds, and the parts that do not need the game are tested, including the road map.
 > Movement, the camera, the menu and the drawing have not been run. See [To check in the game](#to-check-in-the-game).
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. You also need
-[ScriptHookDotNet 1.7.1.8](https://github.com/Tomasak/scripthookdotnet/releases), the version for the Complete Edition.
-Put `aCompleteEditionHook.asi`, `ScriptHook.dll` and `ScriptHookDotNet.asi` from it in the game's `GTAIV` folder, the one
-with `GTAIV.exe`. It needs an ASI loader there too, which FusionFix includes.
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
+2. Install [ScriptHookDotNet 1.7.1.8](https://github.com/Tomasak/scripthookdotnet/releases), the version for the Complete Edition: put
+   `aCompleteEditionHook.asi`, `ScriptHook.dll` and `ScriptHookDotNet.asi` in the game's `GTAIV` folder, the one with `GTAIV.exe`.
+3. Make sure that there is an ASI loader in that folder too. FusionFix includes one.
+4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+5. Close the game, open PowerShell in this folder (`mods\gta4`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them.
+   - The game is elsewhere? Add `-GtaDir "<the folder with GTAIV.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+6. Load your game. A message says that GTRunIV is loaded. If not, see [Troubleshooting](#troubleshooting).
+7. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
 
 Made for GTA IV 1.2.0.59 with FusionFix.
 
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close GTA first. Game elsewhere? Add -GtaDir
-```
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Play
 
-1. Close the iFit app, which can hold the treadmill's Bluetooth connection.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
 2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
-3. **The first time:** stand at the start of a long, straight, level street, and choose Options, "Measure the speeds" in the
-   menu (F9). Your character walks and runs for half a minute. Until then, its speed is a guess from GTA V.
+3. **The first time:** stand at the start of a long, straight, level street, and choose Options, "Measure the speeds" in the menu (F9). Your
+   character walks and runs for half a minute. Until then, its speed is a guess from GTA V.
 4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
-5. Start the belt from the treadmill console at a slow walk.
+5. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+6. Steer with the camera, or press **Delete** for the autopilot, which follows the road.
+7. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30 seconds, slows down, pauses, walks,
 loses its signal, and repeats.
@@ -62,6 +86,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F9** for the menu and choose Courses.
+2. Choose a course. You are taken to its start.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows its checkpoints. There are 10, from 0.5 to 3.3 miles, all on
   streets. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next checkpoint, or to the waypoint you set on the map. With neither, it just
@@ -84,8 +120,47 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 **Islands that the story has not opened yet** give you a wanted level, and their bridges are blocked. "No wanted level" helps
 only while the treadmill is moving you.
 
-The autopilot does not watch for traffic. To add courses, put the files in
+The autopilot does not watch for traffic. To add courses, use the course builder below, or put the files in
 `Documents\Rockstar Games\GTA IV\GTRunIV\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s format.
+
+### Make your own courses
+
+The game need not run for this.
+
+1. Open the folder `Documents\Rockstar Games\GTA IV\GTRunIV` and double-click **Course builder**, which `deploy.ps1` put there. A black
+   window opens, and then a map in your browser, after a few seconds. If the browser stays closed, open the address that the black window
+   shows.
+2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest road; hold **Alt** to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **orange** parts: the list on the right says what to look at.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F9). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+   changed.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- **Where roads lie above each other**, a new waypoint takes the level nearest in height to the one before it. Choose the waypoint in the list to pick
+  another level.
+- The line is the way that the autopilot will take, along the middle of the road: in the game it keeps to the edge or the sidewalk. **Orange** means that
+  you should look at the note in the list, such as that it goes along a highway, or far from any road.
+- A leg can also be *Straight*: choose the waypoint in the list. Then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- Buildings and land are drawn as plain boxes.
+- The builder is a web server for your own computer only: nothing goes to the internet.
 
 ## Activities
 
@@ -106,9 +181,9 @@ rest becomes a second activity, and the distance on screen starts again from 0.
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or enter the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
@@ -147,6 +222,7 @@ With "Simulated treadmill" on, and the real belt off:
 5. The camera looks around without jerks, and gives control back.
 6. Jumping to a place does not drop the character through the ground.
 7. Typing the treadmill's address does not move the character.
+8. The course builder's map and places fit the game, and a course made with it goes where its line went.
 
 ## How it knows the roads
 
@@ -155,10 +231,15 @@ changing it. That is an unencrypted version 3 IMG archive of 64 `.nod` files. Ea
 other nodes, links), then 32 bytes for each node and 8 for each link. The nodes that are not roads are the crosswalks. `RoadFile.cs` has the
 details, and the tests check every course against the installed game.
 
+The course builder uses the same code, and draws the land and buildings from two kinds of plain files in `pc\data\maps`: `.ide`, which has the size of each
+model, and `.wpl`, which has where each one stands (`src/CourseBuilder/City.cs`). The rest of it is in
+[`mods/shared/course-builder`](../shared/course-builder).
+
 ## Tests
 
 ```powershell
 dotnet test tests\GTRunIV.Core.Tests
+dotnet test tests\CourseBuilder.Tests
 ```
 
 The tests of the road map need the game; set `GTAIV_DIR` if it is not in Steam's usual folder. To include the test that starts

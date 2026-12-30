@@ -30,6 +30,8 @@ namespace SkyRun
         Vec3 StartFor(int index) const { return index <= 0 ? start : points[size_t(index) - 1].at; }
         /// None if the text is not a usable course.
         static std::optional<Course> Parse(std::string_view text);
+        /// The course as a file. old: what the file had, of which everything that is not ours is kept.
+        std::string Write(std::string_view old = {}) const;
         /// Reads every course in the folders. The first of several with the same name wins. Other JSON files, unreadable
         /// files and missing folders are skipped.
         static std::vector<Course> Load(const std::vector<std::filesystem::path>& folders);

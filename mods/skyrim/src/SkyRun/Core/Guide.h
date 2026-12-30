@@ -37,14 +37,17 @@ namespace SkyRun
         /// Finds the way again from wherever the walker is now.
         void Replan() { sinceSearch = Stopwatch(); again = true; }
 
-    private:
+        /// line: empty if there is no way, and then why.
         struct Plan
         {
             std::vector<Vec3> line;
             std::vector<int> way;
             std::string problem;
         };
+        /// Finds a way right now. The course builder uses this too.
         static Plan Search(std::shared_ptr<const NavMap> map, Vec3 here, double heading, std::optional<Vec3> target, bool heightKnown, bool roads, std::set<int> been, const std::atomic<bool>& cancel);
+
+    private:
         void Begin(const Vec3& here, double heading);
         void CancelSearch();
 

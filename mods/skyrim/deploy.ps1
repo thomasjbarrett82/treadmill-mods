@@ -2,6 +2,9 @@
 param([string]$SkyrimDir = "C:\Program Files (x86)\Steam\steamapps\common\Skyrim Special Edition")
 $ErrorActionPreference = "Stop"
 if (Get-Process SkyrimSE -ErrorAction Ignore) { throw "Skyrim is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Skyrim Special Edition\SkyRun"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 if (-not (Test-Path "$SkyrimDir\SkyrimSE.exe")) { throw "Skyrim is not in $SkyrimDir. Add -SkyrimDir with the folder that has SkyrimSE.exe." }
 $version = (Get-Item "$SkyrimDir\SkyrimSE.exe").VersionInfo
 $version = $version.FileMajorPart, $version.FileMinorPart, $version.FileBuildPart, $version.FilePrivatePart
@@ -24,10 +27,10 @@ if (-not (Test-Path "$bridge\config.local.toml")) {
 }
 & "$PSScriptRoot\build.ps1"
 Copy-Item "$PSScriptRoot\build\SkyRun.dll" $plugins
-$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "My Games\Skyrim Special Edition\SkyRun"
 $courses = "$modFolder\Courses"
 New-Item -ItemType Directory -Force $courses | Out-Null
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
+& $builder -ModFolder $modFolder -Build "$PSScriptRoot\build" -GameDir $SkyrimDir
 # Tell the mod where the bridge is.
 $ini = "$modFolder\SkyRunConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

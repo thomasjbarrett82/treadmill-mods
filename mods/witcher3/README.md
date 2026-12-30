@@ -11,28 +11,50 @@ road. Sessions are saved as FIT and TCX files. It is the Witcher version of [GTR
 > simulated game, and finds its way over the real maps. The calls to the game itself, the camera and the drawing have not been
 > run. **Save your game first**, and see [To check in the game](#to-check-in-the-game).
 
+**Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
+
 ## Setup
 
-Set up the [bridge](../../bridge/README.md) first. You also need:
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Install [TW3SE](https://www.nexusmods.com/witcher3/mods/13837) 1.4.5 or later, a script extender, as its page says. Its own menu is on
+   F2.
+3. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
 
-1. [TW3SE](https://www.nexusmods.com/witcher3/mods/13837) 1.4.5 or later, a script extender. Install it as its page says. Its own menu
-   is on F2.
-2. To build the mod: Visual Studio with "Desktop development with C++", which has everything else.
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
+4. Close the game, open PowerShell in this folder (`mods\witcher3`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64_dx12\witcher3.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+5. Start the DirectX 12 version and load your game. A message says that WitcherRun is loaded. If not, see
+   [Troubleshooting](#troubleshooting).
+6. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
+   pastes it. If you have set up the bridge before, for another mod, it is there already.
 
 Made for version 5.02 with DirectX 12 (`bin\x64_dx12`). The DirectX 11 version does not work.
 
-```powershell
-.\deploy.ps1       # builds the bridge and the mod, and installs the mod; close the game first. Game elsewhere? Add -GameDir
-```
-
-The first build downloads and compiles libraries, which takes a few minutes.
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Play
 
-1. Close the iFit app, which can hold the treadmill's Bluetooth connection.
-2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
+1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
+2. Start the DirectX 12 version and load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
 3. Stand on a road and press **Home**. Wait until the screen no longer says it is connecting.
-4. Start the belt from the treadmill console at a slow walk.
+4. Start the belt from the treadmill's console at a slow walk. Your character walks too.
+5. Steer with the mouse, or press **Delete** for the autopilot, which follows the road.
+6. **To finish,** stop the belt from the console, and press **Home** again. That ends the session, and saves it if you moved for a minute or
+   more: see [Activities](#activities).
 
 To try it without the treadmill, turn on "Simulated treadmill" under Bridge in the menu. It speeds up to 9 mph over 30
 seconds, slows down, pauses, walks, loses its signal, and repeats.
@@ -77,6 +99,18 @@ To start it yourself instead, turn off "Start automatically" and use `bridge\sta
 
 ## Courses and autopilot
 
+### Walk a course
+
+1. Press **F7** for the menu and choose Courses.
+2. Choose a course. You are taken to its start.
+3. Press **Delete** if the autopilot is off: choosing a course does not turn it on. Without it, you steer to each waypoint yourself.
+4. Press **Home** if you are not following the treadmill yet, and start the belt.
+5. At the end, a message says that the course is finished. Stop the belt from the console, and press **Home**.
+
+If you stop halfway, the course is listed with "Resume" the next time.
+
+### What the menu offers
+
 - **Courses** in the menu takes you to the start and follows the way. The mod makes them itself, from the signposts and roads of the land
   you are in: up to 15, of about 2, 5 and 10 km. They are the same each time. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next point of the course, or to the waypoint you set on the map. With neither, it follows the
@@ -98,7 +132,43 @@ If it gets stuck, it looks for a way around, and after about 16 seconds hops a f
 
 **World** in the menu sets the weather and the time of day. Changing the time can upset quests that wait for a certain hour.
 
-To add courses of your own, put the files in `Documents\WitcherRun\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s
+### Make your own courses
+
+The game need not run for this.
+
+1. Open the folder `Documents\WitcherRun` and double-click **Course builder**, which `deploy.ps1` put there. A black window opens, and then
+   a map in your browser, after up to about 20 seconds. If the browser stays closed, open the address that the black window shows.
+2. Choose a land at the top, and zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
+3. **Click** the map to set the start. It goes to the nearest road; hold **Alt** to place it exactly there.
+4. **Click** on for each waypoint, up to the end. A line shows the way that the autopilot will take between them.
+5. Correct it: **drag** a waypoint to move it, or the line to add one between. **Delete** removes the chosen waypoint, and **Ctrl+Z**
+   undoes.
+6. To end where you began, press **Loop**, or **Out and back** for the same way back.
+7. Look for **red** parts, which the autopilot cannot walk: the list on the right says why. Move or add a waypoint there.
+8. Set your speed at the bottom, to see how long the course takes, how far it is and how steep.
+9. Type a **Name** on the right, and a description if you like, and press **Save**.
+10. In the game, open Courses in the menu (F7). Your course is in the list, also if the game was already running. [Walk it](#walk-a-course)
+    like any other.
+11. Close the black window to quit the builder. Save first.
+
+**To change or delete a course:**
+
+1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
+2. Or choose one of the courses that the mod makes itself. It opens as a copy.
+3. Change it, and press **Save**.
+4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**Good to know:**
+
+- The map is the one that the game draws in its corner. *Where one can walk* shows the ground instead: dark parts are out of reach, and pale
+  water is shallow enough to walk through.
+- The line is the way that the autopilot will take, with the same setting for *Roads* or *Direct*. **Red** means that it cannot get there, and
+  the list says why. A leg can also be *Straight*: then the autopilot goes around nothing.
+- **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
+- The map shows all signposts, also those you have not found yet.
+- The builder is a web server for your own computer only: nothing goes to the internet.
+
+You can also write courses by hand, or get them from others: put the files in `Documents\WitcherRun\Courses`. They are in [GTBikeV](https://github.com/gtbikev/courses)'s
 format, with positions in the game's metres and one more field, `"World"`: `prolog_village` (White Orchard), `novigrad` (also Velen),
 `skellige`, `kaer_morhen` or `bob` (Toussaint).
 
@@ -120,9 +190,9 @@ rest becomes a second activity, and the distance on screen starts again from 0. 
 
 **This moves the treadmill.** It is off until you turn it on in two places:
 
-1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes,
-   which can take a few minutes, saves the one that works and turns on "Allow incline control". Or paste the code yourself.
-   Start with a low "never above". Keep the code secret.
+1. In the game's menu, under Bridge: with the belt stopped, choose "Find the activation code". It tries the known codes, which can take a
+   few minutes, saves the one that works and turns on "Allow incline control". Or paste the code yourself. Start with a low "never above".
+   Keep the code secret.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Velen is mostly flat. Skellige and Kaer Morhen are steep.
@@ -175,17 +245,24 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 14. The slope on screen makes sense in Skellige, and is about 0 on a bridge.
 15. Going to another land (Skellige, Toussaint) while following: places, courses and roads are that land's.
 
+16. The course builder's map and names fit the game, and a course made with it goes where its line went.
+
 ## How it knows the roads
 
 The mod reads the land from the game's bundles, without changing them: which ground can be walked on, how high it is, what it is painted with
 (roads have their own paints), and the nets that people use on bridges and in towns. Doors are left out. `Core/Bundle.cpp`
-and `Core/WalkMap.Load.cpp` have the formats. The signposts and their names come from the running game.
+and `Core/WalkMap.Load.cpp` have the formats. The signposts and their names come from the running game. The course builder takes them
+from the game's files: `Pins.cpp` and `GameText.cpp` have those formats, and
+`DrawnMap.cpp` that of the game's drawn map.
 
 ## How it is put together
 
 - `WitcherRun.dll`, a TW3SE plugin, has all the logic. It gives Lua one function, `w3.plugin.WitcherRun_Tick`, which takes the state of
   the game and answers with what to do and show, as JSON (`Core/Frame.h`).
 - `lua/`, the script, calls it in every frame. `game.lua` reads and changes the game, `way.lua` looks for a way around, and `draw.lua` draws.
+- The course builder is a program of its own that uses the mod's code for the map and the way. `src/CourseBuilder` reads and draws the game's lands;
+  the rest, with the page, is in [`mods/shared/course-builder`](../shared/course-builder), which CyberRun uses too. To try it
+  without your own files: `build\course-builder.exe --folder <any folder>`.
 
 ## Tests
 
@@ -200,4 +277,4 @@ bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bridge.exe`. `-NoPlugi
 ## Libraries
 
 [TW3SE](https://github.com/MaximdeWinter/TW3SE), whose headers the build downloads, is under the PolyForm Noncommercial licence: the built
-plugin may not be used commercially. nlohmann/json and zlib have licences of their own, which allow everything. The tests also use Lua.
+plugin may not be used commercially. nlohmann/json, zlib and cpp-httplib (only in the course builder) have licences of their own, which allow everything. The tests also use Lua.

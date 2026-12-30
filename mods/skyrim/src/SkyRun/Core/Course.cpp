@@ -21,6 +21,7 @@ namespace SkyRun
             auto j = json::parse(text);
             Course course;
             course.name = Text::Trim(j.at("Name").get<std::string>());
+            if (auto d = j.find("Description"); d != j.end() && d->is_string()) course.description = d->get<std::string>();
             course.start = Point(j.at("StartPoint"));
             for (auto& p : j.at("WayPointList"))
             {
@@ -33,6 +34,28 @@ namespace SkyRun
             return course.name.empty() || course.points.empty() ? std::nullopt : std::optional(course);
         }
         catch (const json::exception&) { return std::nullopt; }
+    }
+
+    std::string Course::Write(std::string_view old) const
+    {
+        // In steps of a centimetre: a float written in full looks like 12.300000190734863.
+        auto round = [](double v) { return std::round(v * 100) / 100; };
+        auto point = [&](const Vec3& p) { return nlohmann::ordered_json{ { "X", round(p.x) }, { "Y", round(p.y) }, { "Z", round(p.z) } }; };
+        if (old.starts_with("\xEF\xBB\xBF")) old.remove_prefix(3);
+        auto j = nlohmann::ordered_json::parse(old, nullptr, false);
+        if (!j.is_object()) j = nlohmann::ordered_json::object();
+        j["Name"] = name;
+        if (description.empty()) j.erase("Description");
+        else j["Description"] = description;
+        j["StartPoint"] = point(start);
+        auto& list = j["WayPointList"] = nlohmann::ordered_json::array();
+        for (auto& p : points)
+        {
+            auto& w = list.emplace_back(point(p.at));
+            if (!p.routed) w["Routed"] = "False"; // as GTBikeV writes it
+            if (p.range != WayPoint().range) w["CloseByRange"] = round(p.range);
+        }
+        return j.dump(2, ' ', false, nlohmann::json::error_handler_t::replace) + "\n";
     }
 
     std::vector<Course> Course::Load(const std::vector<std::filesystem::path>& folders)
@@ -67,7 +90,10 @@ namespace SkyRun
         }
         for (auto& course : courses)
             if (auto entry = entries.find(course.name); entry != entries.end())
-                course.description = entry->second.description, course.forRunning = entry->second.forRunning;
+            {
+                if (!entry->second.description.empty()) course.description = entry->second.description;
+                course.forRunning = entry->second.forRunning;
+            }
         std::ranges::sort(courses, {}, [](const Course& c) { return Text::Lower(c.name); });
         return courses;
     }

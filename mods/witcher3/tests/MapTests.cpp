@@ -42,7 +42,7 @@ static void WriteBundle(const std::filesystem::path& game, const std::string& na
 
 /// One tile of 125 m. Along its southern edge is a road. A wall from north to south leaves only the road free. In the north-west
 /// is a bridge, 20 m above the ground.
-static void WriteLand(const std::filesystem::path& game, size_t cut = 0)
+void WriteLand(const std::filesystem::path& game, size_t cut = 0)
 {
     constexpr int Side = 256;
     auto free = [](int x, int) { return x < 120 || x > 124; };
@@ -55,6 +55,7 @@ static void WriteLand(const std::filesystem::path& game, size_t cut = 0)
             for (int i = 0; i < 4; i++) four |= (free(x + i, y) || y < 14 ? 0 : 1) << i * 2;
             ground.Put(std::uint8_t(four));
         }
+    ground.data += "the real ones have more after that";
     for (int y = 0; y < Side; y++)
         for (int x = 0; x < Side; x++) heights.Put<std::uint16_t>(32768), paint.Put<std::uint16_t>(y < 12 ? 11 | 1 << 5 : 1 | 11 << 5);
 

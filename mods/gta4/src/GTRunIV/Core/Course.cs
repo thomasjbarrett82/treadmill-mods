@@ -40,7 +40,7 @@ public sealed class Course
     [DataMember(IsRequired = true)] public List<WayPoint> WayPointList { get; private set; } = new();
 
     // Set in Parse: the JSON reader skips the usual starting values.
-    public string Description { get; internal set; } = "";
+    [DataMember] public string Description { get; internal set; } = "";
 
     /// False only when the index says the course is not for running.
     public bool ForRunning { get; internal set; } = true;
@@ -52,7 +52,7 @@ public sealed class Course
     public static Course? Parse(string text)
     {
         var course = Json.Read<Course>(text);
-        if (course != null) (course.Description, course.ForRunning) = ("", true);
+        if (course != null) (course.Description, course.ForRunning) = (course.Description ?? "", true);
         return course is { WayPointList.Count: > 0, StartPoint: not null } && !string.IsNullOrWhiteSpace(course.Name)
             && course.WayPointList.All(w => w != null) ? course : null;
     }
@@ -115,7 +115,7 @@ public sealed class CourseLibrary
         foreach (var course in library.Courses)
             if (entries.TryGetValue(course.Name, out var entry))
             {
-                course.Description = entry.Description ?? "";
+                if (!string.IsNullOrEmpty(entry.Description)) course.Description = entry.Description!;
                 course.ForRunning = entry.Type == null || entry.Type.Contains("run");
             }
         library.Courses.Sort((a, b) => string.Compare(a.Name, b.Name, StringComparison.CurrentCultureIgnoreCase));

@@ -21,7 +21,10 @@ namespace SkyRun
         SubMenu(main, "Places", "Jump to a place.", places);
         FillPlaces();
         SubMenu(main, "Courses", "", courses);
-        courses.opening = [this] { FillCourses(); };
+        courses.opening = [this] {
+            navigator.courses = Course::Load(settings.CourseFolders()); // the course builder may have saved some
+            FillCourses();
+        };
         Button(main, "Wander", "Autopilot to one random place after another, outside the cities.", [this] { navigator.Wander(); });
         Button(main, "Stop course or wandering", "", [this] { navigator.StopCourse(); navigator.StopWandering(); });
         SubMenu(main, "World", "Weather and time of day.", world);

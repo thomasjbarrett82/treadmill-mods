@@ -33,6 +33,10 @@ public sealed class RoadFile : IRoadMap
     /// The roads that can be walked to. A few short ones lead nowhere.
     public int RoadCount => connected.Count;
     public int CrosswalkCount => nodes.Values.Count(n => !n.IsRoad);
+    public IEnumerable<RoadNode> Roads => connected.Select(id => nodes[id].Road);
+    /// Both ends of each part of a crosswalk.
+    public IEnumerable<(RoadNode A, RoadNode B)> Crosswalks => nodes.Values.Where(n => !n.IsRoad)
+        .SelectMany(n => n.Links.Where(id => nodes.TryGetValue(id, out var to) && !to.IsRoad).Select(id => (n.Road, nodes[id].Road)));
 
     public static RoadFile Load(string path) => Parse(File.ReadAllBytes(path));
 

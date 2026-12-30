@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <ModNamespace>RedDeadRun2</ModNamespace>
+  </PropertyGroup>
+  <Import Project="..\..\..\shared\course-builder\dotnet\CourseBuilder.props" />
+  <ItemGroup>
+    <!-- The mod's own code, so that the preview is the autopilot's own way. -->
+    <Compile Include="..\RedDeadRun2\Core\*.cs" Exclude="..\RedDeadRun2\Core\Bridge*.cs" LinkBase="Core" />
+  </ItemGroup>
+</Project>

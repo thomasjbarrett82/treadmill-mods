@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="token" content="{{token}}">
+<title>{{title}}</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <h1>Course builder</h1>
+  <label id="worlds"><span id="worldWord"></span> <select id="land"></select></label>
+  <label class="search">Go to <input id="search" type="search" autocomplete="off" role="combobox" aria-expanded="false" aria-controls="found"><ul id="found" role="listbox" hidden></ul></label>
+  <span class="gap"></span>
+  <button id="new">New</button>
+  <button id="open">Open…</button>
+  <button id="save" class="main">Save</button>
+</header>
+<main>
+  <div id="map">
+    <canvas id="canvas" tabindex="0" aria-label="Map. Click to add a waypoint."></canvas>
+    <div class="zoom"><button id="in" aria-label="Zoom in">+</button><button id="out" aria-label="Zoom out">−</button><button id="fit" title="Show the whole course">Fit</button></div>
+    <label class="look">Map <select id="look"></select></label>
+    <p id="notice" role="status"></p>
+  </div>
+  <aside>
+    <label>Name <input id="name" maxlength="80" autocomplete="off"></label>
+    <label>Description <textarea id="description" rows="2" maxlength="1000"></textarea></label>
+    <div class="tools">
+      <button id="undo" title="Ctrl+Z">Undo</button><button id="redo" title="Ctrl+Y">Redo</button>
+      <button id="loop" title="Adds the way back to the start">Loop</button><button id="back" title="Adds the same way back">Out and back</button>
+    </div>
+    <label class="line">Autopilot walks on <select id="walk"><option value="usual"></option><option value="direct">Direct</option></select></label>
+    <p class="hint" id="help">Click the map to set the start, then click on to add waypoints. They go to the nearest <span id="way"></span>; hold Alt to place one exactly. Drag a waypoint to move it, or drag the line to add one between.</p>
+    <ol id="points"></ol>
+  </aside>
+  <footer>
+    <dl>
+      <div><dt>In the game</dt><dd id="metres">–</dd></div>
+      <div><dt>On the belt</dt><dd id="belt">–</dd></div>
+      <div><dt>Time at <input id="mph" type="number" step="0.1"> <span id="unit"></span></dt><dd id="time">–</dd></div>
+      <div><dt>Climb</dt><dd id="climb">–</dd></div>
+      <div><dt>Steepest</dt><dd id="steepest">–</dd></div>
+    </dl>
+    <div id="chart"><canvas id="profile" role="img" aria-label="Height along the course"></canvas><span id="reading"></span></div>
+  </footer>
+</main>
+<dialog id="courses">
+  <h2>Open a course</h2>
+  <h3>Your courses</h3><ul id="mine"></ul>
+  <h3>From the mod<span id="where"></span></h3><p class="hint">Opens a copy that you can change and save as your own.</p><ul id="tours"></ul>
+  <form method="dialog"><button>Close</button></form>
+</dialog>
+<dialog id="ask"><p></p><form method="dialog"><button value="no">Cancel</button> <button value="yes" class="main"></button></form></dialog>
+<script src="app.js"></script>
+</body>
+</html>

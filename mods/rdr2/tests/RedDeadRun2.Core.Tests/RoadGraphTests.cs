@@ -106,4 +106,63 @@ public class RoadGraphTests
         new RoadWanderer(new RoadGraph(points)).Extend(nodes, 300, 1, 0);
         Assert.Equal(Enumerable.Range(0, nodes.Count).Select(i => 100f + 20 * i), nodes.Select(n => n.X));
     }
+
+    /// Only what is in the area that was asked for last is in memory, and only some frames later.
+    sealed class Streamed : IRoadPoints
+    {
+        public readonly Points All = new Points().Road(0, 0, 3000, 0).Road(1500, 0, 1500, 2000);
+        (float X1, float Y1, float X2, float Y2) area;
+        int frames;
+        public bool Never;
+
+        public bool Request(float x1, float y1, float x2, float y2)
+        {
+            if (area != (x1, y1, x2, y2)) (area, frames) = ((x1, y1, x2, y2), 0);
+            return ++frames > 3 && !Never;
+        }
+
+        public IEnumerable<RoadNode> Near(double x, double y, double? z) =>
+            frames <= 3 ? Enumerable.Empty<RoadNode>() : All.Near(x, y, z).Where(n => n.X >= area.X1 && n.X <= area.X2 && n.Y >= area.Y1 && n.Y <= area.Y2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)] // the game may never say that it is ready
+    public void A_survey_goes_through_the_whole_map(bool never)
+    {
+        var map = new Streamed { Never = never };
+        var survey = new RoadSurvey(map, map.Request, new[] { new Point { X = 100, Y = 30 }, new Point { X = 9000, Y = 9000 } });
+        double now = 0;
+        for (int frame = 0; !survey.Done; frame++)
+        {
+            Assert.True(frame < 200000, "It never ends");
+            if (frame % 300 > 295) // the autopilot is on for a moment
+            {
+                survey.Pause();
+                map.Request(8000, 8000, 8001, 8001);
+                continue;
+            }
+            int steps = 0;
+            survey.Tick(now += 0.05, () => steps++ < 5);
+        }
+        Assert.Equal(map.All.All.Select(n => n.Id).OrderBy(i => i), survey.Found.Select(n => n.Id).OrderBy(i => i));
+    }
+
+    [Fact]
+    public void The_road_map_is_saved_whole_or_refused()
+    {
+        string path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), Guid.NewGuid().ToString(), "roads.txt");
+        var a = new RoadNode(-5, 1.25f, -2000.5f, 3, 4, 5.4);
+        RoadBook.Write(path, new[] { (a, (IReadOnlyList<int>)new[] { 7, -9 }), (new RoadNode(7, 0, 0, 0), new int[0]) });
+        var read = RoadBook.Read(path);
+        Assert.Equal((2, -5, 1.25f, -2000.5f, 4.0, 5.4), (read.Count, read[0].Node.Id, read[0].Node.X, read[0].Node.Y, read[0].Node.Cost, read[0].Node.HalfWidth));
+        Assert.Equal(new[] { 7, -9 }, read[0].Links);
+        string text = System.IO.File.ReadAllText(path);
+        foreach (string bad in new[] { "", "roads 2 0\n", text.Substring(0, text.IndexOf("\n7") + 1), text.Replace("-2000.5", "x"), "roads 1 1\n5 1\n" })
+        {
+            System.IO.File.WriteAllText(path, bad);
+            Assert.Throws<System.IO.InvalidDataException>(() => RoadBook.Read(path));
+        }
+        System.IO.Directory.Delete(System.IO.Path.GetDirectoryName(path)!, true);
+    }
 }

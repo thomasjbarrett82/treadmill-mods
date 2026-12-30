@@ -2,6 +2,9 @@
 param([string]$GtaDir = "C:\Program Files (x86)\Steam\steamapps\common\Grand Theft Auto IV\GTAIV")
 $ErrorActionPreference = "Stop"
 if (Get-Process GTAIV -ErrorAction Ignore) { throw "GTA IV is running. Close it, then run this again." }
+$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar Games\GTA IV\GTRunIV"
+$builder = "$PSScriptRoot\..\shared\course-builder\install.ps1"
+& $builder -Check -ModFolder $modFolder
 if (-not (Test-Path "$GtaDir\GTAIV.exe")) { throw "GTA IV is not in $GtaDir. Add -GtaDir with the folder that has GTAIV.exe." }
 if (-not (Test-Path "$GtaDir\ScriptHookDotNet.asi")) { throw "ScriptHookDotNet is not in $GtaDir. Install it first: see Setup in README.md." }
 $bridge = Resolve-Path "$PSScriptRoot\..\..\bridge"
@@ -20,10 +23,10 @@ if ($LASTEXITCODE) { throw "Build failed." }
 $out = "$PSScriptRoot\src\GTRunIV\bin\Release\net48"
 New-Item -ItemType Directory -Force "$GtaDir\scripts" | Out-Null
 Copy-Item "$out\GTRunIV.net.dll" "$GtaDir\scripts\"
-$modFolder = Join-Path ([Environment]::GetFolderPath("MyDocuments")) "Rockstar Games\GTA IV\GTRunIV"
 $courses = "$modFolder\Courses"
 New-Item -ItemType Directory -Force $courses | Out-Null
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
+& $builder -ModFolder $modFolder -Project "$PSScriptRoot\src\CourseBuilder" -GameDir $GtaDir
 # Tell the mod where the bridge is.
 $ini = "$modFolder\GTRunIVConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

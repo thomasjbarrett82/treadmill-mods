@@ -41,14 +41,16 @@ namespace CyberRun
         /// Finds the way again from wherever the walker is now.
         void Replan() { sinceSearch = Stopwatch(); again = true; }
 
-    private:
         struct Plan
         {
             std::vector<Vec3> line;
             std::vector<int> way;
             std::string problem;
         };
+        /// The way that Next follows. Also for the course builder, so that it shows the same one.
         static Plan Search(std::shared_ptr<const WalkMap> map, Vec3 here, double heading, std::optional<Vec3> target, bool heightKnown, bool pavements, std::set<int> been, const std::atomic<bool>& cancel);
+
+    private:
         void Begin(const Vec3& here, double heading);
         void CancelSearch();
 

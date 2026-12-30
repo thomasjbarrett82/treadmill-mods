@@ -21,6 +21,7 @@ public sealed partial class ModMenu
     readonly ModSettings settings;
     readonly Navigator navigator;
     readonly Func<bool> isActive;
+    readonly MapSaver mapSaver;
     readonly Keyboard keyboard = new();
     Action<Keys>? takeKey; // waiting for a new key to be pressed
     Action? next; // what to do in the next Tick: a teleport has to wait for the game
@@ -29,10 +30,10 @@ public sealed partial class ModMenu
     bool repeated;
     readonly MenuPage main = new("Red Dead Run 2"), courses = new("Courses");
 
-    public ModMenu(ModSettings settings, Navigator navigator, Screen screen, Action<bool> setActive, Action discard, Func<bool> isActive, Action measure,
+    public ModMenu(ModSettings settings, Navigator navigator, Screen screen, Action<bool> setActive, Action discard, Func<bool> isActive, Action measure, MapSaver mapSaver,
         BridgeConfig config, BridgeHost host, Func<string> bridgeStatus)
     {
-        (this.settings, this.navigator, this.screen, this.isActive) = (settings, navigator, screen, isActive);
+        (this.settings, this.navigator, this.screen, this.isActive, this.mapSaver) = (settings, navigator, screen, isActive, mapSaver);
         (this.config, this.host, this.bridgeStatus) = (config, host, bridgeStatus);
         MenuPage options = new("Options"), incline = new("Incline control"), camera = new("Look around on autopilot"), places = new("Jump to a place"),
             world = new("Weather and time of day"), keys = new("Keys"), advanced = new("Advanced");
@@ -46,7 +47,11 @@ public sealed partial class ModMenu
         SubMenu(main, "Places", "Jump to a place.", places);
         FillPlaces(places);
         SubMenu(main, "Courses", "", courses);
-        courses.Opening = FillCourses;
+        courses.Opening = () =>
+        {
+            navigator.Library = CourseLibrary.Load(settings.AllCourseFolders); // the course builder may have saved some
+            FillCourses();
+        };
         Button(main, "Wander", "Autopilot to one random spot on the roads after another.", navigator.Wander);
         Button(main, "Stop course or wandering", "", () => { navigator.StopCourse(); navigator.StopWandering(); });
         SubMenu(main, "World", "Weather and time of day.", world);
@@ -226,6 +231,7 @@ public sealed partial class ModMenu
             SetFolders("");
             settings.Save();
         });
+        Button(menu, "Save the map for the course builder", "Do this once, before you first use the course builder. It takes some minutes, and waits while the autopilot is on.", mapSaver.Start);
         Text(menu, "Map latitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",
             () => settings.GpsLat.ToString(CultureInfo.InvariantCulture), t => Parse(t, 80) is { } v && Set(() => settings.GpsLat = v));
         Text(menu, "Map longitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",

@@ -4,12 +4,17 @@ Reads the treadmill over Bluetooth and passes its speed on to the game mods. It 
 
 ## Setup
 
-You need Windows 10 version 2004 or later, Bluetooth, and the .NET 10 SDK or later.
+For a game, follow the Setup of its [mod](../README.md) instead: its `deploy.ps1` builds the bridge too. To use the bridge by itself, you need Windows 10 version
+2004 or later, Bluetooth, and the .NET 10 SDK or later.
 
-```powershell
-dotnet run --project src\IFit.Cli -- scan           # shows the treadmill's address
-Copy-Item config.example.toml config.local.toml     # then set the address in it
-```
+1. Turn the treadmill on and close the iFit app.
+2. Open PowerShell in this folder and find the treadmill's address:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+3. If there is no `config.local.toml` yet, make one: `Copy-Item config.example.toml config.local.toml`
+4. Open it in a text editor and set `address`.
 
 ## Run
 
@@ -17,7 +22,7 @@ Copy-Item config.example.toml config.local.toml     # then set the address in it
 .\start.ps1          # add --sim to try it without the treadmill, or --log to record speed changes
 ```
 
-The GTA mods start the bridge by themselves, so you only need this for other uses.
+The mods start the bridge by themselves, so you only need this for other uses.
 
 Close the iFit app first, and wait for `[connected]`. **End** (in any window) or Ctrl+C stops it. Do not close its window
 while the treadmill is tilted: the incline would stay where it is.
