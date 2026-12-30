@@ -43,7 +43,7 @@ public sealed class GameServerTests : IDisposable
     {
         for (double end = now + seconds; now < end; now += 0.5)
         {
-            tracker.Update(new Sample(now, 7.2, 2, (long)(now * 2), 0));
+            tracker.Update(new Sample(now, 7.2, 2, (long)(now * 2), 0, 500 + now));
             Send(game, Move(slope));
             Thread.Sleep(1);
             server.Update(2);
@@ -169,6 +169,7 @@ public sealed class GameServerTests : IDisposable
         Pump(() => session.Metres == null);
         Assert.StartsWith("Activity saved: 2026-12-", session.Notice);
         Assert.Equal([".fit", ".tcx"], Directory.GetFiles(folder).Select(f => Path.GetExtension(f)!).Order());
+        Assert.Contains(System.Text.RegularExpressions.Regex.Matches(File.ReadAllText(Directory.GetFiles(folder, "*.tcx").Single()), "<Calories>(\\d+)<"), m => int.Parse(m.Groups[1].Value) is > 50 and < 500); // since the session began
         now += 6;
         Assert.Equal("", session.Notice);
     }

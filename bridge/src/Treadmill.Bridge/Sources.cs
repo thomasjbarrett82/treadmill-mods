@@ -174,6 +174,7 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
 /// Pretend treadmill: ramps from 0 to 9 mph and back, pauses, walks, loses contact, and repeats.
 sealed class SimSource(Action<Sample> onSample, Clock clock) : ISource
 {
+    const double KcalPerMetre = 0.07; // roughly right for 70 kg
     const double PeakKph = 14.5, RampS = 30, PauseS = 4, WalkS = 5, LostS = 5;
 
     readonly CancellationTokenSource stop = new();
@@ -204,7 +205,7 @@ sealed class SimSource(Action<Sample> onSample, Clock clock) : ISource
 
     async Task RunAsync()
     {
-        double start = clock(), last = start, metres = 0;
+        double start = clock(), last = start, metres = 0, climb = 0;
         try
         {
             while (true)
@@ -216,8 +217,10 @@ sealed class SimSource(Action<Sample> onSample, Clock clock) : ISource
                 if (state is var (kph, mode))
                 {
                     var sample = new Sample(now, kph, mode);
-                    metres += sample.BeltMps * (now - last);
-                    onSample(sample with { DistanceM = (long)metres, InclinePct = Volatile.Read(ref incline) });
+                    double walked = sample.BeltMps * (now - last), pct = Volatile.Read(ref incline);
+                    metres += walked;
+                    climb += walked * pct / 100;
+                    onSample(sample with { DistanceM = (long)metres, InclinePct = pct, Kcal = metres * KcalPerMetre, ClimbM = climb });
                 }
                 last = now;
             }

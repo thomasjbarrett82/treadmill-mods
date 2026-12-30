@@ -12,7 +12,8 @@ static class Clocks
 }
 
 /// One reading. Kph is the target speed: CurrentKph always reads 0 on our treadmill.
-sealed record Sample(double T, double Kph, int Mode, long? DistanceM = null, double? InclinePct = null)
+/// Kcal is the console's own estimate. It and ClimbM, the metres climbed, keep their values during a pause.
+sealed record Sample(double T, double Kph, int Mode, long? DistanceM = null, double? InclinePct = null, double? Kcal = null, double? ClimbM = null)
 {
     public const int Active = 2, Paused = 3, Warmup = 10;
 

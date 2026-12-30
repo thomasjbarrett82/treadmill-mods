@@ -97,7 +97,7 @@ sealed class GameSession(SpeedTracker tracker, Clock clock, string folder, ISour
             Tell("The treadmill refused the activation code, so there is no incline control. Find the code again in the Bridge menu.");
         }
         if (id == null) return;
-        trip.Update(tracker.Sample?.DistanceM, speed > 0, elapsed);
+        trip.Update(tracker.Sample?.DistanceM, speed > 0, elapsed, tracker.Sample?.Kcal, tracker.Sample?.ClimbM);
 
         // While the game is paused, or the character is busy, there is no slope to follow.
         double? slope = place is { } p && now - p.At < PlaceLifeS ? p.SlopePct : null;
@@ -108,7 +108,7 @@ sealed class GameSession(SpeedTracker tracker, Clock clock, string folder, ISour
         follower.Update(now, Math.Min(elapsed, 1), mode, speed > 0 && slope != null, slope ?? follower.GradePct, actual, wish.Strength, low, high);
 
         if (recorder == null || place is not { } at) return;
-        recorder.Update(utcNow(), elapsed, speed > 0, trip.Metres, speed, at.X, at.Y, at.Z, follower.GradePct);
+        recorder.Update(utcNow(), elapsed, speed > 0, trip.Metres, speed, at.X, at.Y, at.Z, follower.GradePct, trip.Kcal, trip.Climb);
         if (recorder.MovingSeconds - savedAt < AutosaveS) return;
         savedAt = recorder.MovingSeconds;
         Save();

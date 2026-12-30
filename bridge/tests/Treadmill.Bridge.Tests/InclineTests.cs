@@ -95,10 +95,12 @@ public class InclineTests
         fake.Set("Mode", 2);
         fake.Set("Distance", 54);
         fake.Set("CurrentIncline", 1);
+        fake.Set("Calories", 1024);
+        fake.Set("Unknown76", 19400);
         var before = State(fake);
         ITreadmill treadmill = new ReadOnlyTreadmill(client, 3, () => 7);
         await treadmill.ConnectAsync(default);
-        Assert.Equal(new Sample(7, 3.21, 2, 54, 1), await treadmill.ReadAsync());
+        Assert.Equal(new Sample(7, 3.21, 2, 54, 1, 1024, 1.94), await treadmill.ReadAsync());
         Assert.False(fake.Enabled);
         Assert.Equal(before.OrderBy(v => v.Key), State(fake).OrderBy(v => v.Key));
         Assert.False(treadmill is IInclineTreadmill);

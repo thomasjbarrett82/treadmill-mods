@@ -160,6 +160,12 @@ How it reads the treadmill:
   Limitation: it changes at once, while the belt takes time to catch up; the average hides part of that.
   The device may compute distance from the target too, so this does not prove the physical belt speed.
 - **Distance is `Distance`, in metres.** `CurrentDistance` drops to 0 during a pause, so it is not used.
+- **Calories are `Calories`** (checked on our treadmill, 2026-12-30): it matches the display, keeps its value during a pause and
+  goes back to 0 at a full stop (`Mode` 1). `CurrentCalories` drops to 0 whenever the belt is not moving, so it is not used.
+  They go into the FIT and TCX files only, not to the games.
+- **The climb is `Unknown76`**, in tenths of a millimetre (measured on our treadmill, 2026-12-30: 200 per metre at 2%). It matches the
+  display's vertical feet (19400 = 6.4 ft, shown as 6), follows the incline that was set, and keeps its value during a pause.
+  `Unknown75` read the same. Not yet seen: a full stop, and other inclines. It goes into the FIT file only, as total ascent; TCX has no field for it.
 - `speed_mps` is an exponential moving average over ~1 s.
 - **Belt-stopped detector:** idle as soon as a sample has `Kph` = 0 or a `Mode` that is not running (3 = pause,
   1 = idle, 8 = safety key missing). Going idle resets the average. No low-speed threshold is needed, so the

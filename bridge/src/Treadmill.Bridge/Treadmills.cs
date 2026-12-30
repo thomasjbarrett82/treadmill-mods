@@ -21,7 +21,10 @@ interface IInclineTreadmill : ITreadmill
 /// This exposes reads only, and connects without the activation code that unlocks control.
 class ReadOnlyTreadmill : ITreadmill
 {
-    static readonly string[] Reads = ["Kph", "Distance", "CurrentIncline", "Mode"];
+    /// The climb so far in tenths of a millimetre, going by our treadmill. Unknown75 read the same.
+    const string Climb = "Unknown76";
+    const double ClimbUnitsPerMetre = 10000;
+    static readonly string[] Reads = ["Kph", "Distance", "CurrentIncline", "Mode", "Calories", Climb];
 
     readonly TimeSpan timeout;
     readonly Clock clock;
@@ -48,7 +51,9 @@ class ReadOnlyTreadmill : ITreadmill
         var values = await Bounded(Client.ReadAsync(Reads));
         return new Sample(clock(), Convert.ToDouble(values["Kph"]), Convert.ToInt32(values["Mode"]),
             values.TryGetValue("Distance", out var metres) ? Convert.ToInt64(metres) : null,
-            values.TryGetValue("CurrentIncline", out var pct) ? Convert.ToDouble(pct) : null);
+            values.TryGetValue("CurrentIncline", out var pct) ? Convert.ToDouble(pct) : null,
+            values.TryGetValue("Calories", out var kcal) ? Convert.ToDouble(kcal) : null,
+            values.TryGetValue(Climb, out var climb) ? Convert.ToDouble(climb) / ClimbUnitsPerMetre : null);
     }
 
     /// The client limits the wait for a reply, but not for Windows to send the request.

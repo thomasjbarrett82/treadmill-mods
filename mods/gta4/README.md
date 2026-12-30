@@ -93,8 +93,9 @@ Each session with a minute or more of movement is saved to
 `Documents\Rockstar Games\GTA IV\GTRunIV\Activities` when you stop following, and once a minute until then.
 Distance and speed are the treadmill's. The route is the one you took in the game, placed on the Pacific Ocean.
 
-Each session is saved as both FIT and TCX. Import only one of the two, or the app may count the session twice. TCX
-requires calories, which are not measured, so they are 0.
+Each session is saved as both FIT and TCX. Import only one of the two, or the app may count the session twice.
+Calories are the treadmill's own estimate; if it reports none, they are 0 in the TCX file, which requires them.
+The FIT file also has the total ascent at the treadmill's incline, if it reports that. The altitude is the game's.
 
 The bridge does the recording, so a walk is also saved if the game crashes. If you restart the bridge during a walk, the
 rest becomes a second activity, and the distance on screen starts again from 0.

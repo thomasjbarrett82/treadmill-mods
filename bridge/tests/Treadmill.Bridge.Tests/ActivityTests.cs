@@ -18,6 +18,53 @@ public class ActivityTests
     }
 
     [Fact]
+    public void Trip_counts_calories_like_distance()
+    {
+        var trip = new Trip();
+        trip.Update(100, true, 1);
+        Assert.Null(trip.Kcal); // not every treadmill reports them
+        trip.Update(100, true, 1, 40); // burned before the session
+        Assert.Equal(0, trip.Kcal);
+        trip.Update(150, true, 1, 45.5);
+        trip.Update(150, false, 1, 45.5); // a pause keeps the counter
+        trip.Update(null, false, 1);
+        trip.Update(0, false, 1, 0); // a full stop resets it
+        trip.Update(10, true, 1, 2);
+        Assert.Equal(7.5, trip.Kcal);
+    }
+
+    [Fact]
+    public void Trip_counts_the_climb_like_distance()
+    {
+        var trip = new Trip();
+        trip.Update(100, true, 1, 40);
+        Assert.Null(trip.Climb); // not every treadmill reports it
+        trip.Update(100, true, 1, 40, 3); // climbed before the session
+        Assert.Equal(0, trip.Climb);
+        trip.Update(150, true, 1, 40, 5);
+        trip.Update(150, false, 1, 40, 5);
+        trip.Update(0, false, 1, 0, 0);
+        trip.Update(10, true, 1, 0, 0.5);
+        Assert.Equal(2.5, trip.Climb);
+    }
+
+    [Fact]
+    public void What_the_treadmill_does_not_report_is_left_out_of_the_fit_file()
+    {
+        var start = new DateTime(2026, 12, 26, 12, 0, 0, DateTimeKind.Utc);
+        var recorder = new ActivityRecorder(start, new GeoMap(0, 0));
+        for (int i = 1; i <= 100; i++) recorder.Update(start.AddSeconds(i), 1, true, i, 1, 0, 0, 0, 0);
+        var messages = new Dynastream.Fit.FitListener();
+        var decoder = new Dynastream.Fit.Decode();
+        decoder.MesgEvent += messages.OnMesg;
+        using var file = new MemoryStream(recorder.ToFit());
+        Assert.True(decoder.Read(file));
+        var (session, lap) = (messages.FitMessages.SessionMesgs.Single(), messages.FitMessages.LapMesgs.Single());
+        Assert.Equal(100f, session.GetTotalDistance());
+        Assert.Equal(new ushort?[4], new[] { session.GetTotalAscent(), session.GetTotalCalories(), lap.GetTotalAscent(), lap.GetTotalCalories() });
+    }
+
+    [Fact]
     public void Old_activities_are_deleted_and_nothing_else()
     {
         string folder = Path.Combine(Path.GetTempPath(), "gtrunv-" + Guid.NewGuid());
@@ -55,7 +102,7 @@ public class ActivityTests
         {
             bool moving = i is <= 2000 or > 3000;
             if (moving) metres += 2 * 0.05;
-            recorder.Update(start.AddSeconds(i * 0.05), 0.05, moving, metres, moving ? 2 : 0, i, -i, i < 100 ? -600 : 30, -2.5);
+            recorder.Update(start.AddSeconds(i * 0.05), 0.05, moving, metres, moving ? 2 : 0, i, -i, i < 100 ? -600 : 30, -2.5, metres / 10, metres / 20);
             if (i == 3500) recorder.EndLap();
             if (i == 1000) recorder.ToFit(); // an autosave must not disturb the recording
         }
@@ -93,6 +140,10 @@ public class ActivityTests
         Assert.Equal((ushort)2, session.GetNumLaps());
         Assert.Equal(300, fit.LapMesgs.Sum(l => l.GetTotalDistance()!.Value), 0);
         Assert.Equal(200, fit.LapMesgs.Sum(l => l.GetTotalElapsedTime()!.Value), 0);
+        Assert.Equal((ushort)30, session.GetTotalCalories());
+        Assert.Equal(new ushort?[] { 25, 5 }, fit.LapMesgs.Select(l => l.GetTotalCalories()));
+        Assert.Equal((ushort)15, session.GetTotalAscent());
+        Assert.Equal(15, fit.LapMesgs.Sum(l => l.GetTotalAscent()!.Value), 1.0);
         Assert.Single(fit.ActivityMesgs);
     }
 
@@ -110,7 +161,7 @@ public class ActivityTests
             {
                 bool moving = i is <= 100 or > 150;
                 if (moving) metres += 1.5;
-                recorder.Update(start.AddSeconds(i), 1, moving, metres, moving ? 1.5 : 0, i, -i, 30.25, 0);
+                recorder.Update(start.AddSeconds(i), 1, moving, metres, moving ? 1.5 : 0, i, -i, 30.25, 0, metres / 9);
                 if (i == 180) recorder.EndLap();
             }
             var file = System.Xml.Linq.XDocument.Load(new MemoryStream(recorder.ToTcx()));
@@ -121,6 +172,7 @@ public class ActivityTests
             var laps = activity.Elements(ns + "Lap").ToList();
             Assert.Equal(new[] { 2, 1 }, laps.Select(l => l.Elements(ns + "Track").Count())); // the stop splits the first lap
             Assert.Equal(new[] { 195.0, 30.0 }, laps.Select(l => (double)l.Element(ns + "DistanceMeters")!));
+            Assert.Equal(new[] { "22", "3" }, laps.Select(l => l.Element(ns + "Calories")!.Value)); // whole numbers only
             Assert.Equal(new[] { 130.0, 20.0 }, laps.Select(l => (double)l.Element(ns + "TotalTimeSeconds")!));
             var points = activity.Descendants(ns + "Trackpoint").ToList();
             Assert.Equal(150, points.Count);

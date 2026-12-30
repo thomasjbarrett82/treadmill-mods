@@ -26,13 +26,15 @@ public sealed class GeoMap
     public (double Lat, double Long) At(double x, double y) => (lat + y / MetresPerDegree, lon + x / longScale);
 }
 
-/// Records a run and writes it as a FIT or TCX activity. Distance and speed are the treadmill's.
+/// Records a run and writes it as a FIT or TCX activity. Distance, speed, calories and total ascent are the treadmill's;
+/// the altitude is the game's.
 public sealed class ActivityRecorder
 {
     sealed class Lap
     {
         public DateTime Start, End;
         public double Timer, Metres, MaxSpeed;
+        public double? Kcal, Climb; // null if unknown
         public readonly List<List<TcxPoint>> Tracks = new(); // a new one after each stop
     }
 
@@ -44,6 +46,7 @@ public sealed class ActivityRecorder
     DateTime now, nextRecord;
     bool moving, newTrack;
     double timer, metres, maxSpeed;
+    double? kcal, climb;
 
     public ActivityRecorder(DateTime utc, GeoMap map)
     {
@@ -55,7 +58,7 @@ public sealed class ActivityRecorder
 
     public double MovingSeconds => timer;
 
-    public void Update(DateTime utc, double elapsed, bool isMoving, double totalMetres, double mps, double x, double y, double z, double gradePct)
+    public void Update(DateTime utc, double elapsed, bool isMoving, double totalMetres, double mps, double x, double y, double z, double gradePct, double? totalKcal = null, double? totalClimb = null)
     {
         now = utc;
         if (isMoving != moving)
@@ -66,6 +69,16 @@ public sealed class ActivityRecorder
         }
         lap.Metres += totalMetres - metres;
         metres = totalMetres;
+        if (totalKcal is { } total)
+        {
+            lap.Kcal = (lap.Kcal ?? 0) + total - (kcal ?? 0);
+            kcal = total;
+        }
+        if (totalClimb is { } climbed)
+        {
+            lap.Climb = (lap.Climb ?? 0) + climbed - (climb ?? 0);
+            climb = climbed;
+        }
         if (!moving) return;
         timer += elapsed;
         lap.Timer += elapsed;
@@ -100,11 +113,11 @@ public sealed class ActivityRecorder
         {
             var l = all[i];
             file.Write(FitWriter.LapMessage, i, FitWriter.Time(l.End), 9, 1, FitWriter.Time(l.Start),
-                Scale((l.End - l.Start).TotalSeconds, 1000), Scale(l.Timer, 1000), Scale(l.Metres, 100), 1, 58);
+                Scale((l.End - l.Start).TotalSeconds, 1000), Scale(l.Timer, 1000), Scale(l.Metres, 100), Whole(l.Kcal), Whole(l.Climb), 1, 58);
         }
         double elapsed = (now - start).TotalSeconds;
         file.Write(FitWriter.Session, 0, time, 8, 1, FitWriter.Time(start), 1, 58, Scale(elapsed, 1000), Scale(timer, 1000),
-            Scale(metres, 100), Scale(timer > 0 ? metres / timer : 0, 1000, 0, 0, 65534), Scale(maxSpeed, 1000, 0, 0, 65534), 0, all.Count, 0);
+            Scale(metres, 100), Whole(kcal), Whole(climb), Scale(timer > 0 ? metres / timer : 0, 1000, 0, 0, 65534), Scale(maxSpeed, 1000, 0, 0, 65534), 0, all.Count, 0);
         file.Write(FitWriter.Activity, time, Scale(timer, 1000), 1, 0, 26, 1, time + (long)TimeZoneInfo.Local.GetUtcOffset(now).TotalSeconds);
         return file.ToFile();
     }
@@ -128,7 +141,7 @@ public sealed class ActivityRecorder
         static string Time(DateTime utc) => utc.ToString("yyyy-MM-dd'T'HH:mm:ss.fff'Z'", CultureInfo.InvariantCulture);
         static double Round(double value, int digits) => Math.Round(value, digits);
 
-        // The schema fixes the order of the elements and requires calories, which nobody has measured.
+        // The schema fixes the order of the elements and requires calories, so they are 0 if unknown.
         var document = new XDocument(new XElement(tcx + "TrainingCenterDatabase",
             new XElement(tcx + "Activities", new XElement(tcx + "Activity", new XAttribute("Sport", "Running"),
                 new XElement(tcx + "Id", Time(start)),
@@ -136,7 +149,7 @@ public sealed class ActivityRecorder
                     new XElement(tcx + "TotalTimeSeconds", Round(l.Timer, 2)),
                     new XElement(tcx + "DistanceMeters", Round(l.Metres, 2)),
                     new XElement(tcx + "MaximumSpeed", Round(l.MaxSpeed, 3)),
-                    new XElement(tcx + "Calories", 0),
+                    new XElement(tcx + "Calories", Scale(l.Kcal ?? 0, 1, 0, 0, 65534)),
                     new XElement(tcx + "Intensity", "Active"),
                     new XElement(tcx + "TriggerMethod", "Manual"),
                     l.Tracks.Select(track => new XElement(tcx + "Track", track.Select(p => new XElement(tcx + "Trackpoint",
@@ -151,6 +164,9 @@ public sealed class ActivityRecorder
         using (var writer = new StreamWriter(file, new UTF8Encoding(false))) document.Save(writer); // some importers stumble over a byte order mark
         return file.ToArray();
     }
+
+    /// 65535 is how FIT says that a value is missing.
+    static long Whole(double? value) => value is { } known ? Scale(known, 1, 0, 0, 65534) : 65535;
 
     static long Scale(double value, double scale, double offset = 0, long min = 0, long max = uint.MaxValue - 1) =>
         (long)Math.Max(min, Math.Min(max, Math.Round((value + offset) * scale)));
@@ -187,10 +203,10 @@ public sealed class FitWriter
     public static readonly Message Event = new(1, 21, (253, U32), (0, Enum), (1, Enum));
     /// time, lat, long, altitude, distance, speed, grade
     public static readonly Message Record = new(2, 20, (253, U32), (0, S32), (1, S32), (2, U16), (5, U32), (6, U16), (9, S16));
-    /// index, time, event, event type, start, elapsed, timer, distance, sport, sub sport
-    public static readonly Message LapMessage = new(3, 19, (254, U16), (253, U32), (0, Enum), (1, Enum), (2, U32), (7, U32), (8, U32), (9, U32), (25, Enum), (39, Enum));
-    /// index, time, event, event type, start, sport, sub sport, elapsed, timer, distance, average speed, top speed, first lap, laps, trigger
-    public static readonly Message Session = new(4, 18, (254, U16), (253, U32), (0, Enum), (1, Enum), (2, U32), (5, Enum), (6, Enum), (7, U32), (8, U32), (9, U32), (14, U16), (15, U16), (25, U16), (26, U16), (28, Enum));
+    /// index, time, event, event type, start, elapsed, timer, distance, calories, ascent, sport, sub sport
+    public static readonly Message LapMessage = new(3, 19, (254, U16), (253, U32), (0, Enum), (1, Enum), (2, U32), (7, U32), (8, U32), (9, U32), (11, U16), (21, U16), (25, Enum), (39, Enum));
+    /// index, time, event, event type, start, sport, sub sport, elapsed, timer, distance, calories, ascent, average speed, top speed, first lap, laps, trigger
+    public static readonly Message Session = new(4, 18, (254, U16), (253, U32), (0, Enum), (1, Enum), (2, U32), (5, Enum), (6, Enum), (7, U32), (8, U32), (9, U32), (11, U16), (22, U16), (14, U16), (15, U16), (25, U16), (26, U16), (28, Enum));
     /// time, timer, sessions, type, event, event type, local time
     public static readonly Message Activity = new(5, 34, (253, U32), (0, U32), (1, U16), (2, Enum), (3, Enum), (4, Enum), (5, U32));
 
