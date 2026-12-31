@@ -30,7 +30,8 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    and the protocol did not have to change. Tested in the game on 2026-12-30: see its [README](mods/gta4/README.md).
 7. **Written 2026-12-29:** SkyRun, for Skyrim Special Edition (SKSE, C++), in `mods/skyrim`, with everything GTRunIV has except
    sidewalks, crosswalks and the options about police and falling over. The real test of this design: the bridge and the protocol did
-   not have to change. Not yet tried in the game: see its [README](mods/skyrim/README.md).
+   not have to change. Tested in the game on 2026-12-30: see its [README](mods/skyrim/README.md). Decided then: looking around stays
+   third person only, and the mod says so on the screen in first person.
 8. **Written 2026-12-29:** CyberRun, for Cyberpunk 2077 2.51 (RED4ext plugin in C++ and a Cyber Engine Tweaks script), in
    `mods/cyberpunk`, with everything SkyRun has. The bridge and the
    protocol did not have to change. The mod walks through a simulated game and the real map in its tests. Not yet tried in the

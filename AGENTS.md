@@ -109,7 +109,7 @@ Platform constraints:
   token, and write only course files in their folder.
 - GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
 
-SkyRun, CyberRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
+CyberRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
 
 ## Domain facts
 

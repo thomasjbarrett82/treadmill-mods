@@ -10,7 +10,7 @@ namespace SkyRun
     static std::string Show(const Vec3& p) { return std::format("({:.0f}, {:.0f}, {:.0f})", p.x, p.y, p.z); }
 
     Navigator::Navigator(Mover& mover, const ModSettings& settings, Overlay& overlay)
-        : settings(settings), mover(mover), overlay(overlay), camera(settings), store(Folder::File(Folder::Progress))
+        : settings(settings), mover(mover), overlay(overlay), camera(settings, overlay), store(Folder::File(Folder::Progress))
     {
         guide.log = [this](const std::string& what) { log.Event(what); };
     }

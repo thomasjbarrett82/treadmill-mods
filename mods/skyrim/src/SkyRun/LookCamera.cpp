@@ -30,7 +30,18 @@ namespace SkyRun
     void LookCamera::Update(double elapsed)
     {
         auto state = ThirdPerson();
-        if (!state) return; // Tick gives up
+        if (!state) // Tick gives up
+        {
+            auto camera = RE::PlayerCamera::GetSingleton();
+            bool firstPerson = camera && camera->IsInFirstPerson();
+            if (!loose) Log(firstPerson ? "first person: not looking around" : "not in third person: not looking around");
+            if (firstPerson && settings.lookAround && !told)
+            {
+                told = true;
+                overlay.Notice("Looking around works only in third person. Switch the view (F, unless you changed the key).");
+            }
+            return;
+        }
         double walker = Game::Heading();
         // Keep the view still while the character turns under it.
         double turned = loose ? Angle::Difference(walker, body) : 0;

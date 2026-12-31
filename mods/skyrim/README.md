@@ -7,9 +7,8 @@ up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let
 marker or the road. Sessions are saved as FIT and TCX files. It is the Skyrim version of [GTRunV](../gta5/README.md) and
 [GTRunIV](../gta4/README.md).
 
-> **Not tried in the game yet.** It builds, and the parts that do not need the game are tested, including finding the way
-> over the game's own map. Movement, the camera, the keys, the menu and the drawing have not been run. **Save your game
-> first**, and see [To check in the game](#to-check-in-the-game).
+> **Tested in the game** on 2026-12-30. After a change or a game update, see [To check in the game](#to-check-in-the-game), and **save your
+> game first**. Looking around on autopilot works only in third person.
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
 
@@ -121,7 +120,7 @@ If you stop halfway, the course is listed with "Resume" the next time.
   way that can be walked. It never jumps down from a ledge.
 - **Show the path:** dots on the ground show where the autopilot is going, and a gold diamond marks the next waypoint.
 - **Places** in the menu takes you to a town, a city or a landmark. Its cell loads as after fast travel.
-- **Camera** in the menu: look around on autopilot, in third person. Every so often the camera glances to a side or up, for a few
+- **Camera** in the menu: look around on autopilot, **only in third person** (F switches the view). Every so often the camera glances to a side or up, for a few
   seconds; all of that can be changed. Move the camera yourself to take over. With "Look at sights" on, it often picks one of
   37 landmarks nearby, such as Dragonsreach, instead.
 - **Wander** sends the autopilot to one random place after another.
@@ -224,6 +223,7 @@ All logs are in `Documents\My Games\Skyrim Special Edition\SkyRun`, except SKSE'
 - **The character is faster or slower than it should be:** measure the speeds again. `speeds.csv` has the results.
 - **The autopilot gets stuck or goes round in circles:** `autopilot.log` records where it was going, every second. The
   previous session's is `autopilot.old.log`.
+- **It does not look around:** that works only on autopilot, in third person (F by default) and with the belt moving.
 - **The camera misbehaves on autopilot:** `camera.log` shows who had it, and when.
 - **The bridge does not start or stops:** the reason is on the screen and in `bridge.log`. If you started it yourself, check
   that `port` in its config matches the one in the Bridge menu.
@@ -238,7 +238,7 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 3. The character walks, jogs and sprints smoothly, and stops when the signal is lost.
 4. Your normal controls work as before once you stop following: walking speed, running and sprinting.
 5. The autopilot gets through a whole course, on the road, and the dots lie on the ground.
-6. The camera stays behind the character on autopilot, looks around without jerks, and gives control back.
+6. In third person, the camera stays behind the character on autopilot, looks around without jerks, and gives control back.
 7. Jumping to a place and starting a course do not drop the character through the ground.
 8. Typing the treadmill's address does nothing in the game.
 9. Loading another saved game while walking stops the walk, and nothing of the mod stays behind.
