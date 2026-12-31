@@ -1,7 +1,6 @@
 #include "Core/BridgeHost.h"
 
 #include <Windows.h>
-#include <shellapi.h>
 
 namespace WitcherRun
 {
@@ -155,17 +154,19 @@ namespace WitcherRun
         Say("Starting the bridge");
         std::filesystem::create_directories(how.output.parent_path(), error);
         Forget();
-        // Through the shell, so that the bridge does not inherit the game's open files and connections.
-        auto arguments = how.Arguments(GetCurrentProcessId(), findCode);
+        // Without a window, not just with a hidden one: we start before the game has its own, and the bridge's could keep the focus from it.
+        // It does not inherit the game's open files and connections.
+        auto command = std::format(L"\"{}\" {}", how.program.native(), how.Arguments(GetCurrentProcessId(), findCode));
         auto folder = how.program.parent_path();
-        SHELLEXECUTEINFOW info{ sizeof info };
-        info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_FLAG_NO_UI | SEE_MASK_NOASYNC;
-        info.lpFile = how.program.c_str();
-        info.lpParameters = arguments.c_str();
-        info.lpDirectory = folder.c_str();
-        info.nShow = SW_HIDE;
-        if (!ShellExecuteExW(&info) || !info.hProcess) { Say(std::format("Bridge: Windows cannot start it (error {})", GetLastError())); return; }
-        process = info.hProcess;
+        STARTUPINFOW info{ .cb = sizeof info, .dwFlags = STARTF_FORCEOFFFEEDBACK };
+        PROCESS_INFORMATION started{};
+        if (!CreateProcessW(how.program.c_str(), command.data(), nullptr, nullptr, FALSE, CREATE_NO_WINDOW, nullptr, folder.c_str(), &info, &started))
+        {
+            Say(std::format("Bridge: Windows cannot start it (error {})", GetLastError()));
+            return;
+        }
+        CloseHandle(started.hThread);
+        process = started.hProcess;
         hasProcess = true;
     }
 

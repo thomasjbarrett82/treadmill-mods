@@ -7,9 +7,8 @@ run from 4.1 and a sprint from 8. Steer with the mouse, or let the autopilot fol
 road. Sessions are saved as FIT and TCX files. It is the Witcher version of [GTRunV](../gta5/README.md),
 [GTRunIV](../gta4/README.md), [SkyRun](../skyrim/README.md) and [CyberRun](../cyberpunk/README.md).
 
-> **Not tried in the game yet.** It builds, and everything but the last step into the game is tested: the mod walks through a
-> simulated game, and finds its way over the real maps. The calls to the game itself, the camera and the drawing have not been
-> run. **Save your game first**, and see [To check in the game](#to-check-in-the-game).
+> **Tested in the game** on 2026-12-30. After a change or a game update, see [To check in the game](#to-check-in-the-game), and **save your
+> game first**.
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
 

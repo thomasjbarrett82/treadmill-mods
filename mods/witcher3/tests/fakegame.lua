@@ -13,6 +13,7 @@ fake = {
     land = "levels\\novigrad\\novigrad.w2w", area = "AN_NMLandNovigrad",
     mainMenu = false, paused = false, menu = false, scene = false, fading = false, horse = false, dead = false, state = "Exploration", overlay = false,
     walkToggle = false, sprintToggle = false, sprinting = false, wall = nil, pin = nil, blocked = false,
+    asks = 0,
     people = {}, -- { x, y, radius, how fast it goes east and north }
     causers = {}, nextCauser = 1, attitude = "player", immortal = "AIM_None", stamina = 50, weather = "", hour = 8,
     jumps = 0, falls = false, printed = "", drawn = {}, dots = 0, clock = 100, asked = 0, broken = false,
@@ -99,7 +100,10 @@ function fake.look() -- to the right of where he goes
 end
 
 function fake.frame()
+    fake.found = nil
+    fake.asks = 0 -- slow questions in one frame
     for f in pairs(ticks) do f() end
+    fake.mostAsks = math.max(fake.mostAsks or 0, fake.asks)
     fake.drawn, fake.dots = {}, 0
     for f in pairs(draws) do f() end
 end
@@ -168,6 +172,7 @@ local maps = strict("map manager", {
 local land = strict("world", {
     NavigationLineTest = function(_, a, b, radius, ignoreObstacles, noEndpointZ, filter)
         isPosition(a) isPosition(b)
+        fake.asks = fake.asks + 1
         assert(radius > 0 and ignoreObstacles == false and noEndpointZ == false and filter == false)
         if not fake.wall then return true end
         -- Whether the line crosses the wall.
@@ -192,27 +197,36 @@ local game = strict("theGame", {
 
 print = function(...) fake.printed = fake.printed .. table.concat({ ... }, " ") .. "\n" end
 
+local isActor = {}
+local function actorsInRange(center, range, most, tag, alive)
+    fake.looks = (fake.looks or 0) + 1
+    assert(center == player and range > 0 and most > 0 and tag == "" and alive == true and not fake.noNear, "no search")
+    local all = { player }
+    for _, p in ipairs(fake.people) do
+        p.actor = p.actor or strict("actor", {
+            GetRadius = function() return p[3] end,
+            GetWorldPosition = function() fake.asks = fake.asks + 1 return vector(p[1], p[2], fake.z) end,
+            GetMovingAgentComponent = function() return strict("mover", { GetVelocity = function() return vector(p[4] or 0, p[5] or 0, 0) end }) end,
+            IsHorse = p.horse and function() return true end or function() error("no such function") end,
+        })
+        isActor[p.actor] = true
+        if not p.dead and math.sqrt((p[1] - fake.x) ^ 2 + (p[2] - fake.y) ^ 2) < range then all[#all + 1] = p.actor end
+    end
+    fake.found = all
+    -- One of the game's arrays: it has a length and elements, and no more.
+    return setmetatable({}, { __len = function() assert(fake.found == all) return #all end, __index = function(_, i) assert(fake.found == all and all[i], "not in the array") return all[i] end })
+end
+
 w3 = strict("w3", {
     plugin = strict("plugin", { WitcherRun_Tick = WitcherRun_Tick }),
     mod = function(about) assert(about.name == "WitcherRun" and about.tw3se) end,
     player = function() return not fake.mainMenu and player or nil end,
-    near = function(range, class)
-        assert(range > 0 and class == "CActor" and not fake.noNear, "no near")
-        local all = { player }
-        for _, p in ipairs(fake.people) do
-            p.actor = p.actor or strict("actor", {
-                IsAlive = function() return not p.dead end, GetRadius = function() return p[3] end, GetWorldPosition = function() return vector(p[1], p[2], fake.z) end,
-                IsHorse = p.horse and function() return true end or function() error("no such function") end,
-            })
-            if math.sqrt((p[1] - fake.x) ^ 2 + (p[2] - fake.y) ^ 2) < range then all[#all + 1] = p.actor end
-        end
-        return all
-    end,
     addr = function(object) return tostring(object) end,
-    valid = function(object) return object == player end,
+    valid = function(object) return object == player or isActor[object] == true end,
     global = function(name) return strict("globals", { theGame = game, theInput = input })[name] end,
     call = function(name, ...)
         return strict("functions", {
+            GetActorsInRange = actorsInRange,
             GameTimeHours = function(time) assert(time == "now" and not fake.broken, "the game is broken") return fake.hour end,
             GetLocStringByKeyExt = function(key) return key == "map_location_crossroads" and "Crossroads" or key == "map_location_mill" and "The Mill" or "" end,
         })[name](...)
@@ -239,7 +253,10 @@ w3 = strict("w3", {
     }),
     world = strict("w3.world", {
         path = function() return fake.land end,
-        nav_z = function(p, below, above) isPosition(p) assert(below > 0 and above > 0) return heightAt(p.X, p.Y) end,
+        nav_z = function(p, below, above) isPosition(p) assert(below > 0 and above > 0)
+            local z = heightAt(p.X, p.Y)
+            return z >= p.Z - below and z <= p.Z + above and z or nil
+        end,
         trace = function(a, b)
             isPosition(a) isPosition(b)
             if math.abs(a.X - b.X) > 0.01 or math.abs(a.Y - b.Y) > 0.01 then if fake.blocked then return true, vector(a.X, a.Y, a.Z) end return false end -- a look at something

@@ -179,6 +179,9 @@ namespace WitcherRun
         PrepareMap();
         mover.Walk(pace);
         sidestep.Learn(mover.Now().elapsed, mover.Now().around);
+        // The player would see that as a stutter. The script's clock ticks only every 16 ms, so less than two ticks may be nothing.
+        if (auto& around = mover.Now().around; around && around->slowest > 20)
+            log.Event(std::format("looking around took {:.1f} ms in one frame, for the {}; {} near", around->slowest, around->what, around->walkers.size()));
         Target target;
         if (autopilot) target = Find();
         if (!autopilot) // not else: arriving switches it off
@@ -212,7 +215,7 @@ namespace WitcherRun
         {
             double to = Angle::Of(way.x, way.y), heading = sidestep.Steer(here, to, pace.GameMps());
             mover.Face(heading);
-            orders.feel = sidestep.Ask(to, way.Flat(), pace.GameMps());
+            orders.feel = sidestep.Ask(here, to, way.Flat(), pace.GameMps());
             if (sidestep.Aside() && !wasAside) log.Event("something is in the way: going around it");
         }
         steered = !detour && stuck == 0; // otherwise keep the eyes on the way

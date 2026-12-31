@@ -2,11 +2,12 @@
 
 namespace WitcherRun
 {
-    static constexpr double Every = 0.2;     // seconds between questions
+    static constexpr double Every = 2;       // seconds between questions. More often made the game slower
+    static constexpr double Takes = 0.5;     // seconds until the answer: the script looks a little in each frame
     static constexpr double Ahead = 3;       // seconds that we look ahead
     static constexpr double Own = 0.4, Room = 0.3; // metres: Geralt's radius, and what to leave between him and others
     static constexpr double Most = 80, Step = 10;  // degrees aside
-    static constexpr double Stale = 1;       // seconds
+    static constexpr double Stale = 2 * Every; // seconds
     static constexpr double Patience = 8, Rest = 6; // seconds aside without a break: then this leads nowhere, so go straight for a while
 
     void Sidestep::Learn(double seconds, const std::optional<Surroundings>& found)
@@ -17,13 +18,14 @@ namespace WitcherRun
         for (auto& [id, k] : known) k.age += seconds, k.fresh = false;
         if (found)
         {
-            sinceFound = 0;
-            free = found->free, freeHeading = askedHeading;
+            sinceFound = 0, waiting = false;
+            free = found->free, freeHeading = askedHeading, freeFrom = askedFrom, freeReach = askedReach;
             for (auto& w : found->walkers)
             {
                 auto [it, isNew] = known.try_emplace(w.id, Known{ w, {}, 0, true });
                 auto& k = it->second;
-                if (!isNew && k.age > 0.02)
+                if (w.velocity) k.velocity = *w.velocity;
+                else if (!isNew && k.age > 0.02)
                 {
                     Vec3 moves = (w.at - k.walker.at) * float(1 / k.age);
                     if (moves.Flat() > 15) moves = {}; // it was put elsewhere
@@ -36,13 +38,24 @@ namespace WitcherRun
         if (sinceFound > Stale) known.clear(), free.clear();
     }
 
-    std::optional<Sidestep::Question> Sidestep::Ask(double heading, double metres, double speed)
+    std::optional<Sidestep::Question> Sidestep::Ask(const Vec3& here, double heading, double metres, double speed)
     {
-        if (sinceAsked < Every) return std::nullopt;
-        sinceAsked = 0;
-        askedHeading = heading;
         // Not further than the point on the way that we walk to: behind it the way may turn.
-        return Question{ heading, std::clamp(metres, 1.0, 1.5 + std::min(speed, 8.0) * 0.6), std::clamp(speed * (Ahead + 1), 6.0, 20.0) };
+        careFor = std::clamp(metres, 1.0, 1.5 + std::min(speed, 8.0) * 0.6);
+        if (sinceAsked < (waiting ? Stale : Every)) return std::nullopt; // no answer may ever come, if a game was loaded
+        sinceAsked = 0, waiting = true;
+        // It has to do until the next answer, and we walk on meanwhile.
+        askedHeading = heading, askedFrom = here, askedReach = std::min(careFor + speed * (Every + Takes), 20.0);
+        return Question{ heading, askedReach, std::clamp(speed * (Ahead + Every) + 3, 8.0, 30.0) };
+    }
+
+    bool Sidestep::Blocked(const Vec3& at) const
+    {
+        Vec3 way = at - freeFrom;
+        double metres = way.Flat();
+        if (metres < 0.3 || metres > freeReach) return false;
+        long i = std::lround(Angle::Difference(Angle::Of(way.x, way.y), freeHeading) / Surroundings::Apart) + Surroundings::Rays / 2;
+        return i >= 0 && i < Surroundings::Rays && metres > free[size_t(i)] * freeReach;
     }
 
     double Sidestep::Cost(const Vec3& here, double heading, double speed) const
@@ -61,10 +74,13 @@ namespace WitcherRun
         }
         if (free.size() == Surroundings::Rays)
         {
-            double ray = Angle::Difference(heading, freeHeading) / Surroundings::Apart + Surroundings::Rays / 2;
-            int i = int(std::lround(ray));
-            double part = i < 0 || i >= Surroundings::Rays ? 0.5 : free[size_t(i)];
-            cost += part >= 1 ? 0 : part >= 0.5 ? 0.7 : 1.5;
+            Vec3 way{ float(std::sin(Angle::Rad(heading))), float(std::cos(Angle::Rad(heading))), 0 };
+            for (double metres = 0.5; metres <= careFor; metres += 0.5)
+                if (Blocked(here + way * float(metres)))
+                {
+                    cost += 1.5 - metres / careFor;
+                    break;
+                }
         }
         return cost;
     }

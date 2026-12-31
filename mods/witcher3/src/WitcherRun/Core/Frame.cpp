@@ -45,7 +45,14 @@ namespace WitcherRun
         {
             s.around.emplace();
             if (auto w = n->find("walkers"); w != n->end() && w->is_array())
-                for (auto& one : *w) s.around->walkers.push_back({ one.at(0).get<int>(), Point(Json::array({ one.at(1), one.at(2), one.at(3) })), one.at(4).get<double>() });
+                for (auto& one : *w)
+                {
+                    Walker walker{ one.at(0).get<int>(), Point(Json::array({ one.at(1), one.at(2), one.at(3) })), one.at(4).get<double>(), {} };
+                    if (one.size() > 6) walker.velocity = Vec3{ one.at(5).get<float>(), one.at(6).get<float>(), 0 };
+                    s.around->walkers.push_back(walker);
+                }
+            s.around->slowest = n->value("slowest", 0.0);
+            s.around->what = n->value("what", "");
             if (auto f = n->find("free"); f != n->end() && f->is_array())
                 for (auto& part : *f) s.around->free.push_back(part.get<double>());
         }

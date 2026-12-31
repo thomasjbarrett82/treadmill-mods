@@ -464,6 +464,44 @@ TEST("Walks around people and beasts without touching them")
         }
 }
 
+TEST("Looks around a little in each frame, also in a crowd")
+{
+    FakeGame game("", "Z:/missing", North);
+    game.Menu({ "Courses", "North" });
+    game.Run(3);
+    game.Do("for i = 1, 40 do fake.people[i] = { 5 + i % 8, i / 2, 0.4 } end fake.wall = 30");
+    game.Press(Keys::Delete);
+    game.Belt(4);
+    game.Do("fake.mostAsks = 0");
+    game.Press(Keys::Home);
+    game.Run(8);
+    CHECK(game.Number("looks") >= 3);
+    BETWEEN(game.Number("mostAsks"), 1, 5);
+}
+
+TEST("Walks straight up and down stairs, and still sees a wall there")
+{
+    for (double slope : { 0.5, -0.5, 0.7 })
+        for (double mph : { 3.0, 9.0 })
+        {
+            FakeGame game("", "Z:/missing", North);
+            game.Menu({ "Courses", "North" });
+            game.Run(3);
+            game.Do(std::format("fake.slope = {} fake.floor = 0", slope));
+            game.Press(Keys::Delete);
+            game.Belt(mph);
+            game.Press(Keys::Home);
+            double aside = 0;
+            for (int i = 0; i < 60 && game.Number("y") < 25; i++) game.Run(0.2, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+            CHECK(game.Number("y") > 12);
+            BETWEEN(aside, 0, 0.3);
+            CHECK(Files::Read(game.folder / Folder::Autopilot)->find("something is in the way") == std::string::npos);
+            game.Do("fake.wall = fake.y + 10");
+            game.Run(8);
+            CHECK(Files::Read(game.folder / Folder::Autopilot)->find("something is in the way") != std::string::npos);
+        }
+}
+
 TEST("Walks straight on when nobody is in the way, and when it cannot find out")
 {
     for (auto what : { "fake.people = { { 3, 25, 0.4 }, { -2.5, 30, 0.4 }, { 0, 24, 0, dead = true } }", "fake.noNear = true" })
@@ -479,6 +517,7 @@ TEST("Walks straight on when nobody is in the way, and when it cannot find out")
         double aside = 0;
         game.Run(14, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
         CHECK(game.Number("y") > 20);
+        if (what[5] == 'p') BETWEEN(game.Number("looks"), 5, 9); // in 14 s: looking makes the game slower
         BETWEEN(aside, 0, 0.3);
         CHECK((game.Get("fake.printed").get<std::string>().find("cannot see") != std::string::npos) == (what[5] == 'n'));
     }

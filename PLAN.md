@@ -42,15 +42,20 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    - Routes come from the lanes of the game's crowds and traffic, as the game's navigation mesh is only loaded near the player.
 9. **Written 2026-12-29:** WitcherRun, for The Witcher 3 remastered 5.02 (a TW3SE plugin in C++ and its Lua script), in `mods/witcher3`, with
    everything CyberRun has. The bridge and the protocol did not have to change. The mod walks through a simulated game and the real
-   maps in its tests. Not yet tried in the game: see its [README](mods/witcher3/README.md). Decided on the way:
+   maps in its tests. Tested in the game on 2026-12-30: see its [README](mods/witcher3/README.md). Decided on the way:
    - Movement is the controller's stick, answered by a hook on the game's own input function, with the speed set through the animation
      speed. No key presses, and the camera is turned through the game's camera functions.
    - Routes come from the game's cooked walkable ground and nets, with the roads recognised by the paint on the terrain.
      **Fixed 2026-12-30, after a run in Toussaint:** the nets also cover the woods around villages and castles, and counted as streets, so the
      autopilot cut through them. Roads now also come from the game's drawn map (`Core/DrawnRoads.cpp`), as some have no paint and some fields do.
-     Of the ways between signposts in Toussaint, 6% are now over open ground instead of 16%. Not yet tried in the game.
+     Of the ways between signposts in Toussaint, 6% are now over open ground instead of 16%. In the game it follows the roads better.
    - **Added 2026-12-30:** the autopilot steps aside for people, beasts, carts and fences (`Core/Sidestep.cpp`, `lua/near.lua`) instead of pushing against
-     them. The script looks five times a second. Not yet tried in the game: in the first run it stood still against someone for 5 s.
+     them. In the first run it stood still against someone for 5 s. The script looked five times a second, which seemed to slow the
+     game, so now it looks once every 2 s, further ahead, and the plugin remembers where things were. That made the game stutter
+     every 2 s, so now each look is spread over many frames and uses the game's own search for people. If a frame still takes over 20 ms,
+     `autopilot.log` says for what ("looking around took"). Tested in the game: no more stutter.
+     On steep stairs it took the way ahead for blocked and weaved, as it looked for the ground too near to its own height; now it follows
+     the slope. That last fix is only tested in the simulated game.
    - Places are the game's own signposts, asked from the running game, and courses are made from them. So no courses are shipped, and
      every land has some.
    - **Added 2026-12-30:** a course builder outside the game (`src/CourseBuilder`): a program that reads the game's files and shows a map in the
