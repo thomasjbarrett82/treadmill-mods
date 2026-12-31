@@ -1,6 +1,7 @@
 #include "Core/Archive.h"
 
 #include <fstream>
+#include <memory>
 
 #include <Windows.h>
 
@@ -130,9 +131,16 @@ namespace CyberRun
         using Decompress = std::int64_t(const void* from, std::int64_t fromSize, void* to, std::int64_t toSize, int fuzzSafe, int checkCrc, int verbosity,
             void* base, std::int64_t baseSize, void* callback, void* callbackData, void* memory, std::int64_t memorySize, int phase);
         auto decompress = library ? reinterpret_cast<Decompress*>(GetProcAddress(library, "OodleLZ_Decompress")) : nullptr;
-        if (!decompress) return std::nullopt;
+        using MemoryNeeded = std::int64_t(int compressor, std::int64_t size);
+        auto memoryNeeded = library ? reinterpret_cast<MemoryNeeded*>(GetProcAddress(library, "OodleLZDecoder_MemorySizeNeeded")) : nullptr;
+        if (!decompress || !memoryNeeded) return std::nullopt;
+        // Oodle must get its working memory from us: the game stops itself if Oodle allocates any.
+        auto memorySize = memoryNeeded(-1, -1); // enough for every compressor and size
+        if (memorySize <= 0 || memorySize > Largest) return std::nullopt;
+        auto memory = std::make_unique_for_overwrite<std::uint8_t[]>(size_t(memorySize));
         std::vector<std::uint8_t> result(size);
-        auto done = decompress(packed.data() + 8, std::int64_t(packed.size() - 8), result.data(), size, 1, 0, 0, nullptr, 0, nullptr, nullptr, nullptr, 0, 3);
+        auto done = decompress(packed.data() + 8, std::int64_t(packed.size() - 8), result.data(), size, 1, 0, 0, nullptr, 0, nullptr, nullptr,
+            memory.get(), memorySize, 3);
         return done == size ? std::optional(std::move(result)) : std::nullopt;
     }
 

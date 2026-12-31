@@ -75,6 +75,7 @@ struct FakeGame
     lua_State* lua = luaL_newstate();
     double mph = 0;
     std::string received;
+    bool mayPrint = false;
 
     explicit FakeGame(std::string settings = "", const std::filesystem::path& game = "Z:/missing", const char* course = nullptr)
     {
@@ -135,7 +136,7 @@ struct FakeGame
             if (sinceSaid.Seconds() > 0.2) sinceSaid.Restart(), Say();
             Do(std::format("fake.forward, fake.sprint = {}, {} fake.turn[2] = {} fake.turn[1] = fake.turn[1] or 0 fake.step({})", input.forward != 0, input.sprint != 0, std::exchange(input.turned, 0), Frame));
             Do(std::format("fake.drawn = {{}} events.onUpdate({}) events.onDraw()", Frame));
-            EQUAL("", Get("fake.printed").get<std::string>());
+            if (!mayPrint) EQUAL("", Get("fake.printed").get<std::string>());
             each();
         }
         Take();
@@ -207,6 +208,8 @@ TEST("Walks, jogs and sprints at the belt's pace, and stops with it")
         BETWEEN(game.Number("speed") * MphPerMps, 2.9, 3.1);
         CHECK(game.Shows("3.0 mph") && game.Shows("Walk"));
         CHECK(game.Get("fake.invisible") == true && game.Get("fake.god") == true && game.Number("stamina") == 100);
+        game.Do("fake.carHits()");
+        EQUAL(0.0, game.Number("knocked")); // stays up
         game.Belt(6);
         game.Run(10);
         BETWEEN(game.Number("speed") * MphPerMps, 8.2, 8.7);
@@ -215,6 +218,14 @@ TEST("Walks, jogs and sprints at the belt's pace, and stops with it")
         game.Run(10);
         CHECK(game.Get("fake.sprinting") == true);
         BETWEEN(game.Number("speed") * MphPerMps, 13.1, 13.9);
+        game.Belt(6);
+        double slowest = 99;
+        game.Run(1.5, [&] { slowest = std::min(slowest, game.Number("speed") * MphPerMps); });
+        CHECK(game.Get("fake.sprinting") == false); // jogs again, without stopping for it
+        CHECK(slowest > 6);
+        game.Belt(9);
+        game.Run(5);
+        CHECK(game.Get("fake.sprinting") == true);
         game.Belt(2);
         game.Run(10);
         CHECK(game.Get("fake.sprinting") == false);
@@ -226,6 +237,8 @@ TEST("Walks, jogs and sprints at the belt's pace, and stops with it")
         CHECK(game.Get("fake.invisible") == true);
         game.Press(Keys::End);
         CHECK(game.Get("fake.invisible") == false && game.Get("fake.god") == false);
+        game.Do("fake.carHits()");
+        EQUAL(1.0, game.Number("knocked")); // the game's own way again
         CHECK(!game.Shows("mph"));
         CHECK(game.received.find(R"("begin_session")") != std::string::npos && game.received.find(R"("end_session")") != std::string::npos);
         // Never anything about the belt.
@@ -406,6 +419,149 @@ TEST("Asks the game for a way around when it is stuck")
     game.Run(70);
     CHECK(game.Number("paths") >= 1);
     CHECK(game.Number("y") > 50);
+}
+
+TEST("Waits while the game takes no keys, without hopping ahead or turning wildly afterwards")
+{
+    FakeGame game("", "Z:/missing", R"({"Name":"Wall","StartPoint":{"X":0,"Y":0,"Z":0},"WayPointList":[{"X":0,"Y":600,"Z":0,"Routed":false,"CloseByRange":5}]})");
+    game.Menu({ "Courses", "Wall" });
+    game.Press(Keys::Delete);
+    game.Belt(3);
+    game.Press(Keys::Home);
+    game.Run(8);
+    game.Do("fake.yaw = 20"); // so that it has learnt the mouse
+    game.Run(5);
+    double jumps = game.Number("jumps"), y = game.Number("y");
+    game.Do("fake.deaf = true");
+    game.Run(50);
+    EQUAL(jumps, game.Number("jumps"));
+    BETWEEN(game.Number("y") - y, 0, 1);
+    CHECK(game.Shows("does not react to keys"));
+    game.Do("fake.deaf = false");
+    double wild = 0;
+    game.Run(8, [&] { wild = std::max(wild, std::abs(game.Number("yaw"))); });
+    CHECK(game.Number("y") > y + 5);
+    BETWEEN(wild, 0, 9);
+    CHECK(!game.Shows("does not react to keys"));
+    CHECK(Files::Read(game.folder / Folder::Autopilot)->find("not getting anywhere") == std::string::npos);
+}
+
+static constexpr auto Crossing = R"({"Name":"Crossing","StartPoint":{"X":0,"Y":0,"Z":0},"WayPointList":[{"X":0,"Y":60,"Z":0,"Routed":false,"CloseByRange":5}]})";
+
+TEST("Walks around a car on the crossing without getting stuck")
+{
+    for (double mph : { 1.0, 3.0, 5.0, 9.0 })
+        for (auto car : { "{ -2.3, 2.3, 25, 27 }", "{ -1, 3.6, 25, 27 }", "{ -1, 1, 23, 27.6 }" }) // across the way, not in the middle, along it
+        {
+            FakeGame game("", "Z:/missing", Crossing);
+            game.Menu({ "Courses", "Crossing" });
+            game.Run(3);
+            game.Do(std::format("fake.car = {}", car));
+            game.Press(Keys::Delete);
+            game.Belt(mph);
+            game.Press(Keys::Home);
+            double aside = 0;
+            for (int i = 0; i < 1000 && game.Number("y") < 53; i++) game.Run(0.2, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+            auto wrong = std::format("{} at {} mph: y {:.1f}, up to {:.1f} m aside, touched {}, {} jumps", car, mph, game.Number("y"), aside, game.Get("fake.touches or 0").dump(), game.Number("jumps") - 1);
+            if (game.Number("y") < 53 || game.Get("fake.touches or 0").get<int>() > (mph > 8 ? 12 : 0) || aside > 6 || game.Number("jumps") != 1) FAIL(wrong);
+            CHECK(Files::Read(game.folder / Folder::Autopilot)->find("something is in the way (Vehicle)") != std::string::npos);
+        }
+}
+
+TEST("Steps aside for people on the pavement, and not far")
+{
+    struct Case { const char* name; const char* people; };
+    for (double mph : { 2.0, 3.5, 6.0, 9.0 })
+        for (auto [name, people] : { Case{ "standing", "{ x = 0, y = 25, vx = 0, vy = 0 }" }, Case{ "coming", "{ x = 0.2, y = 50, vx = 0, vy = -1.4 }" }, Case{ "slower", "{ x = 0, y = 12, vx = 0, vy = 0.4 }" },
+                 Case{ "a pair", "{ x = -0.5, y = 50, vx = 0, vy = -1.4 }, { x = 0.5, y = 50, vx = 0, vy = -1.4 }" }, Case{ "one after the other", "{ x = 0, y = 20, vx = 0, vy = 0 }, { x = 1, y = 28, vx = 0, vy = 0 }, { x = -1, y = 36, vx = 0, vy = 0 }" } })
+        {
+            FakeGame game("", "Z:/missing", Crossing);
+            game.Menu({ "Courses", "Crossing" });
+            game.Run(3);
+            game.Do(std::format("fake.people = {{ {} }}", people));
+            game.Press(Keys::Delete);
+            game.Belt(mph);
+            game.Press(Keys::Home);
+            double aside = 0;
+            for (int i = 0; i < 400 && game.Number("y") < 53; i++) game.Run(0.2, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+            if (game.Number("y") < 53 || game.Number("bumps") > 0 || aside > 3) FAIL(std::format("{} at {} mph: y {:.1f}, up to {:.1f} m aside, {} bumps", name, mph, game.Number("y"), aside, game.Number("bumps")));
+            CHECK(Files::Read(game.folder / Folder::Autopilot)->find("something is in the way (someone)") != std::string::npos);
+        }
+}
+
+TEST("Walks straight on when a crowd fills the way, when people are out of the way, and when it cannot see them")
+{
+    for (auto what : { "for x = -12, 12 do fake.people[x + 13] = { x = x * 0.8, y = 10, vx = 0, vy = 0 } end", "fake.people = { { x = 2, y = 10, vx = 0, vy = 0 }, { x = -2, y = 40, vx = 0, vy = -1.4 } }", "fake.noPeople = true" })
+    {
+        FakeGame game("", "Z:/missing", Crossing);
+        game.Menu({ "Courses", "Crossing" });
+        game.Run(3);
+        game.Do(what);
+        game.mayPrint = true;
+        game.Press(Keys::Delete);
+        game.Belt(4);
+        game.Press(Keys::Home);
+        double aside = 0;
+        game.Run(12, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+        CHECK(game.Number("y") > 15);
+        BETWEEN(aside, 0, what[0] == 'f' && what[1] == 'o' ? 3 : 0.3);
+        CHECK((game.Get("fake.printed").get<std::string>().find("cannot see people") != std::string::npos) == (std::string(what).find("noPeople") != std::string::npos));
+    }
+}
+
+TEST("The view stays calm while V steps through a crowd, and follows a corner")
+{
+    double swing[2] = {}, fastest[2] = {}, bumps[2] = {};
+    for (int smooth : { 0, 1 })
+    {
+        FakeGame game(std::format("[CAMERA]\nSmoothCamera={}\n", smooth ? "True" : "False"), "Z:/missing",
+            R"({"Name":"Corner","StartPoint":{"X":0,"Y":0,"Z":0},"WayPointList":[{"X":0,"Y":80,"Z":0,"Routed":false,"CloseByRange":3},{"X":60,"Y":80,"Z":0,"Routed":false,"CloseByRange":3}]})");
+        game.Menu({ "Courses", "Corner" });
+        game.Run(3);
+        // Every few metres someone else, to one side or the other, and most of them come our way.
+        game.Do("for i = 1, 24 do fake.people[i] = { x = (i * 7 % 5 - 2) * 0.5, y = 8 + i * 5, vx = 0, vy = i % 3 == 0 and 0 or -1.2 } end");
+        game.Press(Keys::Delete);
+        game.Belt(3.5);
+        game.Press(Keys::Home);
+        game.Run(2);
+        // What the screen shows: the body turns after the mod has set the view.
+        double set = game.Number("lookYaw"), last = game.Number("yaw") + set;
+        for (int i = 0; i < 400 && game.Number("y") < 70; i++)
+            game.Run(0.2, [&] {
+                double shown = game.Number("yaw") + set, rate = std::abs(shown - last) / FakeGame::Frame;
+                swing[smooth] += std::abs(shown - last), fastest[smooth] = std::max(fastest[smooth], rate);
+                last = shown, set = game.Number("lookYaw");
+            });
+        bumps[smooth] = game.Number("bumps");
+        for (int i = 0; i < 100 && game.Number("x") < 25; i++) game.Run(0.2);
+        CHECK(game.Number("x") >= 25);
+        BETWEEN(std::abs(Angle::Difference(game.Number("yaw") + game.Number("lookYaw"), -90)), 0, 12); // it looks along the new street
+        game.Belt(0);
+        game.Run(3);
+        EQUAL(0.0, game.Number("lookYaw")); // in line again for the player's mouse
+    }
+    std::printf("swing %.0f -> %.0f degrees, fastest %.0f -> %.0f a second, bumps %.0f -> %.0f\n", swing[0], swing[1], fastest[0], fastest[1], bumps[0], bumps[1]);
+    CHECK(swing[1] < swing[0] * 0.5 && fastest[1] < fastest[0] * 0.5);
+}
+
+TEST("Walks straight along a wall, up and down slopes, and when it cannot find out what is in the way")
+{
+    for (auto what : { "fake.car = { 0.9, 3, -5, 80 }", "fake.slope = 0.5", "fake.slope = -0.5", "fake.noNear = true" })
+    {
+        FakeGame game("", "Z:/missing", Crossing);
+        game.Menu({ "Courses", "Crossing" });
+        game.Run(3);
+        game.Do(what);
+        game.mayPrint = true;
+        game.Press(Keys::Delete);
+        game.Belt(4);
+        game.Press(Keys::Home);
+        double aside = 0;
+        game.Run(10, [&] { aside = std::max(aside, std::abs(game.Number("x"))); });
+        CHECK(game.Number("y") > 15);
+        BETWEEN(aside, 0, 0.3);
+        CHECK((game.Get("fake.printed").get<std::string>().find("cannot see") != std::string::npos) == (what[5] == 'n'));
+    }
 }
 
 TEST("Puts the player back when the ground loads late")

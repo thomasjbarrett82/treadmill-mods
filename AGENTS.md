@@ -110,7 +110,7 @@ Platform constraints:
 - GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
   GTA V's comes with the mod (`mods/gta5/map`), installed as `roads.default.txt`; the user's own `roads.txt` goes first and is never overwritten.
 
-CyberRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
+Red Dead Run 2 has not been tried in the game yet; its README lists what to check.
 
 ## Domain facts
 

@@ -1,5 +1,6 @@
 -- What the mod reads from the game and changes in it. Headings are clockwise from north here; the game's yaw goes the other way.
 
+local near = require("near")
 local world = {}
 
 local Source = "CyberRun"
@@ -10,6 +11,7 @@ local sinceRest = 0
 local wasLoaded = false
 local turnedCamera, looked = false, false
 local seeId, seeMissing = 0, 0
+local blind = false                -- whether we cannot find out what is in the way
 
 local function list(v) return { v.x, v.y, v.z } end
 local function vector(p) return Vector4.new(p[1], p[2], p[3], 1) end
@@ -25,10 +27,10 @@ local function loaded(player)
 end
 
 -- How high the ground is, or nil. The first thing below a point somewhat above it: more than a kerb or a stair.
-local function ground(x, y, z)
+local function ground(x, y, z, above, below)
     local best = nil
     for _, group in ipairs({ "Static", "Terrain" }) do
-        local hit, result = Game.GetSpatialQueriesSystem():SyncRaycastByCollisionGroup(Vector4.new(x, y, z + 3, 1), Vector4.new(x, y, z - 8, 1), group, true, false)
+        local hit, result = Game.GetSpatialQueriesSystem():SyncRaycastByCollisionGroup(Vector4.new(x, y, z + (above or 3), 1), Vector4.new(x, y, z - (below or 8), 1), group, true, false)
         if hit and (best == nil or result.position.z > best) then best = result.position.z end
     end
     return best
@@ -106,6 +108,14 @@ function world.watchCamera()
     end)
 end
 
+-- A car that hits the player throws them over, even if nothing can hurt them. Not while that is so because of us.
+function world.stayUp()
+    Override("PlayerPuppet", "OnCarHitPlayer", function(_, event, wrapped)
+        if unhurt then return false end
+        return wrapped(event)
+    end)
+end
+
 -- Everything the plugin wants to know.
 function world.look(elapsed)
     local player = Game.GetPlayer()
@@ -115,6 +125,7 @@ function world.look(elapsed)
         wasLoaded = state.loaded
         modifier, added, unseen, unhurt, wantGround, path = nil, 0, false, false, false, nil
         turnedCamera, looked = false, false
+        near.forget()
         if state.loaded then
             player:RegisterInputListener(player, "CameraMouseY")
             player:RegisterInputListener(player, "CameraY")
@@ -141,6 +152,13 @@ function world.look(elapsed)
     state.marker = marker()
     if wantGround then state.ground = heights(at, state.heading) end
     state.path, state.pathId = path, pathId
+    if not blind then
+        local good, around = pcall(near.look)
+        if good then state.around = around else
+            blind = true
+            print("CyberRun: cannot see what is in the way: " .. tostring(around))
+        end
+    end
     state.looked, looked = looked, false
     state.seeId, state.seeMissing = seeId, seeMissing
     local eyes = Game.GetCameraSystem():GetActiveCameraForward()
@@ -174,6 +192,7 @@ function world.obey(orders, state)
         path, pathId = {}, orders.pathId
         if way then for _, p in ipairs(way.path) do path[#path + 1] = list(p) end end
     end
+    if orders.feel then near.ask(orders.feel, state.at, ground) end
     if orders.see then seeId, seeMissing = orders.seeId, missing(player:GetWorldPosition(), orders.see) end
     if orders.hour then Game.GetTimeSystem():SetGameTimeByHMS(orders.hour, 0, 0) end
     if orders.weather then

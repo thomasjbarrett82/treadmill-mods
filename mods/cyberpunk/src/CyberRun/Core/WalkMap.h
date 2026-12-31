@@ -19,8 +19,9 @@ namespace CyberRun
     class WalkMap
     {
     public:
-        /// Path: also pavements that the crowds do not use, where something may be shut.
-        enum class Kind : std::uint8_t { Pavement, Crossing, Path, Road, Highway };
+        /// Path: also ways that the crowds do not use, where something may be shut. Verge: the same beside a road, where there
+        /// is often no pavement at all, but only the edge of the road.
+        enum class Kind : std::uint8_t { Pavement, Crossing, Path, Verge, Road, Highway };
         static constexpr int None = -1;
 
         struct Link
@@ -35,7 +36,7 @@ namespace CyberRun
             std::vector<Link> links;
         };
         /// The game's flags for a lane.
-        static constexpr std::uint16_t Pavement = 8, Road = 16, Closed = 128, Crossing = 256, GpsOnly = 512, Highway = 16384;
+        static constexpr std::uint16_t Beside = 1, Pavement = 8, Road = 16, Closed = 128, Crossing = 256, GpsOnly = 512, Highway = 16384;
         static Kind KindOf(std::uint16_t flags);
 
         /// Null if cancelled or if the files are not there or make no sense. Takes a second or two.

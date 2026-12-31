@@ -38,6 +38,7 @@ namespace CyberRun
     void Mover::Finish(Orders& orders)
     {
         orders.jump = jump;
+        reaction.Update(now.elapsed, now.heading, speed, wanted && face);
         if (!wanted)
         {
             input.Hold(0, 0);
@@ -46,14 +47,17 @@ namespace CyberRun
             return;
         }
         bool sprintDown = sprintKey.Update(now.elapsed, sprint, now.sprinting);
-        input.Hold(settings.forwardKey, sprintDown ? settings.sprintKey : 0);
+        bool letGo = sprintKey.Pause() || reaction.LetGo();
+        input.Hold(letGo ? 0 : settings.forwardKey, sprintDown && !reaction.LetGo() ? settings.sprintKey : 0);
         double fresh = keeper.Update(now.elapsed, *wanted, now.topSpeed, now.added, speed);
         // Each change makes the game work out the character's speed again, so not more often than it helps.
         sinceAdd += now.elapsed;
         if (std::abs(fresh - add) > 0.5 || (sinceAdd > 0.1 && std::abs(fresh - add) > 0.02)) add = fresh, sinceAdd = 0;
         orders.add = add;
         orders.rested = settings.neverTired;
-        if (face) input.Turn(steering.Update(now.elapsed, now.heading, *face));
+        double probe = reaction.Probe();
+        if (face && probe != 0 && std::abs(Angle::Difference(*face, now.heading)) < 3) *face += probe;
+        if (face && (!reaction.Deaf() || probe != 0)) input.Turn(steering.Update(now.elapsed, now.heading, *face));
         else steering.Pause();
     }
 

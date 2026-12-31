@@ -16,7 +16,7 @@ namespace CyberRun
     {
         if (flags & Highway) return Kind::Highway;
         if (flags & Crossing) return Kind::Crossing;
-        if (flags & Pavement) return flags & Closed ? Kind::Path : Kind::Pavement;
+        if (flags & Pavement) return !(flags & Closed) ? Kind::Pavement : flags & Beside ? Kind::Verge : Kind::Path;
         return flags & (Road | GpsOnly) ? Kind::Road : Kind::Path;
     }
 
@@ -230,7 +230,7 @@ namespace CyberRun
                     Vec3 way = At(p) - at;
                     if (way.Flat() > metres) continue;
                     // The city has streets above streets.
-                    double distance = way.Flat() + (heightKnown ? 3 * std::max(0.0, std::abs(double(way.z)) - 1) : 0) + (KindAt(p) >= Kind::Road ? 12 : 0);
+                    double distance = way.Flat() + (heightKnown ? 3 * std::max(0.0, std::abs(double(way.z)) - 1) : 0) + (KindAt(p) >= Kind::Road ? 12 : KindAt(p) == Kind::Verge ? 6 : 0);
                     if (distance < best) best = distance, nearest = p;
                 }
             }
@@ -240,7 +240,7 @@ namespace CyberRun
     static double Cost(const WalkMap::Step& step, bool pavements)
     {
         using enum WalkMap::Kind;
-        double times = step.kind == Highway ? 12 : step.kind == Road ? (pavements ? 5 : 1.5) : step.kind == Path ? 1.25 : step.kind == Crossing && pavements ? 1.3 : 1;
+        double times = step.kind == Highway ? (pavements ? 14 : 12) : step.kind == Road ? (pavements ? 6 : 1.5) : step.kind == Verge ? (pavements ? 1.6 : 1.25) : step.kind == Path ? 1.25 : step.kind == Crossing && pavements ? 1.3 : 1;
         return step.length * times;
     }
 

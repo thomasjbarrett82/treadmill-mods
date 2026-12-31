@@ -6,6 +6,7 @@ namespace WitcherRun
     /// Sights may be further to the side than an ordinary glance, but not over the shoulder.
     static constexpr double SightSide = 70, SightUp = 35;
     static constexpr double Turning = 15, Steady = 8;
+    static constexpr double Settle = 3; // seconds of walking before the first glance after a break
 
     /// A critically damped spring: starts and stops gently, never overshoots.
     static void Glide(double& value, double& speed, double goal, double elapsed, double seconds = GlideSeconds)
@@ -29,11 +30,13 @@ namespace WitcherRun
         {
             LookAhead();
             running = false;
+            if (userIsLooking) time = 0;
         }
         else if (!running && now.side == 0 && now.up == 0) // back in line first
         {
             running = true;
-            time = 0, body = walker, bodySpeed = 0;
+            // The wait goes on after a stop or a detour. Otherwise there is hardly ever a glance in a busy street.
+            time = std::min(time, every - Settle), body = walker, bodySpeed = 0;
         }
         if (!running)
         {

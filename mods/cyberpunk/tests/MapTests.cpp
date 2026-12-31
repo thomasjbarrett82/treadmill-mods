@@ -1,3 +1,4 @@
+#include <Windows.h>
 #include <cstdlib>
 #include <fstream>
 
@@ -161,6 +162,50 @@ static std::shared_ptr<const WalkMap> NightCity()
     return map;
 }
 #define NEEDS_GAME if (!std::filesystem::exists(RealGame() / "bin/x64/Cyberpunk2077.exe")) SKIP("set CYBERPUNK_DIR to the game's folder")
+
+// The game replaces Oodle's allocator by one that stops the game when it is used.
+static int oodleAllocations = 0;
+static void* OodleAllocate(std::int64_t size, std::int32_t align) { oodleAllocations++; return _aligned_malloc(size_t(size), size_t(align)); }
+static void OodleFree(void* memory) { _aligned_free(memory); }
+
+TEST("Unpacks the game's files without Oodle's allocator, which stops the game")
+{
+    NEEDS_GAME;
+    auto library = LoadLibraryW((RealGame() / "bin/x64/oo2ext_7_win64.dll").c_str());
+    CHECK(library != nullptr);
+    using SetAllocators = void(void* (*)(std::int64_t, std::int32_t), void (*)(void*));
+    auto set = reinterpret_cast<SetAllocators*>(GetProcAddress(library, "OodleCore_Plugins_SetAllocators"));
+    CHECK(set != nullptr);
+    if (!set) return;
+    set(OodleAllocate, OodleFree);
+    oodleAllocations = 0;
+    CHECK(WalkMap::Load(Archives(RealGame()), Never) != nullptr);
+    CHECK(oodleAllocations == 0);
+}
+
+TEST("Rather walks on a pavement than on the edge of a road, and there rather than on the road")
+{
+    using enum WalkMap::Kind;
+    EQUAL(int(Pavement), int(WalkMap::KindOf(11)));
+    EQUAL(int(Pavement), int(WalkMap::KindOf(40970)));
+    EQUAL(int(Verge), int(WalkMap::KindOf(139)));
+    EQUAL(int(Path), int(WalkMap::KindOf(41098))); // closed to the crowds, but away from the roads
+    // From one end to the other: straight on along the first lane, or 20 m aside along the second, which is 40 % longer.
+    auto way = [](std::uint16_t straight, std::uint16_t round) {
+        std::vector<WalkMap::Lane> lanes(2);
+        lanes[0] = { straight, { { 0, 0, 0 }, { 0, 100, 0 } }, {} };
+        lanes[1] = { round, { { 0, 0, 0 }, { 20, 0, 0 }, { 20, 100, 0 }, { 0, 100, 0 } }, {} };
+        auto map = WalkMap::Build(lanes);
+        auto points = map->Find(map->Nearest({ 0, 0, 0 }, 1, map->Nearest({ 0, 100, 0 }, 1, 0)), map->Nearest({ 0, 100, 0 }, 1, 0), true, Never);
+        double aside = 0;
+        for (int p : points) aside = std::max(aside, double(map->At(p).x));
+        return aside;
+    };
+    BETWEEN(way(139, 11), 19, 21);
+    BETWEEN(way(11, 11), 0, 1);
+    BETWEEN(way(139, 17), 0, 1);
+    BETWEEN(way(17, 139), 19, 21);
+}
 
 TEST("Every course can be walked, nearly all on pavements, and is as long as it says")
 {

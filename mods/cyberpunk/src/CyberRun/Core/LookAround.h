@@ -29,7 +29,7 @@ namespace CyberRun
         /// side: to the right. up: above the horizon.
         struct Aim { double side = 0, up = 0; };
         /// Call every frame with the walker's heading. Without active, or while the user moves the mouse, it soon looks straight
-        /// ahead, and the next glance is a full wait away.
+        /// ahead. The wait for the next glance starts again after the mouse, and only pauses without active.
         Aim Update(double elapsed, double walker, bool active, bool userIsLooking);
         /// Straight ahead at once.
         void Stop();

@@ -98,3 +98,18 @@ TEST("Comes back quickly when the user moves the mouse, and waits before the nex
     EQUAL(0.0, at.side);
     for (double t = 0; t < 19.5; t += Frame) EQUAL(0.0, look.Update(Frame, 0, true, false).side);
 }
+
+TEST("Still glances when the walk is interrupted all the time")
+{
+    LookAround look(1);
+    int glances = 0;
+    bool was = false;
+    for (double t = 0; t < 300; t += Frame)
+    {
+        auto at = look.Update(Frame, 0, std::fmod(t, 15) > 2, false); // stops for 2 s of every 15 s
+        bool now = std::abs(at.side) > 15 || at.up > 8;
+        if (now && !was) glances++;
+        was = now;
+    }
+    BETWEEN(glances, 8, 15);
+}

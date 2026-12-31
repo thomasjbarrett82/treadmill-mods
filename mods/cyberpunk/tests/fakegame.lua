@@ -17,21 +17,49 @@ RPGManager = strict("RPGManager", { CreateStatModifier = function(stat, kind, va
     return { value = value }
 end })
 
+-- Cyber Engine Tweaks does not give these to mods.
+coroutine, debug, io, load, loadstring, loadfile, dofile, ffi, jit, collectgarbage = nil
+
 -- The tests read and change this.
 fake = {
     x = 0, y = 0, z = 0, yaw = 0, speed = 0, own = 3.5, slope = 0, floor = 0, real = 1, perCount = 0.02,
-    preGame = false, menu = false, scene = 1, workspot = false, sprintSwitch = false, sprinting = false, wall = nil, pin = nil,
+    preGame = false, menu = false, scene = 1, workspot = false, sprintSwitch = false, sprinting = false, wall = nil, car = nil, pin = nil,
     modifiers = {}, invisible = false, god = false, stamina = 50, weather = "", hour = 8, jumps = 0, paths = 0, falls = false,
     forward = false, sprint = false, turn = {}, printed = "", drawn = {},
-    lookYaw = 0, lookPitch = 0, followsCamera = false, blocked = false, listens = {},
+    lookYaw = 0, lookPitch = 0, followsCamera = false, blocked = false, listens = {}, people = {}, bumps = 0,
 }
 
 local function heightAt(x, y) return fake.floor + y * fake.slope end
 
+-- { from x, to x, from y, to y }: a car, which the rays of the group "Vehicle" find and which cannot be walked through.
+local function inCar(x, y, room)
+    local c = fake.car
+    return x > c[1] - room and x < c[2] + room and y > c[3] - room and y < c[4] + room
+end
+
+local function ray(from, to, group, static)
+    assert(static == (group == "Static" or group == "Terrain"))
+    if fake.noNear then error("no such function") end
+    fake.rays = (fake.rays or 0) + 1
+    if fake.car and group == "Vehicle" then
+        for i = 0, 200 do
+            local x, y = from.x + (to.x - from.x) * i / 200, from.y + (to.y - from.y) * i / 200
+            if inCar(x, y, 0) then return true, { position = { x = x, y = y, z = from.z } } end
+        end
+    end
+    -- The ground, if the ray runs into it.
+    if group == "Static" and to.z < heightAt(to.x, to.y) then return true, { position = to } end
+    return false, { position = from }
+end
+
 function fake.step(dt)
+    -- Something of Windows has the keyboard and the mouse. Afterwards a key counts only when it is pressed again.
+    if fake.deaf then fake.missed = true elseif not fake.forward then fake.missed = false end
+    if fake.deaf then fake.turn = { 0, 0 } end
+    if fake.missed then fake.forward, fake.sprint = false, false end
     local shift = fake.sprint and fake.forward
     if fake.sprintSwitch then
-        if shift and not fake.sprintWas then fake.sprinting = not fake.sprinting end
+        if shift and not fake.sprintWas then fake.sprinting = true end -- pressing again does not end it
     else
         fake.sprinting = shift
     end
@@ -44,7 +72,15 @@ function fake.step(dt)
     local yaw = math.rad(fake.yaw + (fake.followsCamera and fake.lookYaw or 0))
     local x, y = fake.x - math.sin(yaw) * fake.speed * dt, fake.y + math.cos(yaw) * fake.speed * dt
     if fake.wall and y > fake.wall and math.abs(x) < 3 then y = fake.y end
+    if fake.car and inCar(x, y, 0.3) then
+        fake.touches = (fake.touches or 0) + 1
+        if not inCar(x, fake.y, 0.3) then y = fake.y elseif not inCar(fake.x, y, 0.3) then x = fake.x else x, y = fake.x, fake.y end -- along it
+    end
     fake.x, fake.y = x, y
+    for _, p in ipairs(fake.people) do
+        p.x, p.y = p.x + p.vx * dt, p.y + p.vy * dt
+        if math.sqrt((p.x - x) ^ 2 + (p.y - y) ^ 2) < 0.7 then fake.bumps = fake.bumps + 1 end
+    end
     if fake.falls then fake.z = fake.z - 5 * dt else fake.z = heightAt(x, y) end
 end
 
@@ -79,6 +115,20 @@ local player = strict("player", {
     GetWorldForward = function() return Vector4.new(-math.sin(math.rad(fake.yaw)), math.cos(math.rad(fake.yaw)), 0, 0) end,
     GetPlayerStateMachineBlackboard = function() return board(body) end,
     GetFPPCameraComponent = function() return strict("camera", { SetLocalOrientation = function(_, q) fake.lookYaw, fake.lookPitch = q.yaw, q.pitch end }) end,
+    GetNPCsAroundObject = function(_, range)
+        assert(range >= 8 and range <= 30)
+        if fake.noPeople then error("no such function") end
+        local all = {}
+        for i, p in ipairs(fake.people) do
+            if math.sqrt((p.x - fake.x) ^ 2 + (p.y - fake.y) ^ 2) < range then
+                all[#all + 1] = strict("npc", {
+                    GetWorldPosition = function() return Vector4.new(p.x, p.y, heightAt(p.x, p.y), 1) end,
+                    GetEntityID = function() return strict("entity id", { hash = i }) end,
+                })
+            end
+        end
+        return all
+    end,
     RegisterInputListener = function(_, who, name) fake.listens[name] = true end,
     SetInvisible = function(_, on) fake.invisible = on end,
 })
@@ -98,7 +148,10 @@ Game = strict("Game", {
         SetGameTimeByHMS = function(_, h) fake.hour = h end,
     }),
     GetSpatialQueriesSystem = system("queries", { SyncRaycastByCollisionGroup = function(_, from, to, group, static, dynamic)
-        assert(static == true and dynamic == false)
+        assert(dynamic == false)
+        local far = math.sqrt((from.x - to.x) ^ 2 + (from.y - to.y) ^ 2)
+        if far > 0.01 and far < 12 then return ray(from, to, group, static) end -- what is in the way
+        assert(static == true)
         if math.abs(from.x - to.x) > 0.01 or math.abs(from.y - to.y) > 0.01 then return fake.blocked, { position = from } end -- a look at something
         local z = heightAt(from.x, from.y)
         return group == "Static" and from.z >= z and to.z <= z, { position = { x = from.x, y = from.y, z = z } }
@@ -153,6 +206,12 @@ ListenerAction = strict("ListenerAction", { GetName = function(a) return { value
 function Observe(class, name, what)
     assert(class == "PlayerPuppet" and name == "OnAction")
     fake.act = function(action, value) if fake.listens[action] then what(player, { name = action, value = value }) end end
+end
+
+function Override(class, name, what)
+    assert(class == "PlayerPuppet" and name == "OnCarHitPlayer")
+    fake.knocked = 0
+    fake.carHits = function() return what(player, {}, function(event) assert(event) fake.knocked = fake.knocked + 1 return true end) end
 end
 
 events = {}

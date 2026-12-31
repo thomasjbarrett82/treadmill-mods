@@ -42,7 +42,7 @@ namespace CyberRun
         while (hours.size() < 24) hours.push_back(int(hours.size()));
         world.items.push_back(MenuItem::Choice<int>("Time of day", "The clock runs on from there.", [this] { return hour; }, [this](int v) { newHour = hour = v; },
             [](const int& v) { return std::format("{} {}", (v + 11) % 12 + 1, v < 12 ? "AM" : "PM"); }, hours));
-        SubMenu(main, "Camera", "Look around on autopilot.", camera);
+        SubMenu(main, "Camera", "Smooth turns, and looking around, on autopilot.", camera);
         SubMenu(main, "Incline", "Control the treadmill's incline.", incline);
         SubMenu(main, "Bridge", "Connection to the treadmill.", bridgeMenu);
         SubMenu(main, "Options", "", options);
@@ -76,6 +76,7 @@ namespace CyberRun
         FillBridge();
         FillAdvanced();
 
+        Option(camera, "Smooth turns on autopilot", "The view follows gently when V steps aside or turns a corner, instead of at once.", settings.smoothCamera);
         Option(camera, "Look around on autopilot", "Now and then you slowly glance left, right or up, and walk straight on. Move the mouse up or down to look ahead again.", settings.lookAround);
         Option(camera, "Look at sights", "Often picks a famous building or landmark nearby, instead of any direction.", settings.lookAtSights);
         Number(camera, "Glance every (seconds)", "", settings.lookEvery, { 10, 15, 20, 30, 40, 60 });

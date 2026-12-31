@@ -26,6 +26,8 @@ end
 registerForEvent("onInit", function()
     if Game.CyberRun_Tick then
         world.watchCamera()
+        local good, why = pcall(world.stayUp)
+        if not good then print("CyberRun: cars can knock you over: " .. tostring(why)) end
         ready = true
     else
         stop("the plugin CyberRun.dll is not loaded. Look in red4ext\\logs")

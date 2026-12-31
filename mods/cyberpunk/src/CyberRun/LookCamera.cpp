@@ -2,34 +2,40 @@
 
 namespace CyberRun
 {
+    static constexpr double Furthest = 85; // degrees to a side
     static constexpr double Keep = 6; // seconds that an answer about the view is good for
 
     void LookCamera::Stop()
     {
         look.Stop();
+        steady.Stop();
         from.reset();
         logged.clear();
     }
 
-    void LookCamera::Update(const GameState& state, bool steered, double speed, Orders& orders)
+    void LookCamera::Update(const GameState& state, bool steered, bool clear, double speed, Orders& orders)
     {
-        bool active = settings.lookAround && steered && !failed;
+        bool active = settings.lookAround && clear && !failed;
         look.every = settings.lookEvery, look.hold = settings.lookHold, look.sideAngle = settings.lookSideAngle, look.upAngle = settings.lookUpAngle;
         look.sights = active && settings.lookAtSights ? Sight::All() : std::span<const Sight>();
         look.eye = state.at + Vec3{ 0, 0, 1.7f };
         look.inView = [this](const Sight& s) { auto v = views.find(&s); return v != views.end() && v->second.clear && v->second.age < Keep; };
-        if (active) AskForView(state, orders);
 
-        auto aim = look.Update(state.elapsed, state.heading, active, state.looked);
-        orders.lookSide = aim.side, orders.lookUp = aim.up;
-        if (active) CheckWay(state, speed, aim.side);
+        // Glances start from the steady view, not from the body, which may step aside for someone at any time.
+        double calm = steady.Update(state.elapsed, state.heading, settings.smoothCamera && steered && !failed), ahead = state.heading + calm;
+        if (active) AskForView(state, ahead, orders);
+        auto aim = look.Update(state.elapsed, ahead, active, state.looked);
+        orders.lookSide = std::clamp(calm + aim.side, -Furthest, Furthest), orders.lookUp = aim.up;
+        // Only while the body does not turn, as a turning walker is not yet going where the body faces.
+        if (active && std::abs(calm) < 10) CheckWay(state, speed, orders.lookSide);
+        else from.reset();
 
-        std::string now = !active ? "" : state.looked ? "the player moves the camera" : look.Target() ? "looking at " + std::string(look.Target()->name) : std::abs(aim.side) > 20 ? "looking aside" : "";
+        std::string now = !active ? "" : state.looked ? "the player moves the camera" : look.Target() ? "looking at " + std::string(look.Target()->name) : std::abs(aim.side) > 20 ? "looking aside" : aim.up > 10 ? "looking up" : "";
         if (now != logged && !now.empty()) log(now);
         if (std::abs(aim.side) < 1 || !now.empty()) logged = now;
     }
 
-    void LookCamera::AskForView(const GameState& state, Orders& orders)
+    void LookCamera::AskForView(const GameState& state, double ahead, Orders& orders)
     {
         if (asked && state.seeId == asks)
         {
@@ -44,7 +50,7 @@ namespace CyberRun
         double oldest = 2;
         const Sight* next = nullptr;
         for (auto& s : look.sights)
-            if (look.Weight(s, state.heading) > 0)
+            if (look.Weight(s, ahead) > 0)
                 if (double age = views[&s].age; age > oldest) oldest = age, next = &s;
         if (!next) return;
         asked = next;

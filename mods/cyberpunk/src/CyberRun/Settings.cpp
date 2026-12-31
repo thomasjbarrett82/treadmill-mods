@@ -56,6 +56,7 @@ namespace CyberRun
         walkOn = CyberRun::WalkOn(ini.Choice("MAIN.WalkOn", int(walkOn), { "Pavements", "Direct" }));
         showPath = ini.Flag("MAIN.ShowPath", showPath);
         showHud = ini.Flag("MAIN.ShowHud", showHud);
+        smoothCamera = ini.Flag("CAMERA.SmoothCamera", smoothCamera);
         lookAround = ini.Flag("CAMERA.LookAround", lookAround);
         lookAtSights = ini.Flag("CAMERA.LookAtSights", lookAtSights);
         lookEvery = ini.Number("CAMERA.LookEvery", lookEvery, 10, 600);
@@ -114,6 +115,8 @@ namespace CyberRun
         flag("ShowPath", showPath);
 
         section("CAMERA");
+        note("On autopilot the view follows V's turns gently, instead of at once");
+        flag("SmoothCamera", smoothCamera);
         note("Look around while the autopilot walks: every so many seconds, for so many seconds, this many degrees");
         flag("LookAround", lookAround);
         note("Often look at famous buildings and sights nearby");

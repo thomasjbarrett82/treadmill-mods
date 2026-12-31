@@ -69,12 +69,15 @@ namespace CyberRun
         const Place* wander = nullptr;
         std::optional<Vec3> arrivedAt; // the marker we have been to
         std::string status;
-        bool autopilot = false, wandering = false, guided = false, toMarker = false, steered = false;
+        bool autopilot = false, wandering = false, guided = false, toMarker = false, steered = false, clear = false;
         std::optional<Route> detour;
+        Sidestep sidestep;
+        std::string inWay; // what the script saw ahead
         int askedPath = 0, pathsAsked = 0; // the one we wait for, or 0
         double sinceAsked = 0, onDetour = 0;
         double sinceProgress = 0;
         Vec3 progressFrom;
         int stuck = 0;
+        bool deaf = false; // the game does not listen
     };
 }

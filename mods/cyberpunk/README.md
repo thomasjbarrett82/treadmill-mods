@@ -7,9 +7,8 @@ jog from 4.1 and a sprint from 8. Steer with the mouse, or let the autopilot fol
 pavement. Sessions are saved as FIT and TCX files. It is the Cyberpunk version of [GTRunV](../gta5/README.md),
 [GTRunIV](../gta4/README.md) and [SkyRun](../skyrim/README.md).
 
-> **Not tried in the game yet.** It builds, and everything but the last step into the game is tested: the mod walks through a
-> simulated game, and finds its way over the real map of Night City. The key presses, the mouse, the drawing and the calls to the
-> game itself have not been run. **Save your game first**, and see [To check in the game](#to-check-in-the-game).
+> **Tested in the game** on 2026-12-31. After a change or a game update, see [To check in the game](#to-check-in-the-game), and **save your
+> game first**.
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
 
@@ -77,7 +76,7 @@ While the belt is stopped you have your normal controls back. **Opening the game
 belt.** So does switching to another window.
 
 **Nobody sees you**, enemies and police included, from when you press Home until you stop following, and **nothing can hurt
-you**, because the traffic does not stop for the autopilot. Both work while the belt is stopped too, and both can be turned off under
+you** or throw you over, because the traffic does not stop for the autopilot. Both work while the belt is stopped too, and both can be turned off under
 Options. Turn them off to fight on your walk.
 
 **Speeds:** walking matches the belt. Jogging and sprinting are faster in the game than on the belt, as in the other mods.
@@ -120,11 +119,13 @@ If you stop halfway, the course is listed with "Resume" the next time.
   Nights and Across Night City. All but one keep to pavements and crossings nearly all the way. You can resume an unfinished course.
 - **Autopilot** (Delete) steers to the next waypoint, or to the pin you set on the map. With neither, it follows the street
   you are on. Without autopilot, you steer.
-- **Autopilot walks on** in the menu: *Pavements* keeps to pavements, crossings and footpaths even if that is longer. *Direct*
+- **Autopilot walks on** in the menu: *Pavements* keeps to pavements, crossings and footpaths even if that is longer. Some streets, mostly
+  outside the middle of the city, have no pavement: there it walks along the edge of the road. *Direct*
   goes the shortest way, also along roads.
 - **Show the path:** dots on the ground show where the autopilot is going, and a yellow diamond marks the next waypoint.
 - **Places** in the menu takes you to one of 55 spots in the city and the Badlands.
-- **Camera** in the menu: look around on autopilot. It is off until you turn it on. Every so often V glances to a side or up for a few
+- **Camera** in the menu: "Smooth turns on autopilot" keeps the view calm while V steps aside for people, and follows a corner gently. Look
+  around on autopilot is off until you turn it on. Every so often V glances to a side or up for a few
   seconds and walks straight on; all of that can be changed. With "Look at sights" on, it often picks one of 20 landmarks nearby that is
   not hidden, such as Arasaka Tower, instead. Moving the mouse up or down brings the view back to the front.
 - **Wander** sends the autopilot to one random place after another.
@@ -132,8 +133,9 @@ If you stop halfway, the course is listed with "Resume" the next time.
 A pin does not say how high it is. Where streets lie above each other, the autopilot may go to the wrong one. It ends at the
 street nearest to the pin, and says how far that is.
 
-If it gets stuck, it asks the game for a way around, and after about 16 seconds hops a few metres ahead. It does not watch
-for traffic or traffic lights.
+It steps aside for what is in the way, such as people, cars and barriers. If it gets stuck all the same, it asks the game for a way around, and
+after about 16 seconds hops a few metres ahead. It does not wait for traffic or traffic lights. In a dense crowd it may still brush against someone.
+If the game takes no keys, as may happen while a Windows setting is open above it, the autopilot waits, and says so.
 
 **World** in the menu sets the weather and the time of day. Changing the time can upset quests that wait for a certain hour.
 
@@ -241,7 +243,7 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 
 1. The welcome message shows, and the menu opens and works with the number pad.
 2. V walks, jogs and sprints at a steady speed, and stops when the signal is lost. `autopilot.log` shows the wanted and the real speed.
-3. Sprinting works with the game's sprint set to "hold" and to "toggle".
+3. Sprinting works with the game's sprint set to "hold" and to "toggle". Below 8 mph, V goes back to a jog, and then to a walk.
 4. Your normal controls and speed are back when the belt stops and when you stop following.
 5. The autopilot turns smoothly, without swinging from side to side, also with another mouse sensitivity.
 6. The dots lie on the pavement, and stay in place when you turn the camera. The autopilot gets through a whole course.
@@ -249,14 +251,17 @@ With "Simulated treadmill" on, and the real belt off, in a saved game you can lo
 8. Keys are let go when you open the map, the phone, a shard or Cyber Engine Tweaks, sit in a car, or switch windows.
 9. A pin on the map leads the autopilot there, also one on an upper level.
 10. Loading another saved game while walking stops the walk, and V can be hurt and seen again.
-11. Enemies ignore you while following, and notice you again afterwards. A car does no harm.
+11. Enemies ignore you while following, and notice you again afterwards. A car does no harm, and does not throw V over.
 12. Weather and time of day change, and the weather can be given back to the game.
 13. With "Look around on autopilot" on, V glances aside and still walks straight on, the view does not jerk, and V's arms look right. The
     view is in front again after moving the mouse, in menus and cars, and when the autopilot stops. If the game turns out to walk where the
     camera looks, the mod says so and stops glancing; `autopilot.log` has the angles.
 14. The landmarks are where the mod looks.
 15. The slope on screen makes sense on the way up to North Oak, and is about 0 on a bridge.
-16. The course builder's map and places fit the game, and a course made with it goes where its line went.
+16. The autopilot goes around people and a car on a crossing, and does not weave where nothing is in the way. `autopilot.log` says what it steps
+    aside for. The view stays calm in a crowd, and still follows corners.
+17. If the game takes no keys while its window is in front, the autopilot waits and says so, and walks on normally afterwards.
+18. The course builder's map and places fit the game, and a course made with it goes where its line went.
 
 ## How it knows the pavements
 

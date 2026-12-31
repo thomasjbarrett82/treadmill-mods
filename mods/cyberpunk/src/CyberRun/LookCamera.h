@@ -4,6 +4,7 @@
 
 #include "Core/Frame.h"
 #include "Core/LookAround.h"
+#include "Core/SteadyView.h"
 #include "Settings.h"
 
 namespace CyberRun
@@ -15,19 +16,20 @@ namespace CyberRun
         LookCamera(const ModSettings& settings, std::function<void(const std::string&)> log, std::function<void(std::string)> notice)
             : settings(settings), log(std::move(log)), notice(std::move(notice)) {}
 
-        /// Call every frame. steered: whether the autopilot steers, and the way is clear.
-        void Update(const GameState& state, bool steered, double speed, Orders& orders);
+        /// Call every frame. steered: whether the autopilot steers. clear: also that the way is clear.
+        void Update(const GameState& state, bool steered, bool clear, double speed, Orders& orders);
         /// Straight ahead at once, without waiting for the next frame.
         void Stop();
 
     private:
-        void AskForView(const GameState& state, Orders& orders);
+        void AskForView(const GameState& state, double ahead, Orders& orders);
         void CheckWay(const GameState& state, double speed, double side);
 
         const ModSettings& settings;
         const std::function<void(const std::string&)> log;
         const std::function<void(std::string)> notice;
         LookAround look{ std::random_device()() };
+        SteadyView steady;
         std::string logged;
 
         // The game answers one question at a time, so the sights nearby are asked about in turn, and the answers are kept.

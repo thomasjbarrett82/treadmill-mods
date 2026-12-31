@@ -31,7 +31,7 @@ namespace CyberRun
         Units units = Units::Imperial;
         CyberRun::WalkOn walkOn = CyberRun::WalkOn::Pavements;
         bool showPath = true, showHud = true;
-        bool lookAround = false, lookAtSights = true;
+        bool smoothCamera = true, lookAround = false, lookAtSights = true;
         double lookEvery = 20, lookHold = 5, lookSideAngle = 45, lookUpAngle = 20;
         std::string bridgeFile;
         int bridgePort = 47800;

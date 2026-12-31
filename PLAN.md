@@ -34,13 +34,21 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    third person only, and the mod says so on the screen in first person.
 8. **Written 2026-12-29:** CyberRun, for Cyberpunk 2077 2.51 (RED4ext plugin in C++ and a Cyber Engine Tweaks script), in
    `mods/cyberpunk`, with everything SkyRun has. The bridge and the
-   protocol did not have to change. The mod walks through a simulated game and the real map in its tests. Not yet tried in the
-   game: see its [README](mods/cyberpunk/README.md). Decided on the way:
+   protocol did not have to change. The mod walks through a simulated game and the real map in its tests. Tested in the
+   game on 2026-12-31, also with the real treadmill: see its [README](mods/cyberpunk/README.md). Decided on the way:
    - A plugin and a script, because Cyber Engine Tweaks has no sockets and cannot start programs. All logic is in the plugin.
    - Movement is real input (W, Shift and the mouse, with `SendInput`) with the speed set through the game's `MaxSpeed` stat.
-   - Looking around turns V's camera component against the body, which walks on. Whether the game allows that has to be tried; the mod
-     checks the direction V walks in and stops glancing if it follows the camera.
+   - Looking around turns V's camera component against the body, which walks on. That works in the game: with the view 44 degrees aside, V
+     walked straight on. The mod still checks the direction V walks in, and stops glancing if it follows the camera.
    - Routes come from the lanes of the game's crowds and traffic, as the game's navigation mesh is only loaded near the player.
+   - **Changed 2026-12-31, after the first runs in the game:**
+     - The autopilot steps aside for people, cars and barriers (`Core/Sidestep.cpp`, `lua/near.lua`). People do not make way for V, so it looks
+       3 s ahead for them. Traffic does not stop either, so by default it cannot throw V over.
+     - A sprint lasts until W is let go: pressing Shift again does not end it. So the mod lets go of W for a moment to go back to a jog.
+     - The view follows the way more slowly than V turns (`Core/SteadyView.cpp`), as it swung about in crowds.
+     - The game can take no keys while Windows says that its window is active, as when a Windows setting was open. The autopilot took V for
+       stuck, hopped ahead and learnt a wrong mouse sensitivity. Now it tries a small turn, and waits if that does nothing. That is only
+       tested in the simulated game.
 9. **Written 2026-12-29:** WitcherRun, for The Witcher 3 remastered 5.02 (a TW3SE plugin in C++ and its Lua script), in `mods/witcher3`, with
    everything CyberRun has. The bridge and the protocol did not have to change. The mod walks through a simulated game and the real
    maps in its tests. Tested in the game on 2026-12-30: see its [README](mods/witcher3/README.md). Decided on the way:

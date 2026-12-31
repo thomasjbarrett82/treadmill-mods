@@ -59,7 +59,7 @@ namespace CyberRun
     void Navigator::Update(bool counts)
     {
         status.clear();
-        guided = steered = false;
+        guided = steered = clear = false;
         auto here = mover.Now().at;
 
         if (counts && course && course->Update(here))
@@ -90,7 +90,7 @@ namespace CyberRun
     {
         // In a car, in a scene or in a new place the camera is the game's at once.
         if (!mover.Now().canMove || mover.Arriving()) camera.Stop();
-        else camera.Update(mover.Now(), steered, mover.Speed(), orders);
+        else camera.Update(mover.Now(), steered, clear, mover.Speed(), orders);
     }
 
     void Navigator::Show(Orders& orders) const
@@ -119,6 +119,8 @@ namespace CyberRun
     {
         guide.Prepare([game = game](const std::atomic<bool>& cancel) { return WalkMap::Load(Archives(game), cancel); });
         mover.Walk(pace);
+        sidestep.Learn(mover.Now().elapsed, mover.Now().around);
+        if (auto& around = mover.Now().around) inWay = around->what;
         Target target;
         if (autopilot) target = Find();
         if (!autopilot) // not else: arriving switches it off
@@ -147,13 +149,29 @@ namespace CyberRun
         status = "Autopilot   " + status;
         if (auto around = Detour(here, *aim, orders)) aim = around;
         Vec3 way = *aim - here;
-        if (way.Flat() > 0.3) mover.Face(Angle::Of(way.x, way.y));
-        steered = !detour && stuck == 0; // otherwise keep the eyes on the way
+        bool wasAside = sidestep.Aside();
+        if (way.Flat() > 0.3)
+        {
+            double to = Angle::Of(way.x, way.y), heading = sidestep.Steer(here, to, pace.GameMps());
+            mover.Face(heading);
+            orders.feel = sidestep.Ask(here, to, way.Flat(), pace.GameMps());
+            if (sidestep.Aside() && !wasAside) log.Event(std::format("something is in the way ({}): going around it", sidestep.ForPeople() ? "someone" : inWay.empty() ? "beside us" : inWay));
+        }
+        steered = true;
+        if (mover.Deaf() != deaf)
+        {
+            deaf = mover.Deaf();
+            log.Event(deaf ? "the game takes no keys and no mouse: waiting" : "the game takes keys again");
+            ResetStuck();
+        }
+        if (deaf) status = "The game does not react to keys: click on its window";
+        clear = !detour && stuck == 0; // otherwise keep the eyes on the way
         log.Sample([&] {
             return std::format("at {} facing {:.0f}, aim {} {:.1f} m, {}: {}, stuck {}{}, {}", CyberRun::Show(here), now.heading, CyberRun::Show(*aim), way.Flat(), Name(pace.Current()),
-                mover.Describe(), stuck, detour ? ", on a detour" : "", status);
+                mover.Describe(), stuck, detour ? ", on a detour" : sidestep.Aside() ? ", stepping aside" : "", std::format("{} people near, {}", sidestep.People(), status));
         });
-        Unstick(here, *aim, pace);
+        if (deaf) sinceProgress = 0, progressFrom = here; // not stuck
+        else Unstick(here, *aim, pace);
     }
 
     Navigator::Target Navigator::Find()
@@ -229,6 +247,7 @@ namespace CyberRun
         sinceProgress = 0;
         progressFrom = mover.Now().at;
         detour.reset();
+        sidestep.Reset();
         askedPath = 0;
     }
 

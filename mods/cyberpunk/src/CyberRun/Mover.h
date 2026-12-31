@@ -29,6 +29,8 @@ namespace CyberRun
         const GameState& Now() const { return now; }
         /// How fast the player really moves, in metres per second.
         double Speed() const { return speed; }
+        /// Whether the game takes no keys and no mouse at the moment.
+        bool Deaf() const { return reaction.Deaf(); }
         std::string Describe() const;
 
     private:
@@ -38,6 +40,7 @@ namespace CyberRun
         SpeedKeeper keeper;
         SprintKey sprintKey;
         Steering steering;
+        Reaction reaction;
         std::optional<double> wanted, face;
         bool sprint = false;
         double add = 0, sinceAdd = 0, speed = 0;

@@ -170,13 +170,16 @@ TEST("Works a sprint key that is held, and one that is a switch")
     {
         SprintKey key;
         bool sprinting = false, was = false;
+        int pauses = 0; // frames
         auto run = [&](bool wanted, double seconds) {
             int presses = 0;
             for (double t = 0; t < seconds; t += 1 / 60.0)
             {
                 bool down = key.Update(1 / 60.0, wanted, sprinting);
-                if (down && !was) { presses++; sprinting = toggles ? !sprinting : true; }
-                if (!down && was && !toggles) sprinting = false;
+                if (down && !was) { presses++; sprinting = true; }
+                // As a switch it ends only when "forward" is let go.
+                if ((!down && was && !toggles) || key.Pause()) sprinting = false;
+                pauses += key.Pause();
                 was = down;
             }
             return presses;
@@ -185,6 +188,7 @@ TEST("Works a sprint key that is held, and one that is a switch")
         CHECK(sprinting);
         run(false, 5);
         CHECK(!sprinting && !was);
+        EQUAL(toggles ? 1 : 0, pauses);
         run(true, 1);
         CHECK(sprinting);
         sprinting = false; // the game has ended it
