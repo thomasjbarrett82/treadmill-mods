@@ -177,7 +177,7 @@ public sealed partial class ModMenu
             settings.Save();
             more.AltTitle = "";
         });
-        Button(menu, "Save the map for the course builder", "Do this once, before you first use the course builder. It takes a moment.", mapSaver.Start);
+        Button(menu, "Save the map for the course builder", "Only needed if a mod or a game update changed the roads. It takes a moment.", mapSaver.Start);
         Text(menu, "Map latitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",
             () => settings.GpsLat.ToString(CultureInfo.InvariantCulture), t => Parse(t, 80) is { } v && Set(() => settings.GpsLat = v));
         Text(menu, "Map longitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",

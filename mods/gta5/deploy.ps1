@@ -28,6 +28,8 @@ $courses = "$modSettings\GTRunV\Courses"
 New-Item -ItemType Directory -Force $courses | Out-Null
 Copy-Item "$PSScriptRoot\courses\*.json" $courses
 & $builder -ModFolder $modFolder -Project "$PSScriptRoot\src\CourseBuilder"
+# Not as roads.txt, which is the map that the user saved in the game, if any: the course builder prefers that.
+Copy-Item "$PSScriptRoot\map\roads.txt" "$modFolder\roads.default.txt"
 # Tell the mod where the bridge is.
 $ini = "$modSettings\GTRunVConfig.ini"
 $text = if (Test-Path $ini) { [IO.File]::ReadAllText($ini) } else { "" }

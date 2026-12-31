@@ -46,5 +46,6 @@ Put it in `mods/<game>`, in whatever language that game's mods use. It only need
 
 - The iFit code in `bridge` is a port of [ianchi/ifit](https://github.com/ianchi/ifit), also MIT: see [its licence](bridge/LICENSE-ifit.txt).
 - The courses in `mods/gta5/courses` are from [GTBikeV](https://github.com/gtbikev/courses), under CC0.
+- The road map in `mods/gta5/map` is data from Rockstar Games' Grand Theft Auto V: see [its note](mods/gta5/map/README.md).
 - The Witcher 3 mod is built with the headers of [TW3SE](https://github.com/MaximdeWinter/TW3SE), whose licence does not allow commercial use. They are not in this
   repository.

@@ -20,16 +20,22 @@ public sealed class LosSantos(string folder) : Game
     /// The courses of GTBikeV are only numbered. The builder's own are never called that.
     public override bool Shipped(string file) => int.TryParse(Path.GetFileNameWithoutExtension(file), out _);
 
-    string Roads => Path.Combine(folder, "GTRunV", RoadBook.FileName);
+    /// The map that comes with the mod. deploy.ps1 puts it there.
+    public const string ShippedRoads = "roads.default.txt";
+
+    string Saved => Path.Combine(folder, "GTRunV", RoadBook.FileName);
+    string Default => Path.Combine(folder, "GTRunV", ShippedRoads);
+    /// One saved in the game goes first, as a mod or an update may have changed the roads there.
+    string Roads => File.Exists(Saved) ? Saved : Default;
 
     public override string? Missing => File.Exists(Roads) ? null : $"""
-        There is no map yet. Only the game itself can tell where its roads are, so do this once:
+        There is no map. Run the mod's deploy.ps1 again, which installs one. Or save it in the game:
 
           1. Start GTA V and load your game.
           2. In the mod's menu, choose Options, Advanced, "Save the map for the course builder".
           3. When the game says that it is saved, start this again.
 
-        That makes the file {Roads}
+        That makes the file {Saved}
         """;
 
     public override World Load()

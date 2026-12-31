@@ -20,6 +20,23 @@ public class LosSantosTests
     }
 
     [Fact]
+    public void Uses_the_map_that_comes_with_the_mod_until_one_is_saved()
+    {
+        using var folder = new TempFolder();
+        var game = TheGame.Open(folder.Path, null);
+        Directory.CreateDirectory(folder["GTRunV"]);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, LosSantos.ShippedRoads), folder[@"GTRunV\roads.default.txt"]);
+        Assert.Null(game.Missing);
+        var world = game.Load();
+        Assert.True(world.Streets.Nodes.Count() > 50000);
+        // Every place is near a road of it.
+        Assert.All(Place.All, p => Assert.NotNull(world.Nearest(p.At.X, p.At.Y, p.At.Z)));
+
+        RoadBook.Write(folder[@"GTRunV\roads.txt"], [(new RoadNode(1, 0, 0, 0, 1, 5), [])]);
+        Assert.Single(game.Load().Streets.Nodes);
+    }
+
+    [Fact]
     public void Knows_which_courses_came_with_the_mod()
     {
         var game = TheGame.Open(null, null);

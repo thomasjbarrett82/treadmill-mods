@@ -117,15 +117,7 @@ To add more, use the course builder below, or put the files in `Documents\Rockst
 
 ### Make your own courses
 
-**Once, save the map in the game.** Only the game itself can tell where its roads are, as its files are encrypted.
-
-1. Start Story Mode.
-2. Press **F9** for the mod's menu, and choose Options, Advanced, "Save the map for the course builder".
-3. Walk on or wait until a message says that the map is saved. It takes a moment.
-
-Do it again only if a game update changes the roads.
-
-**Then make a course.** The game need not run.
+The game need not run.
 
 1. Open the folder `Documents\Rockstar Games\GTAV Enhanced\GTRunV` and double-click **Course builder**, which `deploy.ps1` put there. A
    black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
@@ -149,6 +141,14 @@ Do it again only if a game update changes the roads.
    changed.
 3. Change it, and press **Save**.
 4. In the game, start it again rather than resuming it, if you had not finished it.
+
+**If a mod or a game update changed the roads,** save the map yourself, as the builder comes with that of the unmodded game:
+
+1. Start Story Mode.
+2. Press **F9** for the mod's menu, and choose Options, Advanced, "Save the map for the course builder".
+3. Walk on or wait until a message says that the map is saved. It takes a moment.
+4. Start the course builder again. To go back to the map that comes with the mod, delete `roads.txt` in
+   `Documents\Rockstar Games\GTAV Enhanced\GTRunV`.
 
 **Good to know:**
 
@@ -212,14 +212,14 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 ## To check in the game
 
-The mod itself has been walked with, but saving the map for the course builder has not been tried in the game yet:
+The mod has been walked with, and has saved the map for the course builder. Still to check:
 
-1. "Save the map for the course builder" says that it is saved, without stutter, also with the autopilot on. A complete map has tens of
-   thousands of points.
+1. Saving the map does not stutter, also with the autopilot on.
 2. The autopilot still finds its way afterwards.
 3. The course builder's roads and places fit the game, and a course made with it goes where its line went.
 
-The map is `roads.txt` in `Documents\Rockstar Games\GTAV Enhanced\GTRunV` (`Core/RoadBook.cs` has the format). The rest of the builder is in `src/CourseBuilder`
+The map that comes with the mod is [`map/roads.txt`](map/README.md), which `deploy.ps1` installs as `roads.default.txt` in
+`Documents\Rockstar Games\GTAV Enhanced\GTRunV`. One saved in the game is `roads.txt` there, and goes first. The rest of the builder is in `src/CourseBuilder`
 and [`mods/shared/course-builder`](../shared/course-builder).
 
 ## Tests

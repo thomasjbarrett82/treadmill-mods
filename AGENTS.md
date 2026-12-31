@@ -108,6 +108,7 @@ Platform constraints:
   shared part works in metres. Logic goes in the server, where it is tested; `web/` only draws and edits. They must listen on 127.0.0.1 only, keep checking the host and the
   token, and write only course files in their folder.
 - GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
+  GTA V's comes with the mod (`mods/gta5/map`), installed as `roads.default.txt`; the user's own `roads.txt` goes first and is never overwritten.
 
 CyberRun and Red Dead Run 2 have not been tried in the game yet; their READMEs list what to check.
 
