@@ -84,7 +84,7 @@ public sealed class RoadFile : IRoadMap
             }
             bool alley = (flags & AlleyBit) != 0, highway = (flags & HighwayBit) != 0 || Expressways.Contains(BitConverter.ToUInt32(data, p + 12));
             int id = Id(BitConverter.ToUInt16(data, p + 8), BitConverter.ToUInt16(data, p + 10));
-            var road = new RoadNode(id, BitConverter.ToInt16(data, p + 20) / 8f, BitConverter.ToInt16(data, p + 22) / 8f, BitConverter.ToInt16(data, p + 24) / 128f,
+            var road = new RoadNode(id, BitConverter.ToInt16(data, p + 20) / 8f, BitConverter.ToInt16(data, p + 22) / 8f, BitConverter.ToInt16(data, p + 24) / 64f,
                 highway ? 4 : alley ? 1.5 : 1, alley ? 3 : Math.Min(lanes, 6) * 3 + 2); // the crosswalks show how wide the streets are
             nodes[id] = new Node(road, i < roads, alley, to);
         }

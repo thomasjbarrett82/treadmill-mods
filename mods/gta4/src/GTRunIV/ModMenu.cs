@@ -92,6 +92,10 @@ public sealed partial class ModMenu
         Number(camera, "Look for (seconds)", "", () => settings.LookHold, v => settings.LookHold = v, 1, 2, 3, 5, 8, 10);
         Number(camera, "Angle to the sides", "In degrees.", () => settings.LookSideAngle, v => settings.LookSideAngle = v, 0, 15, 30, 45, 60, 90);
         Number(camera, "Angle up", "In degrees.", () => settings.LookUpAngle, v => settings.LookUpAngle = v, 0, 10, 15, 20, 30);
+        Add(camera, MenuItem.Choice("Distance (metres)", "How far behind your character the camera is on autopilot. Normal: like the game's own camera, up to 6 m. First person: just in front of the head.",
+            () => settings.LookDistance, Saved<double>(v => settings.LookDistance = v), v => v < 0 ? "First person" : v == 0 ? "Normal" : Show(v), -1, 0, 2, 2.5, 3, 3.5, 4, 5, 6));
+        Number(camera, "Mouse speed in first person", "Moving the mouse turns the view. It looks ahead again when you leave it alone.", () => settings.LookMouseSpeed, v => settings.LookMouseSpeed = v, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 4);
+        Option(camera, "Invert up and down in first person", "", () => settings.LookInvert, v => settings.LookInvert = v);
     }
 
     // --- keys ----------------------------------------------------------------------------

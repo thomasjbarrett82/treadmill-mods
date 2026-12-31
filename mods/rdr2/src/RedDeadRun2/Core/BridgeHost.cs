@@ -1,8 +1,11 @@
 using System;
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
+using System.Text;
 using System.Threading;
 
 namespace RedDeadRun2.Core;
@@ -151,12 +154,55 @@ public sealed class BridgeHost : IDisposable
         status = "Starting the bridge";
         Directory.CreateDirectory(Path.GetDirectoryName(how.Output)!);
         process?.Dispose();
-        // Through the shell, so that the bridge does not inherit the game's open files and connections.
-        process = Process.Start(new ProcessStartInfo(how.Program, how.Arguments(gameId, findCode))
-        {
-            UseShellExecute = true, WindowStyle = ProcessWindowStyle.Hidden, WorkingDirectory = Path.GetDirectoryName(how.Program),
-        });
+        process = null;
+        process = StartWithoutWindow(how.Program, how.Arguments(gameId, findCode));
     }
+
+    /// Without a window, not just with a hidden one: we start before the game has its own, and the bridge's could keep the focus from it.
+    /// Process.Start can do that too, but then the bridge inherits the game's open files and connections.
+    static Process StartWithoutWindow(string program, string arguments)
+    {
+        var info = new StartupInfo { Size = Marshal.SizeOf(typeof(StartupInfo)), Flags = ForceOffFeedback };
+        if (!CreateProcessW(program, new StringBuilder($"\"{program}\" {arguments}"), IntPtr.Zero, IntPtr.Zero, false, CreateNoWindow, IntPtr.Zero,
+            Path.GetDirectoryName(program), ref info, out var started)) throw new Win32Exception();
+        try
+        {
+            var found = Process.GetProcessById(started.ProcessId);
+            _ = found.Handle; // keeps it open, or the exit code is lost when the bridge ends
+            return found;
+        }
+        finally
+        {
+            CloseHandle(started.Thread);
+            CloseHandle(started.Process);
+        }
+    }
+
+    const int ForceOffFeedback = 0x80, CreateNoWindow = 0x08000000;
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct StartupInfo
+    {
+        public int Size;
+        public IntPtr Reserved, Desktop, Title;
+        public int X, Y, Width, Height, CharsWide, CharsHigh, Fill, Flags;
+        public short Show, ReservedSize;
+        public IntPtr ReservedData, Input, Output, Error;
+    }
+
+    [StructLayout(LayoutKind.Sequential)]
+    struct ProcessInformation
+    {
+        public IntPtr Process, Thread;
+        public int ProcessId, ThreadId;
+    }
+
+    [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    static extern bool CreateProcessW(string program, StringBuilder command, IntPtr processSecurity, IntPtr threadSecurity, bool inherit, int flags,
+        IntPtr environment, string? folder, ref StartupInfo info, out ProcessInformation started);
+
+    [DllImport("kernel32.dll")]
+    static extern bool CloseHandle(IntPtr handle);
 
     /// Notices when the one we started ends, and why.
     void Watch()

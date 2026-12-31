@@ -3,69 +3,69 @@
  "StartPoint": {
   "X": 955.0,
   "Y": 1915.0,
-  "Z": 11.0
+  "Z": 22.0
  },
  "WayPointList": [
   {
    "X": 735.9,
    "Y": 1823.1,
-   "Z": 16.4,
+   "Z": 32.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 501.0,
    "Y": 1783.4,
-   "Z": 13.6,
+   "Z": 27.2,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 325.9,
    "Y": 1773.6,
-   "Z": 8.4,
+   "Z": 16.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 399.9,
    "Y": 1544.6,
-   "Z": 7.8,
+   "Z": 15.6,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 636.0,
    "Y": 1352.8,
-   "Z": 6.0,
+   "Z": 12.0,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 741.5,
    "Y": 1503.0,
-   "Z": 6.6,
+   "Z": 13.3,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 871.2,
    "Y": 1549.1,
-   "Z": 7.9,
+   "Z": 15.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 962.2,
    "Y": 1727.8,
-   "Z": 7.9,
+   "Z": 15.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": 955.0,
    "Y": 1915.0,
-   "Z": 11.0,
+   "Z": 22.0,
    "Routed": "True",
    "CloseByRange": 20
   }

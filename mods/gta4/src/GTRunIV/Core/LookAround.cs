@@ -14,6 +14,8 @@ public sealed class LookAround
     /// Sights may be further to the side than an ordinary glance, but not over the shoulder.
     const double SightSide = 70, SightUp = 35;
     const double Turning = 15, Steady = 8;
+    /// How far the user can turn the view in first person, from straight ahead.
+    const double TurnSide = 110, TurnUp = 60;
 
     readonly Random random;
     readonly Queue<Sight> seen = new();
@@ -22,6 +24,8 @@ public sealed class LookAround
     double heading, headingSpeed, pitch, pitchSpeed;
     double body, bodySpeed; // the walker's heading, smoothed: far from the real one = turning a corner
     bool running, yielded;
+    bool turned; // by the user, in first person
+    double sinceTurn, lastWalker;
 
     public LookAround(Random random) => this.random = random;
 
@@ -44,6 +48,7 @@ public sealed class LookAround
     {
         if (userIsLooking) (yielded, running, time, Target) = (true, false, 0, null);
         time += elapsed;
+        lastWalker = walker;
         if (yielded && time < Every) return null;
         if (!running)
         {
@@ -57,7 +62,11 @@ public sealed class LookAround
         double turning = Math.Abs(Angle.Difference(walker, body));
 
         // Glancing and turning a corner at once is too much movement: the corner comes first.
-        if (!glancing && time >= Every && turning < Steady) Glance(walker);
+        if (turned)
+        {
+            if ((sinceTurn += elapsed) >= Math.Max(Hold, 2)) { LookAhead(); time = 0; }
+        }
+        else if (!glancing && time >= Every && turning < Steady) Glance(walker);
         else if (glancing && (time >= TurnSeconds + Hold || turning > Turning)) LookAhead(); // time runs on: Every is from glance to glance
 
         if (Target != null)
@@ -74,10 +83,23 @@ public sealed class LookAround
         return (heading, pitch);
     }
 
+    /// In first person the user does not take the camera away, but turns the view: by this many degrees to the left and up.
+    /// It stays there, compared with the walker, and looks ahead again when left alone for as long as a glance lasts, but at least 2 s.
+    public void Turn(double left, double higher)
+    {
+        yielded = false;
+        if (!running || (left == 0 && higher == 0)) return;
+        if (!turned) (turned, glancing, Target, headingSpeed, pitchSpeed) = (true, false, null, 0, 0);
+        double from = Angle.Difference(heading, lastWalker), to = Math.Max(-TurnSide, Math.Min(TurnSide, from + left));
+        heading += to - from;
+        pitch = Math.Max(-TurnUp, Math.Min(TurnUp, pitch + higher));
+        (side, up, sinceTurn) = (to, pitch, 0);
+    }
+
     /// Forget everything: the autopilot has stopped.
     public void Stop() => (running, yielded, Target) = (false, false, null);
 
-    void LookAhead() => (glancing, side, up, Target) = (false, 0, 0, null);
+    void LookAhead() => (glancing, turned, side, up, Target) = (false, false, 0, 0, null);
 
     void Glance(double walker)
     {

@@ -34,7 +34,7 @@ public class RoadFileTests
                 to.Write((ushort)n.Area); to.Write((ushort)i);
                 to.Write(n.Street);
                 to.Write((ushort)0); to.Write((ushort)first);
-                to.Write((short)(n.X * 8)); to.Write((short)(n.Y * 8)); to.Write((short)(n.Z * 128));
+                to.Write((short)(n.X * 8)); to.Write((short)(n.Y * 8)); to.Write((short)(n.Z * 64));
                 to.Write((ushort)0);
                 to.Write(n.Flags | (uint)n.Links.Length << 16);
                 first += n.Links.Length;
@@ -150,12 +150,25 @@ public class RoadFileTests
             Assert.True(Distance(map.Nearest(to.X, to.Y, to.Z)!, to) < 1, to.Name);
     }
 
+    /// A wrong height puts the character under the street. These were measured by walking there in the game.
+    [GameFact]
+    public void Heights_are_those_of_the_game()
+    {
+        var map = RoadFile.Load(GameFile);
+        Assert.InRange(map.Nearest(912, -556.2, null)!.Z, 12.6, 13.6);
+        Assert.InRange(map.Nearest(912, -455.8, null)!.Z, 14.0, 15.2);
+        var library = CourseLibrary.Load(new[] { Courses() });
+        var points = library.Courses.SelectMany(c => c.WayPointList.Append(c.StartPoint)).Concat(library.Destinations)
+            .Concat(Place.All.Where(p => p.Name != "Happiness Island").Select(p => p.At));
+        Assert.All(points, p => Assert.InRange(map.Nearest(p.X, p.Y, p.Z)!.Z - p.Z, -0.2, 0.2));
+    }
+
     [GameFact]
     public void Crosswalks_of_the_city_cross_its_streets()
     {
         var map = RoadFile.Load(GameFile);
-        var streets = map.Streets(-47, 621, 7, 130); // a corner of Middle Park
-        var via = streets.Via(new Spot(-60, 604, 7), new Spot(-35, 604, 7));
+        var streets = map.Streets(-47, 621, 14, 130); // a corner of Middle Park
+        var via = streets.Via(new Spot(-60, 604, 14), new Spot(-35, 604, 14));
         Assert.Contains(via, s => s.Surface == Surface.Crosswalk);
     }
 }

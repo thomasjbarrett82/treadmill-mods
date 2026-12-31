@@ -27,7 +27,7 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    that they are not written again in C++. Mods send position and slope. Not yet tried in the game. Pace thresholds are still
    in the mod: they are about GTA's animations.
 6. **Written 2026-12-29:** GTRunIV, the GTA V mod for GTA IV: The Complete Edition, in `mods/gta4`. It came before Skyrim. The bridge
-   and the protocol did not have to change. Not yet tried in the game: see its [README](mods/gta4/README.md).
+   and the protocol did not have to change. Tested in the game on 2026-12-30: see its [README](mods/gta4/README.md).
 7. **Written 2026-12-29:** SkyRun, for Skyrim Special Edition (SKSE, C++), in `mods/skyrim`, with everything GTRunIV has except
    sidewalks, crosswalks and the options about police and falling over. The real test of this design: the bridge and the protocol did
    not have to change. Not yet tried in the game: see its [README](mods/skyrim/README.md).

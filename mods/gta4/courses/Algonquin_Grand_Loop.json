@@ -3,153 +3,153 @@
  "StartPoint": {
   "X": -60.9,
   "Y": -779.1,
-  "Z": 2.1
+  "Z": 4.2
  },
  "WayPointList": [
   {
    "X": -49.2,
    "Y": -538.5,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": -322.5,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -105.1,
    "Y": -125.2,
-   "Z": 6.9,
+   "Z": 13.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -170.1,
    "Y": 117.2,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": 249.8,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": 372.6,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": 633.2,
-   "Z": 6.9,
+   "Z": 13.7,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": 885.5,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -49.2,
    "Y": 1185.5,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -357.6,
    "Y": 1185.5,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -453.6,
    "Y": 1149.6,
-   "Z": 6.0,
+   "Z": 11.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -453.6,
    "Y": 897.5,
-   "Z": 4.5,
+   "Z": 9.0,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -453.6,
    "Y": 621.4,
-   "Z": 5.4,
+   "Z": 10.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -453.6,
    "Y": 396.6,
-   "Z": 4.4,
+   "Z": 8.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -455.6,
    "Y": 134.9,
-   "Z": 4.4,
+   "Z": 8.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -455.6,
    "Y": -204.8,
-   "Z": 3.7,
+   "Z": 7.4,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -617.4,
    "Y": -219.9,
-   "Z": 3.0,
+   "Z": 6.1,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -536.6,
    "Y": -319.6,
-   "Z": 2.7,
+   "Z": 5.3,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -349.4,
    "Y": -378.9,
-   "Z": 2.0,
+   "Z": 4.0,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -233.9,
    "Y": -600.9,
-   "Z": 2.0,
+   "Z": 4.0,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -60.9,
    "Y": -779.1,
-   "Z": 2.1,
+   "Z": 4.2,
    "Routed": "True",
    "CloseByRange": 20
   }

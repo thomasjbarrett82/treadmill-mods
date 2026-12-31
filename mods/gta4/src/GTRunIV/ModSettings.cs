@@ -32,7 +32,8 @@ public sealed class ModSettings
     public bool UseCrosswalks = true;
     public bool ShowPath = true;
     public bool LookAround = false, LookAtSights = true;
-    public double LookEvery = 20, LookHold = 5, LookSideAngle = 45, LookUpAngle = 20;
+    public double LookEvery = 20, LookHold = 5, LookSideAngle = 45, LookUpAngle = 20, LookDistance = 0, LookMouseSpeed = 1;
+    public bool LookInvert = false;
     public bool ShowHud = true;
     public string BridgeFile = "";
     public int BridgePort = 47800;
@@ -73,6 +74,9 @@ public sealed class ModSettings
             s.LookHold = ini.Number("CAMERA.LookHold", s.LookHold, 0, 60);
             s.LookSideAngle = ini.Number("CAMERA.LookSideAngle", s.LookSideAngle, 0, 120);
             s.LookUpAngle = ini.Number("CAMERA.LookUpAngle", s.LookUpAngle, 0, 45);
+            s.LookMouseSpeed = ini.Number("CAMERA.LookMouseSpeed", s.LookMouseSpeed, 0.1, 10);
+            s.LookInvert = ini.Flag("CAMERA.LookInvert", s.LookInvert);
+            s.LookDistance = ini.Number("CAMERA.LookDistance", s.LookDistance, -1, 10);
             s.ShowHud = ini.Flag("MAIN.ShowHud", s.ShowHud);
             s.BridgePort = ini.Whole("DEVICES.BridgePort", s.BridgePort, 1, 65535);
             s.BridgeFile = ini.Text("DEVICES.BridgeFile", s.BridgeFile);
@@ -138,6 +142,11 @@ public sealed class ModSettings
             LookHold={LookHold}
             LookSideAngle={LookSideAngle}
             LookUpAngle={LookUpAngle}
+            ; Metres behind the character while looking around. 0 = like the normal camera, up to 6. -1 = first person
+            LookDistance={LookDistance}
+            ; Turning the view with the mouse in first person
+            LookMouseSpeed={LookMouseSpeed}
+            LookInvert={LookInvert}
 
             [DEVICES]
             ; The bridge program. deploy.ps1 sets this. Its own settings are in the config.local.toml near it.

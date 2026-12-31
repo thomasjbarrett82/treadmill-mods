@@ -49,6 +49,42 @@ public class LookAroundTests
     }
 
     [Fact]
+    public void In_first_person_the_user_turns_the_view_and_it_returns_to_the_front()
+    {
+        var look = new LookAround(new Random(1)) { Hold = 5 };
+        double walker = 350, heading = 350, pitch = 0;
+        void Run(double seconds) { for (double t = 0; t < seconds; t += Frame) (heading, pitch) = look.Update(Frame, walker, heading, pitch, false)!.Value; }
+        Run(1);
+        look.Turn(40, 10);
+        Run(Frame);
+        Assert.InRange(heading, 389, 391); // at once, also past north
+        Assert.InRange(pitch, 9, 11);
+        Run(4);
+        Assert.InRange(heading, 389, 391); // stays
+        walker = 20;
+        look.Turn(1, 0);
+        Run(4.5);
+        Assert.InRange(Angle.Difference(heading, walker), 38, 42); // turns along with the walker
+        look.Turn(1000, -1000);
+        Run(Frame);
+        Assert.InRange(Angle.Difference(heading, walker), 105, 111); // not into the character's own head
+        Assert.InRange(pitch, -61, -58);
+        Run(12);
+        Assert.InRange(Angle.Difference(heading, walker), -1, 1);
+        Assert.InRange(pitch, -1, 1);
+    }
+
+    [Fact]
+    public void First_person_does_not_wait_after_the_user_had_the_camera()
+    {
+        var look = new LookAround(new Random(1));
+        look.Update(Frame, 0, 0, 0, true);
+        Assert.Null(look.Update(Frame, 0, 0, 0, false));
+        look.Turn(0, 0); // called every frame
+        Assert.NotNull(look.Update(Frame, 0, 0, 0, false));
+    }
+
+    [Fact]
     public void Glances_after_one_wait_not_two_once_the_user_lets_go()
     {
         var look = new LookAround(new Random(1));

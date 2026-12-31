@@ -13,7 +13,7 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`bridge/`](bridge/README.md) | The bridge, in C#. Also the `ifit` command-line tool |
 | [`protocol/`](protocol/README.md) | The messages between the bridge and the mods |
 | [`mods/gta5/`](mods/gta5/README.md) | **GTRunV**, for GTA V Enhanced |
-| [`mods/gta4/`](mods/gta4/README.md) | **GTRunIV**, for GTA IV: The Complete Edition. Not tried in the game yet |
+| [`mods/gta4/`](mods/gta4/README.md) | **GTRunIV**, for GTA IV: The Complete Edition |
 | [`mods/skyrim/`](mods/skyrim/README.md) | **SkyRun**, for Skyrim Special Edition, in C++. Not tried in the game yet |
 | [`mods/cyberpunk/`](mods/cyberpunk/README.md) | **CyberRun**, for Cyberpunk 2077, in C++ and Lua. Not tried in the game yet |
 | [`mods/witcher3/`](mods/witcher3/README.md) | **WitcherRun**, for The Witcher 3 (remastered), in C++ and Lua |

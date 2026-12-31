@@ -175,7 +175,7 @@ public class SidewalkTests
     public void Places_are_all_over_the_map_and_named_once()
     {
         Assert.Equal(Place.All.Count, Place.All.Select(p => p.Name).Distinct().Count());
-        Assert.All(Place.All, p => { Assert.InRange(p.At.X, -2400, 3000); Assert.InRange(p.At.Y, -1200, 2300); Assert.InRange(p.At.Z, 0.5, 30); });
+        Assert.All(Place.All, p => { Assert.InRange(p.At.X, -2400, 3000); Assert.InRange(p.At.Y, -1200, 2300); Assert.InRange(p.At.Z, 0.5, 40); });
         Assert.True(Place.All.Select(p => p.Area).Distinct().Count() == 5);
     }
 }

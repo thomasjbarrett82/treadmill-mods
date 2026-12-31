@@ -3,34 +3,34 @@
  "StartPoint": {
   "X": -203.5,
   "Y": -134.5,
-  "Z": 6.8
+  "Z": 13.5
  },
  "WayPointList": [
   {
    "X": -203.5,
    "Y": -62.6,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -207.8,
    "Y": 191.9,
-   "Z": 6.9,
+   "Z": 13.8,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -203.5,
    "Y": 396.6,
-   "Z": 6.9,
+   "Z": 13.9,
    "Routed": "True",
    "CloseByRange": 20
   },
   {
    "X": -203.5,
    "Y": 609.4,
-   "Z": 7.0,
+   "Z": 13.9,
    "Routed": "True",
    "CloseByRange": 20
   }

@@ -65,7 +65,7 @@
   },
   {
    "Name": "Westdyke Hills",
-   "Description": "The hilliest one: up and around Westdyke. 0.9 miles.",
+   "Description": "The hilliest one: up and around Westdyke. 1.0 miles.",
    "Type": [
     "run"
    ]
@@ -76,535 +76,535 @@
    "Name": "Albany Ave and Jade St",
    "X": 123.5,
    "Y": 114.0,
-   "Z": 6.9
+   "Z": 13.9
   },
   {
    "Name": "Albany Ave and Lorimar St",
    "X": 123.5,
    "Y": 372.6,
-   "Z": 7.0
+   "Z": 14.0
   },
   {
    "Name": "Albany Ave and Obsidian St",
    "X": 123.5,
    "Y": 675.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Alcatraz Ave and Bronco St",
    "X": 1351.4,
    "Y": 1682.9,
-   "Z": 7.9
+   "Z": 15.8
   },
   {
    "Name": "Amethyst St and Columbus Ave",
    "X": -49.2,
    "Y": -668.2,
-   "Z": 6.5
+   "Z": 13.0
   },
   {
    "Name": "Applejack St and Wallkill Ave",
    "X": 495.0,
    "Y": 1582.0,
-   "Z": 8.8
+   "Z": 17.6
   },
   {
    "Name": "Applewhite St and Hubbard Ave",
    "X": -793.8,
    "Y": 1089.8,
-   "Z": 5.0
+   "Z": 10.1
   },
   {
    "Name": "Asahara Rd and Roebuck Rd",
    "X": -1187.4,
    "Y": 753.2,
-   "Z": 8.8
+   "Z": 17.7
   },
   {
    "Name": "Aspdin Drive and Kemeny St",
    "X": -1696.5,
    "Y": 488.9,
-   "Z": 12.2
+   "Z": 24.5
   },
   {
    "Name": "Astoria and Wardite St",
    "X": -49.2,
    "Y": 1395.4,
-   "Z": 9.7
+   "Z": 19.5
   },
   {
    "Name": "Babbage Drive and Drebbel",
    "X": -1501.1,
    "Y": 596.4,
-   "Z": 9.3
+   "Z": 18.6
   },
   {
    "Name": "Barsac Ave and Latchkey Ave",
    "X": -1315.9,
    "Y": -124.5,
-   "Z": 2.8
+   "Z": 5.6
   },
   {
    "Name": "Bart St and Delaware Ave",
    "X": 756.1,
    "Y": -466.8,
-   "Z": 2.5
+   "Z": 4.9
   },
   {
    "Name": "Beaverhead Ave and Big Horn Drive",
    "X": -1446.5,
    "Y": 1532.8,
-   "Z": 7.6
+   "Z": 15.1
   },
   {
    "Name": "Big Horn Drive and Cassiar Ave",
    "X": -1305.2,
    "Y": 1717.0,
-   "Z": 13.4
+   "Z": 26.7
   },
   {
    "Name": "Boone St and Conoy Ave",
    "X": 1354.0,
    "Y": 11.8,
-   "Z": 15.4
+   "Z": 30.8
   },
   {
    "Name": "Borlock Rd and Bridge Lane South",
    "X": 224.2,
    "Y": -458.2,
-   "Z": 3.0
+   "Z": 6.0
   },
   {
    "Name": "Bridger St and Franklin St",
    "X": -968.6,
    "Y": 1245.8,
-   "Z": 11.5
+   "Z": 23.1
   },
   {
    "Name": "Brown Place and Feldspar St",
    "X": -196.1,
    "Y": -258.1,
-   "Z": 6.8
+   "Z": 13.7
   },
   {
    "Name": "Burlesque and Lorimar St",
    "X": -229.5,
    "Y": 366.9,
-   "Z": 6.9
+   "Z": 13.9
   },
   {
    "Name": "Bus Lane and Flatfish Plaice",
    "X": 258.1,
    "Y": -696.5,
-   "Z": 2.1
+   "Z": 4.2
   },
   {
    "Name": "Butterfly St and Greene Ave",
    "X": 691.9,
    "Y": 1971.1,
-   "Z": 17.3
+   "Z": 34.5
   },
   {
    "Name": "Cariboo Ave and Tenmile St",
    "X": -1135.2,
    "Y": 1489.0,
-   "Z": 13.0
+   "Z": 26.1
   },
   {
    "Name": "Carson St and Wenrohronon Ave",
    "X": 1422.0,
    "Y": 232.1,
-   "Z": 12.5
+   "Z": 25.0
   },
   {
    "Name": "Castle Tunnel and Union Drive West",
    "X": -216.5,
    "Y": -823.2,
-   "Z": -1.9
+   "Z": -3.8
   },
   {
    "Name": "Chicory St and Creek St",
    "X": 960.9,
    "Y": 426.5,
-   "Z": 7.5
+   "Z": 14.9
   },
   {
    "Name": "Cisco St and Mohawk Ave",
    "X": 912.0,
    "Y": -265.0,
-   "Z": 9.0
+   "Z": 18.1
   },
   {
    "Name": "Claiborne St and Shinnecock Ave",
    "X": 1345.6,
    "Y": -839.6,
-   "Z": 3.7
+   "Z": 7.4
   },
   {
    "Name": "Cody St and Ringo St",
    "X": 1380.4,
    "Y": -326.9,
-   "Z": 9.6
+   "Z": 19.1
   },
   {
    "Name": "Columbus Ave and Diamond St",
    "X": -49.2,
    "Y": -433.4,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Columbus Ave and Hematite St",
    "X": -49.2,
    "Y": -62.6,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Columbus Ave and Manganese St",
    "X": -49.2,
    "Y": 531.5,
-   "Z": 6.9
+   "Z": 13.7
   },
   {
    "Name": "Columbus Ave and Quartz St",
    "X": -49.2,
    "Y": 921.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Columbus Ave and Topaz St",
    "X": -25.2,
    "Y": 1173.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Crockett Ave and Shinnecock Ave",
    "X": 1250.8,
    "Y": -586.4,
-   "Z": 6.4
+   "Z": 12.8
   },
   {
    "Name": "Crockett Ave and Wappinger Ave",
    "X": 954.4,
    "Y": -592.2,
-   "Z": 6.6
+   "Z": 13.3
   },
   {
    "Name": "Denver-Exeter Ave and Jade St",
    "X": -203.5,
    "Y": 119.8,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Diamond St and Union Drive West",
    "X": -274.4,
    "Y": -478.4,
-   "Z": 2.0
+   "Z": 4.0
   },
   {
    "Name": "Dukes Boulevard and Hewes St",
    "X": 1397.9,
    "Y": 889.4,
-   "Z": 6.7
+   "Z": 13.3
   },
   {
    "Name": "Dukes Drive and Franklin St",
    "X": 842.1,
    "Y": 855.5,
-   "Z": 5.7
+   "Z": 11.4
   },
   {
    "Name": "Earp St and Oneida Ave",
    "X": 966.0,
    "Y": -28.1,
-   "Z": 11.6
+   "Z": 23.1
   },
   {
    "Name": "East Borough Bridge and San Quentin Ave",
    "X": 563.6,
    "Y": 1304.8,
-   "Z": 8.3
+   "Z": 16.5
   },
   {
    "Name": "Ellery St and Stillwater Ave",
    "X": 1579.0,
    "Y": 419.4,
-   "Z": 14.0
+   "Z": 27.9
   },
   {
    "Name": "Emery St and Tinderbox Ave",
    "X": -1889.8,
    "Y": -95.0,
-   "Z": 2.9
+   "Z": 5.8
   },
   {
    "Name": "Exeter Ave and Vauxite St",
    "X": -261.6,
    "Y": 1317.4,
-   "Z": 12.0
+   "Z": 24.1
   },
   {
    "Name": "Feldspar St and Union Drive East",
    "X": 294.9,
    "Y": -249.4,
-   "Z": 7.0
+   "Z": 13.9
   },
   {
    "Name": "Feldspar St and Union Drive West",
    "X": -483.4,
    "Y": -260.6,
-   "Z": 3.5
+   "Z": 7.0
   },
   {
    "Name": "Flatfish Plaice and Union Drive East",
    "X": 95.1,
    "Y": -848.1,
-   "Z": 2.0
+   "Z": 4.0
   },
   {
    "Name": "Frankfort Ave and Grummer Rd",
    "X": -375.2,
    "Y": 1530.6,
-   "Z": 9.3
+   "Z": 18.7
   },
   {
    "Name": "Frankfort Ave and Hematite St",
    "X": -363.6,
    "Y": -74.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Frankfort Ave and Pyrite St",
    "X": -363.6,
    "Y": 801.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Frankfort Ave and Silicon St",
    "X": -363.6,
    "Y": 1065.5,
-   "Z": 6.9
+   "Z": 13.8
   },
   {
    "Name": "Fulcrum Ave and Hardtack Ave",
    "X": -1368.6,
    "Y": 222.4,
-   "Z": 4.1
+   "Z": 8.2
   },
   {
    "Name": "Galveston Ave and Lorimar St",
    "X": -450.9,
    "Y": 356.9,
-   "Z": 5.1
+   "Z": 10.1
   },
   {
    "Name": "Galveston Ave and Nickel St",
    "X": -453.6,
    "Y": 597.4,
-   "Z": 5.3
+   "Z": 10.7
   },
   {
    "Name": "Grand Boulevard and Leavenworth Ave",
    "X": 967.0,
    "Y": 1890.8,
-   "Z": 11.0
+   "Z": 22.0
   },
   {
    "Name": "Grand Boulevard and San Quentin Ave",
    "X": 338.2,
    "Y": 1752.6,
-   "Z": 7.8
+   "Z": 15.6
   },
   {
    "Name": "Greene Ave and Valdez St",
    "X": 738.9,
    "Y": 1691.1,
-   "Z": 12.8
+   "Z": 25.6
   },
   {
    "Name": "Grommet St and Toggle Ave",
    "X": -1194.2,
    "Y": -307.9,
-   "Z": 1.0
+   "Z": 2.1
   },
   {
    "Name": "Grummer Rd and Walnut Way",
    "X": -56.6,
    "Y": 1634.0,
-   "Z": 6.6
+   "Z": 13.3
   },
   {
    "Name": "Guantanamo Ave and Windmill St",
    "X": 741.4,
    "Y": 1459.8,
-   "Z": 6.6
+   "Z": 13.3
   },
   {
    "Name": "Hancock St and Savannah Ave",
    "X": 1406.6,
    "Y": 629.8,
-   "Z": 16.8
+   "Z": 33.6
   },
   {
    "Name": "Hardtack Ave and Ivy Rd",
    "X": -1906.2,
    "Y": 145.4,
-   "Z": 4.8
+   "Z": 9.7
   },
   {
    "Name": "Hardtack Ave and Sinclair Ave",
    "X": -1611.1,
    "Y": 229.4,
-   "Z": 6.5
+   "Z": 12.9
   },
   {
    "Name": "Hickock St and Onondaga Ave",
    "X": 1208.9,
    "Y": -167.6,
-   "Z": 13.3
+   "Z": 26.6
   },
   {
    "Name": "Howard St and Saratoga Ave",
    "X": 1809.5,
    "Y": 555.0,
-   "Z": 14.0
+   "Z": 28.0
   },
   {
    "Name": "Hubbard Ave and Rael Ave",
    "X": -1152.5,
    "Y": 1089.1,
-   "Z": 6.3
+   "Z": 12.6
   },
   {
    "Name": "Inchon Ave and Livingston St",
    "X": 1227.6,
    "Y": 483.4,
-   "Z": 13.6
+   "Z": 27.3
   },
   {
    "Name": "Ivy Drive North and Vauxite St",
    "X": -551.2,
    "Y": 1315.8,
-   "Z": 8.2
+   "Z": 16.5
   },
   {
    "Name": "Ivy Drive South and Quartz St",
    "X": -560.1,
    "Y": 906.2,
-   "Z": 4.5
+   "Z": 9.0
   },
   {
    "Name": "Jade St and Union Drive West",
    "X": -501.1,
    "Y": 110.9,
-   "Z": 3.4
+   "Z": 6.9
   },
   {
    "Name": "Jonestown Ave and Myung",
    "X": -1374.1,
    "Y": 957.6,
-   "Z": 9.4
+   "Z": 18.9
   },
   {
    "Name": "Keneckie Ave and Vitullo Ave",
    "X": -1574.8,
    "Y": 832.4,
-   "Z": 9.3
+   "Z": 18.6
   },
   {
    "Name": "Kid St and Starr St",
    "X": 1092.5,
    "Y": -401.1,
-   "Z": 8.3
+   "Z": 16.6
   },
   {
    "Name": "Leavenworth Ave and Lompoc Ave",
    "X": 1213.8,
    "Y": 1485.2,
-   "Z": 7.9
+   "Z": 15.8
   },
   {
    "Name": "Lompoc Ave and Worm St",
    "X": 1037.9,
    "Y": 1623.9,
-   "Z": 7.9
+   "Z": 15.8
   },
   {
    "Name": "Long John Ave and Manzano Rd",
    "X": -1303.1,
    "Y": 1297.6,
-   "Z": 10.4
+   "Z": 20.8
   },
   {
    "Name": "Lynch St and Saratoga Ave",
    "X": 1809.5,
    "Y": 330.9,
-   "Z": 10.5
+   "Z": 20.9
   },
   {
    "Name": "Mahesh Ave and Rand Ave",
    "X": -917.6,
    "Y": 877.4,
-   "Z": 6.4
+   "Z": 12.7
   },
   {
    "Name": "Mandrel Rd and Plumbbob Ave",
    "X": -1536.4,
    "Y": -221.0,
-   "Z": 2.6
+   "Z": 5.3
   },
   {
    "Name": "Montauk Ave and Munsee Ave",
    "X": 1071.8,
    "Y": 224.6,
-   "Z": 15.3
+   "Z": 30.5
   },
   {
    "Name": "Morris St and Tinconderoga Ave",
    "X": 1111.2,
    "Y": 738.9,
-   "Z": 16.9
+   "Z": 33.9
   },
   {
    "Name": "Muskteer Ave and Storax Rd",
    "X": -1240.4,
    "Y": -523.9,
-   "Z": 1.0
+   "Z": 1.9
   },
   {
    "Name": "Phalanx Rd and Tinderbox Ave",
    "X": -1630.8,
    "Y": 4.2,
-   "Z": 4.4
+   "Z": 8.8
   },
   {
    "Name": "Plumbbob Ave and Praetorian Ave",
    "X": -1521.4,
    "Y": -512.1,
-   "Z": 1.0
+   "Z": 1.9
   },
   {
    "Name": "Plumbbob Ave and Red Wing Ave",
    "X": -1748.8,
    "Y": -421.6,
-   "Z": 1.0
+   "Z": 1.9
   },
   {
    "Name": "Red Wing Ave and Trinity Rd",
    "X": -1961.4,
    "Y": -320.5,
-   "Z": 1.1
+   "Z": 2.2
   },
   {
    "Name": "Roebuck Rd and Strower Ave",
    "X": -1279.0,
    "Y": 436.2,
-   "Z": 8.3
+   "Z": 16.6
   },
   {
    "Name": "Ruby St and Union Drive East",
    "X": 176.9,
    "Y": 963.4,
-   "Z": 6.3
+   "Z": 12.6
   }
  ]
 }

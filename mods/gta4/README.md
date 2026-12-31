@@ -6,8 +6,7 @@ The [bridge](../../bridge/README.md) reads the treadmill, and this mod moves you
 up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let the autopilot follow a course or your
 map waypoint. Sessions are saved as FIT and TCX files. It is the GTA IV version of [GTRunV](../gta5/README.md).
 
-> **Not tried in the game yet.** It builds, and the parts that do not need the game are tested, including the road map.
-> Movement, the camera, the menu and the drawing have not been run. See [To check in the game](#to-check-in-the-game).
+> **Tested in the game** on 2026-12-30. After a change or a game update, see [To check in the game](#to-check-in-the-game).
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
 
@@ -109,7 +108,8 @@ If you stop halfway, the course is listed with "Resume" the next time.
 - **Path on the minimap:** blue dots show where the autopilot is going. Turn it off in the menu.
 - **Places** in the menu takes you to one of 53 named spots around the city.
 - **Camera** in the menu: look around on autopilot. Every so often the camera glances to a side or up, for a few seconds;
-  all of that can be changed. Move the camera yourself to take over.
+  all of that can be changed. Move the camera yourself to take over. **Distance** sets how close it is to your character,
+  or makes it first person. There the mouse turns the view without taking over, and it looks ahead again a few seconds after you stop.
   With "Look at sights" on, it often picks one of 31 landmarks nearby, such as the Statue of Happiness, instead. It cannot
   tell whether a building is in the way.
   If it does not look around, `Documents\Rockstar Games\GTA IV\GTRunIV\camera.log` shows why.
@@ -219,7 +219,8 @@ With "Simulated treadmill" on, and the real belt off:
 2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down.
 3. The character walks, jogs and sprints smoothly, and stops when the signal is lost.
 4. The autopilot follows sidewalks and crosswalks, and gets through a whole course.
-5. The camera looks around without jerks, and gives control back.
+5. The camera looks around without jerks, stays with the character, and gives control back. In first person, the mouse turns the view, and the
+   character's head does not show, also in a sprint.
 6. Jumping to a place does not drop the character through the ground.
 7. Typing the treadmill's address does not move the character.
 8. The course builder's map and places fit the game, and a course made with it goes where its line went.
@@ -228,7 +229,7 @@ With "Simulated treadmill" on, and the real belt off:
 
 Scripts cannot ask GTA IV which roads lead where, so the mod reads them from the game's own `pc\data\cdimages\paths.img`, without
 changing it. That is an unencrypted version 3 IMG archive of 64 `.nod` files. Each has a 16-byte header (nodes, road nodes,
-other nodes, links), then 32 bytes for each node and 8 for each link. The nodes that are not roads are the crosswalks. `RoadFile.cs` has the
+other nodes, links), then 32 bytes for each node and 8 for each link. Positions are in eighths of a metre, heights in 64ths. The nodes that are not roads are the crosswalks. `RoadFile.cs` has the
 details, and the tests check every course against the installed game.
 
 The course builder uses the same code, and draws the land and buildings from two kinds of plain files in `pc\data\maps`: `.ide`, which has the size of each
