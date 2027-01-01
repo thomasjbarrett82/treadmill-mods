@@ -111,8 +111,6 @@ Platform constraints:
 - GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
   Both maps come with the mods (`mods/gta5/map`, `mods/rdr2/map`), installed as `roads.default.txt`; the user's own `roads.txt` goes first and is never overwritten.
 
-Red Dead Run 2 is being tested in the game; its README lists what to check.
-
 ## Domain facts
 
 - Walk up to 4.0 mph, jog from 4.1, sprint from 8. Hysteresis must stay under 0.1 mph, the console's step.

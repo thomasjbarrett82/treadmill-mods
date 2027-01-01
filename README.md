@@ -17,7 +17,9 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`mods/skyrim/`](mods/skyrim/README.md) | **SkyRun**, for Skyrim Special Edition, in C++ |
 | [`mods/cyberpunk/`](mods/cyberpunk/README.md) | **CyberRun**, for Cyberpunk 2077, in C++ and Lua |
 | [`mods/witcher3/`](mods/witcher3/README.md) | **WitcherRun**, for The Witcher 3 (remastered), in C++ and Lua |
-| [`mods/rdr2/`](mods/rdr2/README.md) | **Red Dead Run 2**, for Red Dead Redemption 2's story mode, in C#. Being tested in the game |
+| [`mods/rdr2/`](mods/rdr2/README.md) | **Red Dead Run 2**, for Red Dead Redemption 2's story mode, in C# |
+
+An experiment: [`prototypes/real-places/`](prototypes/real-places/README.md) walks through the real Paris and New York in the browser.
 
 The design and the status are in [PLAN.md](PLAN.md).
 

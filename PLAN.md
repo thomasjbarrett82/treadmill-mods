@@ -75,12 +75,12 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
      other three have a server in C# (`mods/shared/course-builder/dotnet`) for the same page, so that they can use their mods' own path finder. GTA IV's roads and buildings come
      from its files. GTA V's files are encrypted, and Red Dead's roads are only known in the game, so those mods save the road map from their menu.
      GTA V's saving works in the game (65,416 points), so that map now comes with the mod (`mods/gta5/map`), and one saved by the user goes first.
-     Red Dead's saving works too so its map comes with the mod in the same way. It is two saves merged (45,968 points): the first only followed
+     Red Dead's saving works too, so its map comes with the mod in the same way. It is two saves merged (45,968 points): the first only followed
      roads from known places and missed those around Colter; the second swept the whole map in 47 s, but the game gave nothing for some blocks that it called loaded. The
-     saving now waits 0.1 s for each square. **Not yet tried in the game:** whether one save is complete now.
+     saving now waits 0.1 s for each square. That wait came after the tests in the game, so compare the next save with the map in `mods/rdr2/map`.
 10. **Written 2026-12-29:** Red Dead Run 2, for Red Dead Redemption 2's story mode (Script Hook RDR2 and ScriptHookRDR2DotNet-V2, C#), in `mods/rdr2`,
-   with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Being tested in the
-   game since 2026-12-31: see its [README](mods/rdr2/README.md). Decided on the way:
+   with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Tested in the
+   game on 2026-12-31 and 2027-01-01: see its [README](mods/rdr2/README.md). Decided on the way:
    - The game gives scripts the points of its roads without their links, so the mod infers those (`Core/RoadGraph.cs`).
    - The game ignores the animation rate for the player: in the first test, on 2026-12-31, the character walked at 3.1 mph at any rate. So the pace is
      set with the move blend ratio (1 walk, 2 run, 3 sprint, and between), from a curve that "Measure the speeds" makes. Measured the same day: 1.7 mph at 0.25, 3.1 at 1, 4.1 at 1.25, 7.9 at 1.75, 11.8 at 2, 15.2 at 3.
@@ -429,3 +429,6 @@ priority ordering (Core design section 1).
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.
 - **Status (2026-12-26):** Phases 1 to 3 written and tested outside the game. Phases 2 and 3 still need their in-game
   checks, and incline control has never been tried on the real treadmill.
+- **Prototype (2027-01-01):** `prototypes/real-places` follows real streets in Google's 3D tiles, in the browser. It works with the
+  simulated bridge, but the user wants a 2 m camera, for which those tiles are too coarse. Next, not started: a city generated from
+  open data. The plan is in `prototypes/real-places/CITY_PLAN.md`.

@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Real places (prototype)</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Widgets/widgets.css">
+<style>
+  html, body, #map { margin: 0; height: 100%; overflow: hidden; background: #10151c; }
+  body { font: 15px system-ui, sans-serif; color: #fff; }
+  #hud, #panel { position: absolute; background: #10151ccc; border-radius: 10px; padding: 12px 16px; }
+  #hud { top: 16px; left: 16px; min-width: 150px; }
+  #speed { font-size: 40px; font-weight: 650; font-variant-numeric: tabular-nums; }
+  #speed small { font-size: 16px; font-weight: 400; }
+  #message { color: #ffc46b; max-width: 260px; }
+  #panel { top: 16px; right: 16px; width: 270px; display: grid; gap: 10px; }
+  body.clean #panel { display: none; }
+  label { display: grid; gap: 4px; }
+  select, button, input { font: inherit; box-sizing: border-box; width: 100%; }
+  small { color: #b9c4d0; }
+  dialog { max-width: 470px; border: 0; border-radius: 12px; padding: 24px; font: inherit; }
+  dialog::backdrop { background: #000a; }
+  dialog button { width: auto; padding: 6px 14px; margin: 14px 8px 0 0; }
+  #problem { color: #b3261e; }
+</style>
+<div id="map"></div>
+<div id="hud">
+  <div id="speed">0.0 <small>mph</small></div>
+  <div id="distance"></div>
+  <div id="message" role="status"></div>
+</div>
+<div id="panel">
+  <label>Route <select id="route"></select></label>
+  <label>Or your own GPX file <input id="gpx" type="file" accept=".gpx"></label>
+  <label><span>Camera height: <output id="heightText"></output></span><input id="height" type="range" min="2" max="120" step="1" value="45"></label>
+  <label><span>Scenery speed: <output id="paceText"></output></span><input id="pace" type="range" min="1" max="6" step="0.5" value="1"></label>
+  <button id="restart">Back to the start</button>
+  <button id="change">Change map access</button>
+  <small>Drag to look around, double-click to look ahead, wheel for height, H hides this panel. Scenery speed does not change the belt or the figures shown.</small>
+</div>
+<dialog id="access">
+  <form method="dialog">
+    <h2>Map access</h2>
+    <p>Paste a <a href="https://ion.cesium.com/tokens" target="_blank" rel="noopener">Cesium ion token</a>, or a Google Maps key with the Map Tiles API enabled.
+      It is kept in this browser and sent only to that service.</p>
+    <input id="token" type="password" autocomplete="off" aria-label="Token or key">
+    <p id="problem" role="alert"></p>
+    <button value="save">Show the city in 3D</button><button value="flat">Flat map, no token</button>
+  </form>
+</dialog>
+<script src="https://cdn.jsdelivr.net/npm/cesium@1.148.1/Build/Cesium/Cesium.js"></script>
+<script type="module" src="app.js"></script>
+</html>

@@ -6,7 +6,7 @@ The [bridge](../../bridge/README.md) reads the treadmill, and this mod moves you
 up to 3.1 mph, a jog from 3.2 and a sprint from 8. Steer with the camera, or let the autopilot follow a course or your
 map waypoint. Sessions are saved as FIT and TCX files. It is the Red Dead version of [GTRunV](../gta5/README.md).
 
-> **Being tested in the game.** The speeds, the way along the roads and looking around in third person work. The rest is in
+> **Tested in the game** on 2026-12-31 and 2027-01-01, version 1.0.1491.50. After a change or a game update, see
 > [To check in the game](#to-check-in-the-game).
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
@@ -214,12 +214,11 @@ With "Simulated treadmill" on, and the real belt off. Save first, and keep a cop
 
 1. The welcome message shows, texts fit their boxes, and the menu works with the number pad. The game does not tell scripts how wide a text
    is, so `Core/TextLayout.cs` estimates it.
-2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. The first
-   version could not slow the character down; now a slow walk must be slower. `speeds.csv` has the results.
+2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. `speeds.csv` has the results.
 3. The character walks, jogs and sprints smoothly, and stops when the signal is lost. Afterwards you can walk, run and get a wanted level as
    usual.
-4. The autopilot stays on the road, also in bends, takes sensible turns, and gets through a whole course and to a waypoint far away. How long does "finding
-   the way" take, and does the game stutter? `autopilot.log` shows each decision.
+4. The autopilot stays on the road, also in bends, takes sensible turns, and gets through a whole course and to a waypoint far away,
+   without stutter while "finding the way". `autopilot.log` shows each decision.
 5. The line on the minimap follows the way, and the checkpoint shows on the map.
 6. The camera looks around without jerks, also in first person, and gives control back. The game does not change to a cinematic view by itself.
 7. Jumping to each place puts the character on a road, not in a building or through the ground.
