@@ -1,11 +1,24 @@
 using System;
 using System.Collections.Generic;
+using System.Runtime.InteropServices;
 using System.Text;
 using RDR2.Math;
 using RDR2.Native;
 using RedDeadRun2.Core;
 
 namespace RedDeadRun2;
+
+/// A position as the game writes it: 8 bytes for each number, 24 in all. The hook's own Vector3 has 4 for each, so it must not be used
+/// where the game fills in a position: Y would be 0, Z would be Y, and the memory after it is overwritten.
+[StructLayout(LayoutKind.Explicit, Size = 24)]
+struct GameVector
+{
+    [FieldOffset(0)] public float X;
+    [FieldOffset(8)] public float Y;
+    [FieldOffset(16)] public float Z;
+
+    public readonly Vector3 Value => new(X, Y, Z);
+}
 
 /// The game's functions in the shape that the mod needs.
 static unsafe class Natives
@@ -70,12 +83,21 @@ static unsafe class Natives
     public static Vector3 OnGround(Vector3 at, float from) =>
         Ground(at, from, out float z) && Math.Abs(z - at.Z) < 50 ? new Vector3(at.X, at.Y, z) : at;
 
+    /// What the ground is made of, looking from the given height above the point down, or null if there is none.
+    public static uint? Material(Vector3 at, float from)
+    {
+        long z = 0, material = 0, flags = 0;
+        // By number: the game writes four bytes for each, into eight to be safe. 17: the map and objects, as the game's own scripts ask.
+        int any = Function.Call<int>(0xBBE5B63EFFB08E68, at.X, at.Y, at.Z + from, 17, (float*)&z, (int*)&material, (int*)&flags);
+        return any != 0 ? (uint)material : null;
+    }
+
     /// The nearest place to stand, which can be far away.
     public static bool SafePosition(Vector3 near, out Vector3 found)
     {
-        Vector3 at = default;
-        bool any = PATHFIND.GET_SAFE_COORD_FOR_PED(near.X, near.Y, near.Z, false, &at, 0);
-        found = at;
+        GameVector at = default;
+        bool any = PATHFIND.GET_SAFE_COORD_FOR_PED(near.X, near.Y, near.Z, false, (Vector3*)&at, 0);
+        found = at.Value;
         return any && (at.X != 0 || at.Y != 0);
     }
 
@@ -85,9 +107,9 @@ static unsafe class Natives
         int test = SHAPETEST.START_EXPENSIVE_SYNCHRONOUS_SHAPE_TEST_LOS_PROBE(from.X, from.Y, from.Z, to.X, to.Y, to.Z, MapAndObjects, ignore, 7);
         // By number: the hook declares hit as one byte, and the game writes four.
         long hit = 0, entity = 0;
-        Vector3 at = default, normal = default;
-        int result = Function.Call<int>(0xEDE8AC7C5108FB1D, test, (int*)&hit, &at, &normal, (int*)&entity);
-        return result == 2 && (int)hit != 0 ? at : null;
+        GameVector at = default, normal = default;
+        int result = Function.Call<int>(0xEDE8AC7C5108FB1D, test, (int*)&hit, (Vector3*)&at, (Vector3*)&normal, (int*)&entity);
+        return result == 2 && (int)hit != 0 ? at.Value : null;
     }
 
     /// The text in the form that the game's text functions take. It is a pointer, so it goes on as a number.

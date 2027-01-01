@@ -15,16 +15,22 @@ public sealed class Frontier(string folder) : Game
     public override string Courses => Path.Combine(folder, "Courses");
     public override string SettingsFile => Path.Combine(folder, "RedDeadRun2Config.ini");
 
-    string Roads => Path.Combine(folder, RoadBook.FileName);
+    /// The map that comes with the mod. deploy.ps1 puts it there.
+    public const string ShippedRoads = "roads.default.txt";
+
+    string Saved => Path.Combine(folder, RoadBook.FileName);
+    string Default => Path.Combine(folder, ShippedRoads);
+    /// One saved in the game goes first, as a mod or an update may have changed the roads there.
+    string Roads => File.Exists(Saved) ? Saved : Default;
 
     public override string? Missing => File.Exists(Roads) ? null : $"""
-        There is no map yet. Only the game itself can tell where its roads are, so do this once:
+        There is no map. Run the mod's deploy.ps1 again, which installs one. Or save it in the game:
 
           1. Start Red Dead Redemption 2 and load your game.
           2. In the mod's menu, choose Options, Advanced, "Save the map for the course builder".
           3. When the game says that it is saved, some minutes later, start this again.
 
-        That makes the file {Roads}
+        That makes the file {Saved}
         """;
 
     public override World Load()
@@ -43,10 +49,7 @@ public sealed class Frontier(string folder) : Game
 
     public override double Mps(double beltMph, IniFile settings)
     {
-        var pace = new PaceSelector();
-        pace.WalkMph = settings.Number("SPEEDS.WalkMph", pace.WalkMph, 1, 10);
-        pace.JogMph = settings.Number("SPEEDS.JogMph", pace.JogMph, 2, 20);
-        pace.SprintMph = settings.Number("SPEEDS.SprintMph", pace.SprintMph, 3, 30);
+        var pace = new PaceSelector { Curve = SpeedCurve.Parse(settings.Text("SPEEDS.Curve", "")) ?? SpeedCurve.Guess };
         pace.Update(beltMph);
         return pace.GameMps;
     }

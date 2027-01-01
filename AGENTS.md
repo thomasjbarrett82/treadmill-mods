@@ -83,7 +83,7 @@ All have the same shape and mostly the same file names:
 Code that exists more than once and must be kept in step:
 
 - Many `Core/` files of GTRunV and GTRunIV are identical apart from the namespace (`BridgeClient`, `BridgeHost`,
-  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). Red Dead Run 2 has the same ones except `Sidewalks`, and its menu, keyboard and speed test come from GTRunIV. SkyRun, CyberRun and WitcherRun have C++
+  `BridgeSession`, `CourseProgress`, `IniFile`, `Roads`, `Sidewalks`, `Telemetry`, `Units`). Red Dead Run 2 has the same ones except `Sidewalks`, and its menu and keyboard come from GTRunIV. SkyRun, CyberRun and WitcherRun have C++
   versions of most, which are identical to each other apart from the namespace and Skyrim's units.
 - `bridge/src/Shared/BridgeConfig.cs` is compiled into the bridge, both GTA mods and Red Dead Run 2, so it must also build for .NET
   Framework 4.8. `Core/BridgeConfig.*` in the Skyrim, Cyberpunk and Witcher 3 mods is its C++ version.
@@ -99,6 +99,7 @@ Platform constraints:
   so add new ones there, after checking them against the game's real scripts.
 - Red Dead Run 2: .NET Framework 4.8, x64, ScriptHookRDR2DotNet-V2 2.2.0, whose DLL the build needs (`-p:RdrDir=...`). Some of its native declarations are wrong
   (`bool*` is one byte, the game writes four): check them against the native database, and call by hash where they are.
+  Its `Vector3` does not fit where the game writes a position: use `GameVector`. The game ignores the animation rate, so speed is set by blend (`Core/SpeedCurve`).
 - WitcherRun: the same split, on TW3SE: a plugin (`Plugin.cpp`, the only file that knows TW3SE) and its Lua 5.4 script. TW3SE's licence is
   noncommercial, so its headers are downloaded by CMake and never copied into this repo.
 - Every mod has a course builder: a program with a local web page. The page (`mods/shared/course-builder/web`) is the same for all, but there are two servers
@@ -108,13 +109,14 @@ Platform constraints:
   shared part works in metres. Logic goes in the server, where it is tested; `web/` only draws and edits. They must listen on 127.0.0.1 only, keep checking the host and the
   token, and write only course files in their folder.
 - GTA V and Red Dead Redemption 2 tell only scripts where their roads are, so the mod saves them for the builder (`MapSaver`, `Core/RoadSurvey`, `Core/RoadBook`).
-  GTA V's comes with the mod (`mods/gta5/map`), installed as `roads.default.txt`; the user's own `roads.txt` goes first and is never overwritten.
+  Both maps come with the mods (`mods/gta5/map`, `mods/rdr2/map`), installed as `roads.default.txt`; the user's own `roads.txt` goes first and is never overwritten.
 
-Red Dead Run 2 has not been tried in the game yet; its README lists what to check.
+Red Dead Run 2 is being tested in the game; its README lists what to check.
 
 ## Domain facts
 
 - Walk up to 4.0 mph, jog from 4.1, sprint from 8. Hysteresis must stay under 0.1 mph, the console's step.
+  Except in Red Dead Run 2, where walking ends at the game's own measured full walk: up to 3.1, jog from 3.2, sprint from 8.
 - Walking matches the belt. Jogging and sprinting are deliberately faster in the game than on the belt; displayed and
   recorded figures always come from the treadmill.
 - On this treadmill `Kph` (the target speed) is the usable reading: `CurrentKph` always reads 0.

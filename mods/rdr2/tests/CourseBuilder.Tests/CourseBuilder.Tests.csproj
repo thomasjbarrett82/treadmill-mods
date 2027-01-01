@@ -8,6 +8,8 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="..\..\..\shared\course-builder\dotnet\tests\*.cs" LinkBase="Shared" />
+    <None Include="..\..\map\roads.txt" Link="roads.default.txt" CopyToOutputDirectory="PreserveNewest" />
+    <None Include="..\..\courses\*_to_*.json;..\..\courses\*_Loop.json" LinkBase="ShippedCourses" CopyToOutputDirectory="PreserveNewest" />
     <Using Include="Xunit" />
     <Using Include="RedDeadRun2.Core" />
     <FrameworkReference Include="Microsoft.AspNetCore.App" />

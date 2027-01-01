@@ -17,7 +17,7 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`mods/skyrim/`](mods/skyrim/README.md) | **SkyRun**, for Skyrim Special Edition, in C++ |
 | [`mods/cyberpunk/`](mods/cyberpunk/README.md) | **CyberRun**, for Cyberpunk 2077, in C++ and Lua |
 | [`mods/witcher3/`](mods/witcher3/README.md) | **WitcherRun**, for The Witcher 3 (remastered), in C++ and Lua |
-| [`mods/rdr2/`](mods/rdr2/README.md) | **Red Dead Run 2**, for Red Dead Redemption 2's story mode, in C#. Not tried in the game yet |
+| [`mods/rdr2/`](mods/rdr2/README.md) | **Red Dead Run 2**, for Red Dead Redemption 2's story mode, in C#. Being tested in the game |
 
 The design and the status are in [PLAN.md](PLAN.md).
 
@@ -47,5 +47,6 @@ Put it in `mods/<game>`, in whatever language that game's mods use. It only need
 - The iFit code in `bridge` is a port of [ianchi/ifit](https://github.com/ianchi/ifit), also MIT: see [its licence](bridge/LICENSE-ifit.txt).
 - The courses in `mods/gta5/courses` are from [GTBikeV](https://github.com/gtbikev/courses), under CC0.
 - The road map in `mods/gta5/map` is data from Rockstar Games' Grand Theft Auto V: see [its note](mods/gta5/map/README.md).
+- The road map in `mods/rdr2/map` is data from Rockstar Games' Red Dead Redemption 2: see [its note](mods/rdr2/map/README.md).
 - The Witcher 3 mod is built with the headers of [TW3SE](https://github.com/MaximdeWinter/TW3SE), whose licence does not allow commercial use. They are not in this
   repository.

@@ -36,7 +36,7 @@ public class CoreTests
     {
         var p = new PaceSelector();
         foreach (var (mph, gait) in new[] {
-            (0.5, Gait.Walk), (4.0, Gait.Walk), (4.1, Gait.Jog), (4.0, Gait.Walk), (7.9, Gait.Jog),
+            (0.5, Gait.Walk), (3.1, Gait.Walk), (3.2, Gait.Jog), (3.1, Gait.Walk), (7.9, Gait.Jog),
             (8.0, Gait.Sprint), (7.9, Gait.Jog), (12.0, Gait.Sprint), (0.0, Gait.Stopped), (2.0, Gait.Walk) })
         {
             p.Update(mph);
@@ -44,26 +44,49 @@ public class CoreTests
         }
     }
 
+    static readonly SpeedCurve Smooth = new(new[] { (0.25, 0.0), (0.5, 1.5), (1.0, 3.0), (1.25, 4.5), (1.5, 7.0), (2.0, 10.0), (3.0, 15.0) });
+
     [Fact]
     public void Walking_is_exact_and_faster_gaits_are_never_in_slow_motion()
     {
-        var p = new PaceSelector { WalkMph = 3.5, JogMph = 8, SprintMph = 13 };
-        foreach (var (mph, rate, blend) in new[] {
-            (2.0, 2 / 3.5, 1), (4.0, 4 / 3.5, 1), (4.1, 0.70, 2), (7.9, 7.9 / 8, 2), (8.0, 0.80, 3), (12.0, 1.0, 3) })
+        var p = new PaceSelector { Curve = Smooth };
+        foreach (double mph in new[] { 1.5, 2.0, 2.7, 3.0 })
         {
             p.Update(mph);
-            Assert.Equal(rate, p.Rate, 3);
-            Assert.Equal(blend, p.Blend);
-            if (blend == 1) Assert.Equal(mph, p.GameMps * PaceSelector.MphPerMps, 3);
+            Assert.Equal(mph, p.GameMps * PaceSelector.MphPerMps, 3);
+        }
+        p.Update(0.5);
+        Assert.Equal(0.5f, p.Blend); // the slowest that moves
+        foreach (var (mph, game) in new[] { (4.1, 7.0), (7.9, 9.0), (8.0, 12.0), (12.0, 15.0), (16.0, 15.0) })
+        {
+            p.Update(mph);
+            Assert.Equal(game, p.GameMps * PaceSelector.MphPerMps, 3);
         }
         double before = 0;
-        for (double mph = 4.1; mph < 16; mph += 0.1)
+        for (double mph = 0.1; mph < 16; mph += 0.1)
         {
             p.Update(mph);
-            Assert.InRange(p.Rate, 0.69, PaceSelector.FastestRate + 0.001); // the game allows no more
-            Assert.True(p.GameMps >= before && p.GameMps * PaceSelector.MphPerMps >= Math.Min(mph, 13 * PaceSelector.FastestRate) - 0.001);
+            Assert.True(p.GameMps >= before - 0.0001);
             before = p.GameMps;
         }
+    }
+
+    [Fact]
+    public void Where_the_game_jumps_a_walk_stays_a_walk()
+    {
+        var p = new PaceSelector { Curve = new SpeedCurve(new[] { (1.0, 3.0), (1.25, 3.0), (1.5, 11.0), (3.0, 13.0) }) };
+        p.Update(3);
+        Assert.Equal(1f, p.Blend);
+        p.Update(3.1);
+        Assert.Equal(1.5f, p.Blend);
+    }
+
+    [Fact]
+    public void Speed_curve_survives_the_settings_file()
+    {
+        Assert.Equal("0.5:1.50 1:3.00 1.25:4.50 1.5:7.00 2:10.00 3:15.00", Smooth.ToString());
+        Assert.Equal(Smooth.ToString(), SpeedCurve.Parse(Smooth.ToString())!.ToString());
+        foreach (string bad in new[] { "", "1", "1:x", "9:3", "1:-2", "1:0", "1:NaN" }) Assert.Null(SpeedCurve.Parse(bad));
     }
 
     [Fact]
@@ -71,7 +94,7 @@ public class CoreTests
     {
         var p = new PaceSelector();
         foreach (var (mph, gait) in new[] {
-            (4.05, Gait.Jog), (4.04, Gait.Jog), (4.02, Gait.Walk), (4.04, Gait.Walk),
+            (3.16, Gait.Jog), (3.14, Gait.Jog), (3.12, Gait.Walk), (3.14, Gait.Walk),
             (7.95, Gait.Sprint), (7.94, Gait.Sprint), (7.92, Gait.Jog), (7.94, Gait.Jog) })
         {
             p.Update(mph);

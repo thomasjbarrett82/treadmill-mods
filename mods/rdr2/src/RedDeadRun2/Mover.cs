@@ -106,7 +106,7 @@ public sealed class Mover
             if (sinceTask.ElapsedMilliseconds < (path ? 700 : 200)) return false;
             int patience = TaskStatus is 0 or 1 ? 2000 : 700;
             bool stands = sinceMoving.ElapsedMilliseconds > patience && sinceTask.ElapsedMilliseconds > patience;
-            if (!stands && !moved && path == alongPath && pace.Blend == taskBlend) return false;
+            if (!stands && !moved && path == alongPath && Math.Abs(pace.Blend - taskBlend) < 0.1) return false;
         }
         else sinceMoving.Restart();
         carrying = Natives.Me;
@@ -129,11 +129,10 @@ public sealed class Mover
         PLAYER.SET_EVERYONE_IGNORE_PLAYER(player, settings.PeopleIgnoreMe);
         PLAYER._SET_DISABLE_PLAYER_WANTED_LEVEL(player, settings.NoWantedLevel);
         PED.SET_PED_CAN_RAGDOLL(me, !settings.NoRagdoll);
-        // The game slows people down in camps and buildings, so set the limits as well.
+        // This sets the speed between restarts of the task. The game also slows people down in camps and buildings, so set both limits.
         PED.SET_PED_MIN_MOVE_BLEND_RATIO(me, pace.Blend);
         PED.SET_PED_MAX_MOVE_BLEND_RATIO(me, pace.Blend);
         TASK.SET_PED_DESIRED_MOVE_BLEND_RATIO(me, pace.Blend);
-        PED.SET_PED_MOVE_RATE_OVERRIDE(me, pace.Rate);
     }
 
     /// Stops our movement and puts the game's own behaviour back. While the character is falling,
@@ -149,7 +148,6 @@ public sealed class Mover
             PED.SET_PED_CAN_RAGDOLL(carrying, true);
             PED.SET_PED_MIN_MOVE_BLEND_RATIO(carrying, 0);
             PED.SET_PED_MAX_MOVE_BLEND_RATIO(carrying, 3);
-            PED.SET_PED_MOVE_RATE_OVERRIDE(carrying, 1);
         }
         PLAYER.SET_EVERYONE_IGNORE_PLAYER(Natives.Player, false);
         PLAYER._SET_DISABLE_PLAYER_WANTED_LEVEL(Natives.Player, false);

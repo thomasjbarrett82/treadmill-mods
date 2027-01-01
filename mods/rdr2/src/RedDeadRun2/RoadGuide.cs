@@ -33,8 +33,8 @@ sealed unsafe class GameRoads : IRoadPoints
     RoadNode Read(int id)
     {
         if (known.TryGetValue(id, out var road)) return road;
-        Vector3 at = default;
-        PATHFIND.GET_VEHICLE_NODE_POSITION(id, &at);
+        GameVector at = default;
+        PATHFIND.GET_VEHICLE_NODE_POSITION(id, (Vector3*)&at);
         // By number: the hook declares this one wrongly.
         long lanes = 0, heading = 0;
         Function.Call<int>(0x4114EAA8A7F7766D, at.X, at.Y, at.Z, 1, (float*)&heading, (int*)&lanes, RoadsAndTrails, 3f, 0f);
@@ -48,7 +48,10 @@ sealed unsafe class GameRoads : IRoadPoints
 /// Turns a destination, or none, into points to walk to along the roads.
 public sealed class RoadGuide
 {
-    const float Lookahead = 25f, Step = 10f;
+    /// How far ahead to aim: this many seconds, within limits in metres. Further cuts the corners, and nearer makes the character turn jerkily.
+    const float AheadSeconds = 2.2f, LeastAhead = 8f, MostAhead = 16f;
+    /// How far from the middle to keep, towards the left, on roads wide enough for wagons. Most here are narrow tracks.
+    const double Aside = 1;
     const double SearchMs = 3; // of each frame
 
     readonly GameRoads points = new();
@@ -63,6 +66,7 @@ public sealed class RoadGuide
     Stopwatch? loading; // since when
     readonly Stopwatch sincePlan = Stopwatch.StartNew();
 
+    float lookahead = LeastAhead;
     double aimAt = double.MinValue;
     Vector3 aim;
     bool aiming;
@@ -77,7 +81,7 @@ public sealed class RoadGuide
     {
         if (route == null) yield break;
         yield return new Spot(aim.X, aim.Y, aim.Z);
-        foreach (var node in route.After(route.Progress + Lookahead)) yield return new Spot(node.X, node.Y, node.Z);
+        foreach (var node in route.After(route.Progress + lookahead)) yield return new Spot(node.X, node.Y, node.Z);
     }
 
     /// For the log.
@@ -87,9 +91,10 @@ public sealed class RoadGuide
     /// What to show the user, or empty when all is well.
     public string Problem { get; private set; } = "";
 
-    /// Finds the next point to walk to. destination null = follow the road. Returns false if there is none (yet).
-    public bool TryGetPoint(Vector3 here, Vector3? destination, out Vector3 point)
+    /// Finds the next point to walk to. destination null = follow the road. mps: how fast. Returns false if there is none (yet).
+    public bool TryGetPoint(Vector3 here, Vector3? destination, double mps, out Vector3 point)
     {
+        lookahead = Math.Max(LeastAhead, Math.Min(MostAhead, (float)mps * AheadSeconds));
         point = aim;
         bool lost = route != null && route.OffRoute > 60 + route.Nodes[0].HalfWidth && sincePlan.Elapsed.TotalSeconds > 5;
         bool working = loading != null || search != null;
@@ -125,13 +130,13 @@ public sealed class RoadGuide
             route.Measure();
         }
         // The last stretch leaves the road.
-        if (destination is { } end && (route.Remaining < Lookahead || Natives.Flat(here, end) < Lookahead)) return false;
+        if (destination is { } end && (route.Remaining < lookahead || Natives.Flat(here, end) < lookahead)) return false;
 
-        double ahead = route.Progress + Lookahead;
-        if (aimAt == double.MinValue || ahead - aimAt >= Step || ahead < aimAt - Lookahead)
+        double ahead = route.Progress + lookahead;
+        if (aimAt == double.MinValue || ahead - aimAt >= lookahead * 0.4 || ahead < aimAt - lookahead)
         {
             aimAt = ahead;
-            aim = RoadEdge(ahead);
+            aim = OnRoad(ahead);
             aiming = true;
         }
         point = aim;
@@ -188,7 +193,8 @@ public sealed class RoadGuide
         sincePlan.Restart();
         Log?.Invoke(destination is { } to ? FormattableString.Invariant($"planning a route to ({to.X:0}, {to.Y:0})") : "planning to follow the road");
         Problem = "no road here";
-        if (roads.Nearest(here.X, here.Y, here.Z) is not { } start) { partial = false; return; }
+        if (roads.Nearest(here.X, here.Y, here.Z) is not { } start) { Log?.Invoke("the game gave no road near here"); partial = false; return; }
+        Log?.Invoke(FormattableString.Invariant($"nearest road at ({start.X:0.0}, {start.Y:0.0}, {start.Z:0.0}), {Natives.Flat(here, new Vector3(start.X, start.Y, start.Z)):0} m away, {roads.Neighbours(start).Count()} links"));
         if (destination is { } end)
         {
             var found = roads.Goal(start, end.X, end.Y, end.Z == 0 ? null : end.Z);
@@ -221,11 +227,21 @@ public sealed class RoadGuide
         Log?.Invoke(route == null || nodes == null ? "no way found" : FormattableString.Invariant($"route of {route.Remaining:0} m, {nodes.Count} points{(partial ? ", part of the way" : "")}"));
     }
 
-    /// A spot just inside the road's left edge.
-    Vector3 RoadEdge(double metres)
+    /// What the ground is made of across the road, from left to right, for the log. The game gives a number for each material.
+    public string Surface()
+    {
+        if (route == null) return "";
+        var p = route.PointAt(route.Progress);
+        var found = new[] { 8, 6, 4, 2, 0, -2, -4, -6, -8 }.Select(across =>
+            Natives.Material(new Vector3((float)(p.X - p.DirY * across), (float)(p.Y + p.DirX * across), (float)p.Z), 3) is { } m ? m.ToString("x8") : "-");
+        return FormattableString.Invariant($"surface at ({p.X:0.0}, {p.Y:0.0}), half width {p.HalfWidth:0.0}, 8 m left to 8 m right: ") + string.Join(" ", found);
+    }
+
+    /// A spot on the road, near its middle.
+    Vector3 OnRoad(double metres)
     {
         var p = route!.PointAt(metres);
-        double across = Math.Max(p.HalfWidth - 1, 0);
+        double across = Math.Max(0, Math.Min(Aside, p.HalfWidth - 2));
         return Natives.OnGround(new Vector3((float)(p.X - p.DirY * across), (float)(p.Y + p.DirX * across), (float)p.Z), 3);
     }
 }

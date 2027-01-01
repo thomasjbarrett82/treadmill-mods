@@ -110,7 +110,9 @@ public class RoadGraphTests
     /// Only what is in the area that was asked for last is in memory, and only some frames later.
     sealed class Streamed : IRoadPoints
     {
-        public readonly Points All = new Points().Road(0, 0, 3000, 0).Road(1500, 0, 1500, 2000);
+        public readonly Points All = new Points().Road(0, 0, 3000, 0).Road(1500, 0, 1500, 2000)
+            .Road(300, 700, 800, 700, gap: 5) // on its own
+            .Road(-900, 0, -20, 0); // begins outside the area
         (float X1, float Y1, float X2, float Y2) area;
         int frames;
         public bool Never;
@@ -131,7 +133,7 @@ public class RoadGraphTests
     public void A_survey_goes_through_the_whole_map(bool never)
     {
         var map = new Streamed { Never = never };
-        var survey = new RoadSurvey(map, map.Request, new[] { new Point { X = 100, Y = 30 }, new Point { X = 9000, Y = 9000 } });
+        var survey = new RoadSurvey(map, map.Request, 0, -300, 3000, 1500);
         double now = 0;
         for (int frame = 0; !survey.Done; frame++)
         {
@@ -146,6 +148,7 @@ public class RoadGraphTests
             survey.Tick(now += 0.05, () => steps++ < 5);
         }
         Assert.Equal(map.All.All.Select(n => n.Id).OrderBy(i => i), survey.Found.Select(n => n.Id).OrderBy(i => i));
+        Assert.Equal(never, survey.NeverLoaded.Count > 0);
     }
 
     [Fact]

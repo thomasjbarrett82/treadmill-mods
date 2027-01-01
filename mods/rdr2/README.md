@@ -3,11 +3,11 @@
 Walk or run on a treadmill to move your character in **Red Dead Redemption 2's story mode**. Not for Red Dead Online.
 
 The [bridge](../../bridge/README.md) reads the treadmill, and this mod moves your character at the matching pace: a walk
-up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let the autopilot follow a course or your
+up to 3.1 mph, a jog from 3.2 and a sprint from 8. Steer with the camera, or let the autopilot follow a course or your
 map waypoint. Sessions are saved as FIT and TCX files. It is the Red Dead version of [GTRunV](../gta5/README.md).
 
-> **Not tried in the game yet.** It builds against the script hook, and the parts that do not need the game are tested.
-> Movement, the camera, the menu, the drawing and the roads have not been run. See [To check in the game](#to-check-in-the-game).
+> **Being tested in the game.** The speeds, the way along the roads and looking around in third person work. The rest is in
+> [To check in the game](#to-check-in-the-game).
 
 **Step by step:** [Setup](#setup) · [Play](#play) · [Walk a course](#walk-a-course) · [Make your own courses](#make-your-own-courses)
 
@@ -47,7 +47,7 @@ After you update this project, or move its folder, run `deploy.ps1` again.
 1. Close the iFit app, which can hold the treadmill's Bluetooth connection. Stand on the treadmill and put the safety key on.
 2. Load your game. The mod starts the [bridge](../../bridge/README.md) in the background.
 3. **The first time:** stand with 200 m of level, empty ground ahead of you, and choose Options, "Measure the speeds" in the menu (F9). Your
-   character walks and runs for half a minute. Until then, its speed is a guess.
+   character walks and runs for 40 seconds. Until then, its speed is a guess.
 4. Stand somewhere open and press **Home**. Wait until the screen no longer says it is connecting.
 5. Start the belt from the treadmill's console at a slow walk. Your character walks too.
 6. Steer with the camera, or press **Delete** for the autopilot, which follows the road.
@@ -71,7 +71,7 @@ While the belt is stopped you have your normal controls back. While it is moving
 cannot get a wanted level; both can be turned off in the menu.
 
 **Speeds:** walking matches the belt. Jogging and sprinting are faster in the game than on the belt, as in the GTA V mod.
-The game plays animations at most 15% faster than normal, so near 4.0 mph the character may walk a little slower than the belt.
+"Measure the speeds" also sets where jogging begins: above the speed of the game's own full walk. The slowest walk is about 1.7 mph.
 The speed, pace and distance on screen are always the treadmill's.
 
 ## The bridge
@@ -107,7 +107,7 @@ If you stop halfway, the course is listed with "Resume" the next time.
 - **Places** in the menu takes you to the road nearest to one of 35 towns, stations and ranches.
 - **Camera** in the menu: look around on autopilot. Every so often the camera glances to a side or up, for a few seconds;
   all of that can be changed. Move the camera yourself to take over.
-  With "Look at sights" on, it often picks one of 26 landmarks nearby instead. Third person only.
+  With "Look at sights" on, it often picks one of 26 landmarks nearby instead. It works in first and third person.
   If it does not look around, `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2\camera.log` shows why.
 - **Wander** sends the autopilot to one random spot on the roads after another.
 
@@ -121,15 +121,7 @@ The autopilot does not watch for wagons, trains or animals. To add courses, use 
 
 ### Make your own courses
 
-**Once, save the map in the game.** Only the game itself can tell where its roads are, as its files are encrypted.
-
-1. Load your game.
-2. Press **F9** for the mod's menu, and choose Options, Advanced, "Save the map for the course builder".
-3. Walk on or wait until a message says that the map is saved. It takes some minutes, and waits while the autopilot is on.
-
-Do it again only if a game update changes the roads.
-
-**Then make a course.** The game need not run.
+The game need not run.
 
 1. Open the folder `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2` and double-click **Course builder**, which `deploy.ps1` put
    there. A black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
@@ -164,6 +156,8 @@ Do it again only if a game update changes the roads.
 - **Running is faster in the game than on the belt**, so a course is then shorter on the belt than in the game. The builder shows both.
 - The map has roads and the names of places, but no buildings or water.
 - The builder is a web server for your own computer only: nothing goes to the internet.
+- **If a mod or a game update changes the roads,** save the map again: in the game, press **F9** and choose Options, Advanced, "Save the map for the
+  course builder". It takes some minutes, and waits while the autopilot is on. `map.log` in the `RedDeadRun2` folder lists the parts that the game did not load. The builder then uses that map instead of the one that comes with the mod.
 
 ## Activities
 
@@ -220,19 +214,18 @@ With "Simulated treadmill" on, and the real belt off. Save first, and keep a cop
 
 1. The welcome message shows, texts fit their boxes, and the menu works with the number pad. The game does not tell scripts how wide a text
    is, so `Core/TextLayout.cs` estimates it.
-2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. The speeds built in (3.4, 7.8 and
-   12.5 mph) are guesses.
+2. "Measure the speeds" gives sensible speeds, and does not say that the character fails to slow down. The first
+   version could not slow the character down; now a slow walk must be slower. `speeds.csv` has the results.
 3. The character walks, jogs and sprints smoothly, and stops when the signal is lost. Afterwards you can walk, run and get a wanted level as
    usual.
-4. The autopilot follows the road, takes sensible turns, and gets through a whole course and to a waypoint far away. How long does "finding
+4. The autopilot stays on the road, also in bends, takes sensible turns, and gets through a whole course and to a waypoint far away. How long does "finding
    the way" take, and does the game stutter? `autopilot.log` shows each decision.
 5. The line on the minimap follows the way, and the checkpoint shows on the map.
-6. The camera looks around without jerks, and gives control back.
+6. The camera looks around without jerks, also in first person, and gives control back. The game does not change to a cinematic view by itself.
 7. Jumping to each place puts the character on a road, not in a building or through the ground.
 8. Typing the treadmill's address does not move the character.
 9. Horses, wagons, cutscenes and camps are left alone: the mod waits until you walk again.
-10. "Save the map for the course builder" ends, without stutter, and finds the roads of the whole map, not only those near you. The roads
-    and places in the course builder fit the game, and a course made with it goes about where its line went.
+10. The roads and places in the course builder fit the game, and a course made with it goes about where its line went.
 
 ## How it knows the roads
 
@@ -246,7 +239,8 @@ The positions of places, courses and sights are those of buildings, from the lis
 [rdr3_discoveries](https://github.com/femga/rdr3_discoveries). Courses therefore count a checkpoint from 40 to 60 m away.
 
 For the course builder, the mod goes through the map in squares and saves the points it finds (`Core/RoadSurvey.cs`, `Core/RoadBook.cs`), and the builder works out
-the links in the same way. The rest of it is in `src/CourseBuilder` and [`mods/shared/course-builder`](../shared/course-builder).
+the links in the same way. The map that comes with the mod is [`map/roads.txt`](map/README.md), which `deploy.ps1` installs as `roads.default.txt`;
+one saved in the game is `roads.txt`, and goes first. The rest of the builder is in `src/CourseBuilder` and [`mods/shared/course-builder`](../shared/course-builder).
 
 ## Tests
 

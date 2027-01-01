@@ -77,7 +77,7 @@ public sealed partial class ModMenu
         Option(options, "People ignore me", "While the treadmill is moving you.", () => settings.PeopleIgnoreMe, v => settings.PeopleIgnoreMe = v);
         Option(options, "No wanted level", "While the treadmill is moving you.", () => settings.NoWantedLevel, v => settings.NoWantedLevel = v);
         Option(options, "Never fall over", "Horses and bumps will not knock you down while the treadmill is moving you.", () => settings.NoRagdoll, v => settings.NoRagdoll = v);
-        Button(options, "Measure the speeds", "Do this once. Stand with 200 m of level, empty ground ahead of you, such as the plains near Blackwater or the desert. Your character walks and runs for half a minute.",
+        Button(options, "Measure the speeds", "Do this once. Stand with 200 m of level, empty ground ahead of you, such as the plains near Blackwater or the desert. Your character walks and runs for 40 seconds.",
             () => { stack.Close(); measure(); });
         Key(keys, "Follow the treadmill", () => settings.ToggleKey, k => settings.ToggleKey = k);
         Key(keys, "Autopilot", () => settings.AutopilotKey, k => settings.AutopilotKey = k);
@@ -86,7 +86,7 @@ public sealed partial class ModMenu
         FillBridge();
         FillAdvanced(advanced);
 
-        Option(camera, "Look around on autopilot", "Now and then the camera slowly glances left, right or up. Third person only. Move the camera yourself to take over.", () => settings.LookAround, v => settings.LookAround = v);
+        Option(camera, "Look around on autopilot", "Now and then the camera slowly glances left, right or up. Move the camera yourself to take over.", () => settings.LookAround, v => settings.LookAround = v);
         Option(camera, "Look at sights", "Often picks a well-known building or landmark nearby, instead of any direction.", () => settings.LookAtSights, v => settings.LookAtSights = v);
         Number(camera, "Glance every (seconds)", "", () => settings.LookEvery, v => settings.LookEvery = v, 10, 15, 20, 30, 40, 60);
         Number(camera, "Look for (seconds)", "", () => settings.LookHold, v => settings.LookHold = v, 1, 2, 3, 5, 8, 10);
@@ -231,7 +231,7 @@ public sealed partial class ModMenu
             SetFolders("");
             settings.Save();
         });
-        Button(menu, "Save the map for the course builder", "Do this once, before you first use the course builder. It takes some minutes, and waits while the autopilot is on.", mapSaver.Start);
+        Button(menu, "Save the map for the course builder", "Only needed if a mod or a game update changed the roads. It takes some minutes, and waits while the autopilot is on.", mapSaver.Start);
         Text(menu, "Map latitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",
             () => settings.GpsLat.ToString(CultureInfo.InvariantCulture), t => Parse(t, 80) is { } v && Set(() => settings.GpsLat = v));
         Text(menu, "Map longitude", "Where on Earth the middle of the game map goes in activity files. Applies from the next session.",

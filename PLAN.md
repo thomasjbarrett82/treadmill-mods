@@ -75,12 +75,21 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
      other three have a server in C# (`mods/shared/course-builder/dotnet`) for the same page, so that they can use their mods' own path finder. GTA IV's roads and buildings come
      from its files. GTA V's files are encrypted, and Red Dead's roads are only known in the game, so those mods save the road map from their menu.
      GTA V's saving works in the game (65,416 points), so that map now comes with the mod (`mods/gta5/map`), and one saved by the user goes first.
-     **Not yet tried in the game:** Red Dead's saving. Its builder was only tested with made-up roads. If it works, ship its map the same way.
+     Red Dead's saving works too so its map comes with the mod in the same way. It is two saves merged (45,968 points): the first only followed
+     roads from known places and missed those around Colter; the second swept the whole map in 47 s, but the game gave nothing for some blocks that it called loaded. The
+     saving now waits 0.1 s for each square. **Not yet tried in the game:** whether one save is complete now.
 10. **Written 2026-12-29:** Red Dead Run 2, for Red Dead Redemption 2's story mode (Script Hook RDR2 and ScriptHookRDR2DotNet-V2, C#), in `mods/rdr2`,
-   with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Not yet tried in the
-   game, which was not installed when it was written: see its [README](mods/rdr2/README.md). Decided on the way:
+   with everything GTRunIV has except sidewalks and crosswalks. The bridge and the protocol did not have to change. Being tested in the
+   game since 2026-12-31: see its [README](mods/rdr2/README.md). Decided on the way:
    - The game gives scripts the points of its roads without their links, so the mod infers those (`Core/RoadGraph.cs`).
-   - The game plays animations at most 15% faster, so the pace is capped there. Its own speeds are guesses until measured.
+   - The game ignores the animation rate for the player: in the first test, on 2026-12-31, the character walked at 3.1 mph at any rate. So the pace is
+     set with the move blend ratio (1 walk, 2 run, 3 sprint, and between), from a curve that "Measure the speeds" makes. Measured the same day: 1.7 mph at 0.25, 3.1 at 1, 4.1 at 1.25, 7.9 at 1.75, 11.8 at 2, 15.2 at 3.
+     The user decided to walk up to the game's own full walk, 3.1 mph, taken from that curve, and to sprint from 8.0 as in the other mods.
+   - The first routes were a median of 2.4 m and at most 8.9 m from the middle of the road, because the autopilot kept left and aimed 25 m ahead. Now it keeps
+     near the middle and aims 8 to 16 m ahead. `autopilot.log` also records what the ground is made of across the road, in case the road points
+     themselves are not good enough. In the game that gave a median of 0.7 m and at most 3.3 m, and the ground
+     under the road's middle was of other materials than beside it, so the points are good. Looking around in first person works too.
+   - The game writes a position as three numbers of 8 bytes, but the hook's Vector3 has 4 for each. Use `GameVector` wherever the game fills one in.
    - Positions of places and courses are those of buildings, from a public list. The mod goes on to the nearest road.
 
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,

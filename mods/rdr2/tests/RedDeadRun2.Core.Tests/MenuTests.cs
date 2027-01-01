@@ -69,14 +69,13 @@ public class MenuTests
     public void Shows_the_lines_around_the_selected_one(int selected, int count, int rows, int first) =>
         Assert.Equal(first, MenuStack.FirstLine(selected, count, rows));
 
-    static SpeedTest Walk(double jogMph, double slowness)
+    static SpeedTest Walk(System.Func<double, double> mphFor)
     {
         var test = new SpeedTest();
         double x = 0;
         for (int i = 0; i < 100000 && !test.Done; i++)
         {
-            double mph = test.Gait == Gait.Walk ? 3.5 : test.Gait == Gait.Jog ? jogMph : 16;
-            x += mph / PaceSelector.MphPerMps * (test.Rate < 1 ? slowness : 1) * 0.02;
+            x += mphFor(test.Blend) / PaceSelector.MphPerMps * 0.02;
             test.Update(0.02, x, 5);
         }
         return test;
@@ -85,12 +84,13 @@ public class MenuTests
     [Fact]
     public void Speed_test_measures_each_gait()
     {
-        var test = Walk(9, 0.6);
-        Assert.Equal((3.5, 9.0, 16.0), (System.Math.Round(test.Walk, 1), System.Math.Round(test.Jog, 1), System.Math.Round(test.Sprint, 1)));
+        var test = Walk(blend => blend * 4);
+        Assert.Equal((4.0, 8.0, 12.0), (System.Math.Round(test.Walk, 1), System.Math.Round(test.Jog, 1), System.Math.Round(test.Sprint, 1)));
         Assert.Null(test.Problem);
-        Assert.True(test.Proportional);
-        Assert.Equal(7, test.Csv.Split('\n').Count(l => l != ""));
-        Assert.NotNull(Walk(3.5, 0.6).Problem);
-        Assert.False(Walk(9, 1).Proportional);
+        Assert.True(test.CanWalkSlowly);
+        Assert.Equal(2, test.Curve.Mph(0.5), 1);
+        Assert.Equal(11, test.Csv.Split('\n').Count(l => l != ""));
+        Assert.NotNull(Walk(_ => 3.5).Problem);
+        Assert.False(Walk(blend => blend <= 1 ? 3 : blend * 5).CanWalkSlowly);
     }
 }

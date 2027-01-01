@@ -45,9 +45,8 @@ public sealed class ModSettings
     public bool RecordActivities = true;
     public double GpsLat = -19.10637, GpsLong = -169.87095; // where GTBikeV puts it: near Niue, in the Pacific
 
-    /// What the speed test measured, in mph. Until then, guesses.
-    public double WalkMph = 3.4, JogMph = 7.8, SprintMph = 12.5;
-    public bool SpeedsMeasured = false;
+    /// What the speed test measured, or null.
+    public SpeedCurve? Speeds;
 
     public string? Problem { get; private set; }
     bool readFailed; // then never overwrite the file with defaults
@@ -91,10 +90,7 @@ public sealed class ModSettings
             s.RecordActivities = ini.Flag("ACTIVITY.Record", s.RecordActivities);
             s.GpsLat = ini.Number("ACTIVITY.InitialGPSPointLat", s.GpsLat, -80, 80);
             s.GpsLong = ini.Number("ACTIVITY.InitialGPSPointLong", s.GpsLong, -179, 179);
-            s.WalkMph = ini.Number("SPEEDS.WalkMph", s.WalkMph, 1, 10);
-            s.JogMph = ini.Number("SPEEDS.JogMph", s.JogMph, 2, 20);
-            s.SprintMph = ini.Number("SPEEDS.SprintMph", s.SprintMph, 3, 30);
-            s.SpeedsMeasured = ini.Flag("SPEEDS.Measured", s.SpeedsMeasured);
+            s.Speeds = SpeedCurve.Parse(ini.Text("SPEEDS.Curve", ""));
             if (s.InclineMax < s.InclineMin) s.InclineMax = s.InclineMin;
             if (ini.Problems.Count > 0) s.Problem = "Ignored bad settings: " + string.Join(", ", ini.Problems);
         }
@@ -176,11 +172,8 @@ public sealed class ModSettings
             InitialGPSPointLong={GpsLong}
 
             [SPEEDS]
-            ; How fast the character moves by itself. "Measure the speeds" in the menu fills these in.
-            Measured={SpeedsMeasured}
-            WalkMph={WalkMph}
-            JogMph={JogMph}
-            SprintMph={SprintMph}
+            ; The character's speed in mph for each of the game's numbers from walk (1) to sprint (3). "Measure the speeds" in the menu fills it in.
+            Curve={Speeds}
 
             """);
         try { IniFile.Write(FilePath, text); }

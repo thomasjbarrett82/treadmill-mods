@@ -23,7 +23,7 @@ public sealed class Navigator
     readonly AutopilotLog log = new();
     readonly PathMap pathMap = new();
     readonly Screen screen;
-    readonly Stopwatch sinceProgress = Stopwatch.StartNew();
+    readonly Stopwatch sinceProgress = Stopwatch.StartNew(), sinceSurface = Stopwatch.StartNew();
 
     bool autopilot;
     CourseProgress? course;
@@ -193,7 +193,7 @@ public sealed class Navigator
             aim = straight;
             mover.Towards(aim - here, pace);
         }
-        else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, out aim))
+        else if ((target == null || settings.WalkOn != WalkOn.Direct) && guide.TryGetPoint(here, target, pace.GameMps, out aim))
         {
             mover.Along(aim, pace);
             guided = true;
@@ -215,7 +215,12 @@ public sealed class Navigator
         }
         Status = "Autopilot   " + Status;
         log.Sample(() => FormattableString.Invariant(
-            $"at ({here.X:0.0}, {here.Y:0.0}, {here.Z:0.0}) facing {Natives.Facing(Me):0}, aim ({aim.X:0.0}, {aim.Y:0.0}, {aim.Z:0.0}) {Natives.Flat(here, aim):0.0} m, {guide.State}, {mover.State}, rate {pace.Rate:0.00}, stuck {stuck}, {Status.Trim()}"));
+            $"at ({here.X:0.0}, {here.Y:0.0}, {here.Z:0.0}) facing {Natives.Facing(Me):0}, aim ({aim.X:0.0}, {aim.Y:0.0}, {aim.Z:0.0}) {Natives.Flat(here, aim):0.0} m, {guide.State}, {mover.State}, blend {pace.Blend:0.00} for {pace.GameMps:0.0} m/s, stuck {stuck}, {Status.Trim()}"));
+        if (guided && sinceSurface.ElapsedMilliseconds >= 3000)
+        {
+            sinceSurface.Restart();
+            log.Event(guide.Surface());
+        }
         if (settings.ShowPath) pathMap.Show(() => PathFrom(here, guided ? guide.Path() : Enumerable.Empty<Spot>(), target));
         Unstick(here, aim, pace);
         camera.Update();

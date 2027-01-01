@@ -21,8 +21,8 @@ public sealed class MapSaver
     public void Start()
     {
         if (survey != null) return;
-        var here = Natives.Position(Natives.Me);
-        survey = new RoadSurvey(new GameRoads(), GameRoads.Request, Place.All.Select(p => p.At).Append(new Point { X = here.X, Y = here.Y, Z = here.Z }));
+        // All of the five states, with the mountains in the north.
+        survey = new RoadSurvey(new GameRoads(), GameRoads.Request, -7168, -5120, 4600, 4600);
         clock.Restart();
         sinceNotice.Restart();
         notice("Saving the map for the course builder. That takes some minutes. You can walk on, but it waits while the autopilot is on.");
@@ -40,16 +40,25 @@ public sealed class MapSaver
         {
             if (sinceNotice.Elapsed.TotalSeconds < 30) return;
             sinceNotice.Restart();
-            notice($"Saving the map: {count} points so far.");
+            notice($"Saving the map: {count} points so far, {survey.SquaresLeft} squares to go.");
             return;
         }
         var found = survey.Found;
+        var missing = survey.NeverLoaded;
         survey = null;
+        try
+        {
+            IniFile.Write(Path.Combine(Path.GetDirectoryName(ModSettings.RoadsFile)!, "map.log"), FormattableString.Invariant(
+                $"{count} points in {clock.Elapsed.TotalSeconds:0} s. Squares of {RoadSurvey.Side} m that the game never loaded: {missing.Count}\r\n")
+                + string.Join(" ", missing.Select(s => FormattableString.Invariant($"({s.X * RoadSurvey.Side:0},{s.Y * RoadSurvey.Side:0})"))) + "\r\n");
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException) { }
         if (count < FewestPoints) { notice($"Only {count} points of roads were found, so the map was not saved. Try again."); return; }
         try
         {
             RoadBook.Write(ModSettings.RoadsFile, found.Select(n => (n, (System.Collections.Generic.IReadOnlyList<int>)Array.Empty<int>())).ToList());
-            notice($"Saved the map for the course builder: {count} points.");
+            notice($"Saved the map for the course builder: {count} points."
+                + (missing.Count > 0 ? $" The game did not load {missing.Count} squares of the map: see map.log." : ""));
         }
         catch (Exception e) when (e is IOException or UnauthorizedAccessException) { notice("Could not save the map: " + e.Message); }
     }

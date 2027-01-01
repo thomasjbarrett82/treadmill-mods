@@ -4,31 +4,44 @@ using System.Linq;
 
 namespace RedDeadRun2.Core;
 
-/// Finds every road point that hangs together with some places. The game keeps only the roads of an area in memory, so this goes through the
+/// Finds the road points of the whole map: looks all over each square of it, and follows what it finds. Following alone misses the roads that do
+/// not come near another. The game keeps only the roads of an area in memory, so this goes through the
 /// map in squares, a slice at a time so that the game does not freeze.
 public sealed class RoadSurvey
 {
     /// Asks for the roads of an area. Called again until it returns true, and while they are needed.
     public delegate bool Request(float x1, float y1, float x2, float y2);
 
-    const float Side = 256, Around = 400; // metres
+    public const float Side = 256; // metres
+    const float Around = 400;
     const double LoadSeconds = 5;
+    /// The game once said that roads were in memory and then gave none for some neighbouring blocks. So it must say so for this long.
+    const double SettleSeconds = 0.1;
+    const int Probes = 4; // of a square, each way: one every 64 m
     /// More than RoadGraph looks at, so that it finds the same links.
     const int Near = 24;
 
     readonly IRoadPoints points;
     readonly Request request;
     readonly Dictionary<int, RoadNode> found = new();
-    readonly Dictionary<(int X, int Y), Queue<RoadNode?>> open = new(); // null = the middle of the square, to begin with
+    readonly Dictionary<(int X, int Y), Queue<RoadNode?>> open = new(); // null = all over the square, to begin with
     (int X, int Y)? square;
     double since;
+    double? thereSince;
     bool loaded, paused;
 
-    public RoadSurvey(IRoadPoints points, Request request, IEnumerable<Point> from)
+    /// Goes through the squares from one corner to the other. Those outside are added if roads lead there.
+    public RoadSurvey(IRoadPoints points, Request request, float x1, float y1, float x2, float y2)
     {
         (this.points, this.request) = (points, request);
-        foreach (var p in from) Open(Square(p.X, p.Y)).Enqueue(null);
+        var (from, to) = (Square(x1, y1), Square(x2, y2));
+        for (int x = from.Item1; x <= to.Item1; x++)
+            for (int y = from.Item2; y <= to.Item2; y++) Open((x, y)).Enqueue(null);
     }
+
+    /// The squares whose roads the game never said were in memory, so that some may be missing.
+    public IReadOnlyCollection<(int X, int Y)> NeverLoaded => neverLoaded;
+    readonly HashSet<(int X, int Y)> neverLoaded = new();
 
     public bool Done => square == null && open.Count == 0;
     public int SquaresLeft => open.Count;
@@ -46,21 +59,25 @@ public sealed class RoadSurvey
             // The nearest one, as most of its roads are in memory already.
             var last = square ?? open.Keys.First();
             square = open.Count == 0 ? null : open.Keys.OrderBy(s => Math.Abs(s.X - last.X) + Math.Abs(s.Y - last.Y)).First();
-            (since, loaded) = (now, false);
+            (since, thereSince, loaded) = (now, null, false);
             if (square == null) return;
         }
-        if (paused) (since, loaded, paused) = (now, false, false);
+        if (paused) (since, thereSince, loaded, paused) = (now, null, false, false);
         var (x, y) = square.Value;
         // Asked for in every frame, so that they stay loaded.
         bool there = request(x * Side - Around, y * Side - Around, (x + 1) * Side + Around, (y + 1) * Side + Around);
-        loaded |= there || now - since > LoadSeconds;
+        if (!loaded && !there && now - since > LoadSeconds) neverLoaded.Add(square.Value);
+        else if (there) neverLoaded.Remove(square.Value);
+        thereSince = there ? thereSince ?? now : null;
+        loaded |= now - thereSince >= SettleSeconds || now - since > LoadSeconds;
         if (!loaded) return;
         var todo = open[square.Value];
         while (todo.Count > 0 && more())
         {
             var node = todo.Dequeue();
-            var near = node == null ? points.Near((x + 0.5f) * Side, (y + 0.5f) * Side, null) : points.Near(node.X, node.Y, node.Z);
-            foreach (var next in near.Take(Near))
+            var near = node == null ? Enumerable.Range(0, Probes * Probes).SelectMany(i =>
+                points.Near((x + (i % Probes + 0.5f) / Probes) * Side, (y + (i / Probes + 0.5f) / Probes) * Side, null).Take(Near)) : points.Near(node.X, node.Y, node.Z).Take(Near);
+            foreach (var next in near)
             {
                 if (found.ContainsKey(next.Id)) continue;
                 found[next.Id] = next;

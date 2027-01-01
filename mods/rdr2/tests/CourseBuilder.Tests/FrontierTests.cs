@@ -21,10 +21,40 @@ public class FrontierTests
     }
 
     [Fact]
+    public void Uses_the_map_that_comes_with_the_mod_until_one_is_saved()
+    {
+        using var folder = new TempFolder();
+        var game = TheGame.Open(folder.Path, null);
+        File.Copy(Path.Combine(AppContext.BaseDirectory, Frontier.ShippedRoads), folder["roads.default.txt"]);
+        Assert.Null(game.Missing);
+        var world = game.Load();
+        Assert.True(world.Streets.Nodes.Count() > 45000);
+        // The game has no road within 250 m of this one, up in the snow.
+        Assert.Equal(["Adler Ranch"], Place.All.Where(p => world.Nearest(p.At.X, p.At.Y, p.At.Z) == null).Select(p => p.Name));
+
+        // There is a way along the roads through all of the mod's courses.
+        var courses = CourseLibrary.Load([Path.Combine(AppContext.BaseDirectory, "ShippedCourses")]).Courses;
+        Assert.Equal(10, courses.Count);
+        foreach (var course in courses)
+        {
+            var from = Vec.Of(course.StartPoint);
+            foreach (var next in course.WayPointList)
+            {
+                var leg = Leg.Find(world, from, Vec.Of(next), true);
+                Assert.True(leg.Warning == "", $"{course.Name}: {leg.Warning}");
+                from = Vec.Of(next);
+            }
+        }
+
+        RoadBook.Write(folder["roads.txt"], [(new RoadNode(1, 0, 0, 0, 1, 5), [])]);
+        Assert.Single(game.Load().Streets.Nodes);
+    }
+
+    [Fact]
     public void Uses_the_measured_speeds()
     {
         var game = TheGame.Open(null, null);
         Assert.InRange(game.Mps(3, IniFile.Parse("")) * PaceSelector.MphPerMps, 2.9, 3.1);
-        Assert.NotEqual(game.Mps(9, IniFile.Parse("")), game.Mps(9, IniFile.Parse("[SPEEDS]\nSprintMph=4\nJogMph=3")));
+        Assert.NotEqual(game.Mps(9, IniFile.Parse("")), game.Mps(9, IniFile.Parse("[SPEEDS]\nCurve=1:3 2:6 3:9")));
     }
 }

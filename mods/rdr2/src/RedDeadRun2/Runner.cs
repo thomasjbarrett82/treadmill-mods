@@ -87,7 +87,7 @@ public sealed class Runner : Script
         speedTest = null;
         if (on)
         {
-            if (!settings.SpeedsMeasured) screen.Notice("Your character's speed is not exact yet. Choose \"Measure the speeds\" in the menu, under Options.");
+            if (settings.Speeds == null) screen.Notice("Your character's speed is not exact yet. Choose \"Measure the speeds\" in the menu, under Options.");
             if (settings.BridgeAutoStart) host.Start(); // End may have stopped it
             metres = seconds = 0;
             session.Begin(settings.RecordActivities, settings.GpsLat, settings.GpsLong);
@@ -178,6 +178,7 @@ public sealed class Runner : Script
             return;
         }
 
+        LookCamera.NoCinematic();
         var data = bridge.Current;
         double mps = data?.SpeedMps ?? 0;
         pace.Update(canMove ? mps * PaceSelector.MphPerMps : 0);
@@ -202,7 +203,7 @@ public sealed class Runner : Script
 
     // --- the speed test ------------------------------------------------------------------
 
-    void UseSpeeds() => (pace.WalkMph, pace.JogMph, pace.SprintMph) = (settings.WalkMph, settings.JogMph, settings.SprintMph);
+    void UseSpeeds() => pace.Curve = settings.Speeds ?? SpeedCurve.Guess;
 
     void StartSpeedTest()
     {
@@ -224,9 +225,9 @@ public sealed class Runner : Script
         test.Update(Natives.FrameTime, at.X, at.Y);
         if (!test.Done)
         {
-            pace.Hold(test.Gait, test.Rate);
+            pace.Hold(test.Blend);
             mover.Towards(Natives.Direction(speedTestHeading), pace);
-            screen.Hud($"Measuring the speeds: {test.Progress} ({test.Gait}). {settings.StopKey} stops it.");
+            screen.Hud($"Measuring the speeds: {test.Progress} ({pace.Gait}). {settings.StopKey} stops it.");
             return;
         }
         speedTest = null;
@@ -238,11 +239,11 @@ public sealed class Runner : Script
             screen.Notice($"The speeds make no sense: {problem}. Try again elsewhere.");
             return;
         }
-        (settings.WalkMph, settings.JogMph, settings.SprintMph, settings.SpeedsMeasured) = (test.Walk, test.Jog, test.Sprint, true);
+        settings.Speeds = test.Curve;
         settings.Save();
         UseSpeeds();
         screen.Notice(FormattableString.Invariant($"Measured: walk {test.Walk:0.0}, jog {test.Jog:0.0}, sprint {test.Sprint:0.0} mph."));
-        if (!test.Proportional) screen.Notice("But the character does not slow down as much as it should, so other speeds will be off. See " + Path.GetFileName(ModSettings.SpeedFile));
+        if (!test.CanWalkSlowly) screen.Notice("But the character does not walk slower when it should, so slow walks will be too fast. See " + Path.GetFileName(ModSettings.SpeedFile));
     }
 
     // --- display -------------------------------------------------------------------------
