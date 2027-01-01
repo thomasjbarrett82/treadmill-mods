@@ -2,7 +2,8 @@
 
 Written 2027-01-01. It follows on from the prototype in [real-places](../real-places/README.md), which works but uses Google's 3D tiles.
 
-**Status:** milestones 0 and 1 are done. Next: milestone 2.
+**Status:** milestones 0 and 1 are done. Milestone 2 is built and waits for the user to walk it: `start.ps1`, then "Go to the finished block".
+Do not begin milestone 3 before the user has decided.
 
 ## Goal
 
@@ -47,7 +48,7 @@ open data --> generator --> tiles (glTF + placements) --> browser preview, later
 | Fetch | Downloads the data for one bounding box once, and keeps it in a git-ignored cache |
 | Layout | Projects to local metres (x east, y north, z up), cleans footprints, joins them with PLUTO, finds which walls face a street |
 | Façades | Rules from height, age and use to a style, then floors and bays. Seeded by the building's ID, so it always looks the same |
-| Kit | Windows, doors, cornices, shopfronts, fire escapes, lamps, hydrants, trees: modular, with levels of detail |
+| Kit | Windows, doors, cornices, shopfronts with rooms behind them, fire escapes, lamps, hydrants, trees: modular, each in two levels of detail |
 | Export | Simple walls and ground as meshes; kit parts as placements (part, position, rotation, scale), **not** merged, so that an engine can instance them |
 | Viewer | Walks a route at 2 m at the speed from the bridge |
 
@@ -63,7 +64,7 @@ may be used, changed and passed on, but a person should read the remaining terms
 | Buildings | Footprints | Within about 2 ft if `geom_source` is "Photogrammetric"; about a sixth here is not. One height per building, so setbacks are hidden; 0 or empty means unknown. `ground_elevation` is the lowest ground, in whole feet, and up to 1 m off the street's: stand buildings on our terrain instead. `mappluto_bbl` joins to PLUTO's `bbl` (which ends in `.00000000`) |
 | Age, use, floors | PLUTO ([fields](https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/bytes/PLUTODD.pdf)): `yearbuilt`, `numfloors`, `bldgclass`, `histdist` | One record per tax lot, so lots with several buildings are ambiguous. `yearbuilt` may be 0 and `numfloors` empty |
 | Roads, sidewalks, curbs | Planimetric roadbed and sidewalk | They fit the footprints closely. Most sidewalks are rings around their block, but some have no hole |
-| Trees, hydrants | Forestry tree points, hydrants | Trees include dead and removed ones: take `tpstructure` "Full", and not `tpcondition` "Dead" |
+| Trees, hydrants | Forestry tree points, hydrants | The city has no street trees on this part of Broadway, only on the side streets. Trees include dead and removed ones: take `tpstructure` "Full", and not `tpcondition` "Dead" |
 | Terrain | Planimetric elevation points | At each crossing and the middle of each block. Broadway rises from 3.5 m at Canal Street to 11.5 m at Prince Street |
 | Route, crossings | Drawn by hand on the roadbed | No OpenStreetMap, so no share-alike |
 | Materials | ambientCG, [Poly Haven](https://polyhaven.com) | CC0 |
@@ -79,12 +80,13 @@ Paris, later: [its tree inventory](https://www.data.gouv.fr/datasets/les-arbres-
 simulated bridge. Copy `server.cs`, `web/path.js` and the HUD from `real-places`, without the tiles and ground sampling. three.js replaces Cesium.
 *Done when* street width, building heights and corners look right, and tests cover projection, footprint cleaning and street-facing walls.
 
-**2. One convincing block. This decides whether to go on.** One cast-iron style, its kit and the ground-floor shopfronts, on both sides of one
+**2. One convincing block (built, not yet judged by the user). This decides whether to go on.** One cast-iron style, its kit and the ground-floor shopfronts, on both sides of one
 block, with sidewalk, lamps and trees.
 *Done when* the user has walked it and says it holds up at 2 m. If not, stop or rethink before doing more.
 
 **3. The whole stretch.** More styles by age and use, corner buildings, setbacks, odd lots, blank side walls, parked cars if models with a
 suitable licence turn up.
+The rules for fronts already work on any street wall (`area.detailed()` says which get them), but have only been looked at on and around the one block.
 *Done when* 500 m has no obviously broken building and runs at 60 fps on the user's PC.
 
 **4. Unreal.** Import tiles and placements as instanced meshes, lighting, a 2 m camera, and the bridge's TCP connection read directly. Ask before installing it.
@@ -103,12 +105,14 @@ suitable licence turn up.
 
 ## The user's PC (2027-01-01)
 
-RTX 5060 Ti with 16 GB, 32 GB RAM, 100 GB free on C:. Blender 5.3.1 was to be installed for milestone 2. Unreal was not in its usual folder.
+RTX 5060 Ti with 16 GB, 32 GB RAM, 100 GB free on C:. Blender 5.3.1 is in `%LOCALAPPDATA%\Programs\Blender` (the portable
+version, as the installer's request for administrator rights went unanswered). Unreal was not in its usual folder.
 
 ## Worth knowing
 
 - A [free generator](https://forums.unrealengine.com/t/free-city-generator-real-city-districts-in-unreal-engine-5-8-2-houdini-22-epic-city-sample/2838564)
   does this for City Sample, but needs Houdini Indie or commercial, and its licence forbids redistribution. Do not copy from it.
+- The viewer draws the block at about 110 to 120 fps at 2560 x 1440 on this PC, measured in headless Edge without a frame limit.
 - Epic [rebuilt City Sample with Unreal's own PCG tools](https://www.unrealengine.com/learning/city-sample-gets-a-major-update-with-pcg-and-unreal-mcp-workflows)
   for 5.8, without Houdini. That is from a search summary: the page itself could not be read.
 - The prototype ran only in headless Edge with a simulated treadmill: how smooth it is on the user's screen is unknown.

@@ -161,6 +161,26 @@ def _faces(a, b, street, others, own, reach):
     return seen >= 2
 
 
+def front_walls(building, line, shortest=2.0):
+    """The building's street walls as [(wall, main, (corner at its left, at its right))]. Main are those along the walked line. A corner is 0 if there is none,
+    and otherwise the tangent of half its turn, which is 1 if it is square."""
+    line = LineString(line)
+    walls = [w for w in building.walls if w.street and w.length >= shortest]
+    def main(wall):
+        middle = (np.array(wall.a) + wall.b) / 2
+        s = line.project(Point(middle))
+        ahead = np.subtract(line.interpolate(s + 1).coords[0], line.interpolate(s - 1).coords[0])
+        along = np.subtract(wall.b, wall.a)
+        return abs(np.dot(ahead, along)) > 0.9 * np.hypot(*ahead) * np.hypot(*along) and line.distance(Point(middle)) < 25
+    meets = lambda p, q: np.hypot(p[0] - q[0], p[1] - q[1]) < 0.6
+    way = lambda w: np.arctan2(w.b[1] - w.a[1], w.b[0] - w.a[0])
+    def turn(before, after):
+        angle = (way(after) - way(before) + np.pi) % (2 * np.pi) - np.pi  # to the left round an outer corner
+        return float(np.tan(min(max(angle, 0), 0.65 * np.pi) / 2))
+    return [(w, bool(main(w)), (max((turn(o, w) for o in walls if o is not w and meets(w.a, o.b)), default=0),
+                                max((turn(w, o) for o in walls if o is not w and meets(w.b, o.a)), default=0))) for w in walls]
+
+
 def read_street(roads, area):
     """The road surface in the area. What is not road is sidewalk, block or square, one curb higher."""
     surface = shapely.union_all([shapely.make_valid(local(shape(f["geometry"]))) for f in roads if f.get("geometry")])

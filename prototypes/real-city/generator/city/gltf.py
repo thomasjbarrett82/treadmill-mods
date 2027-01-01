@@ -30,7 +30,8 @@ def write(path, meshes, extras=None):
         if not len(positions):
             continue
         # Corners that are the same are shared.
-        rows = np.column_stack([turn(positions), turn(normals), uv]).astype("<f4")
+        # Our v grows upwards, and glTF's downwards.
+        rows = np.column_stack([turn(positions), turn(normals), uv[:, 0], 1 - uv[:, 1]]).astype("<f4")
         rows, index = np.unique(rows.round(4) + 0.0, axis=0, return_inverse=True)
         attributes = {
             "POSITION": accessor(np.ascontiguousarray(rows[:, :3]), "VEC3", 5126, 34962, limits=True),

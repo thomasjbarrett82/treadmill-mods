@@ -5,6 +5,7 @@ from shapely.geometry import LineString
 
 STEP = 4.0
 SIDE = 30.0  # how far to look for a wall on each side
+CLEAR = 1.7  # metres to keep from the walls, as columns, awnings and doors stick out
 
 
 def resample(points, step=STEP):
@@ -14,7 +15,7 @@ def resample(points, step=STEP):
 
 
 def walks(drawn, street, buildings):
-    """Returns {"street": points, "west": points, "east": points} along a hand-drawn line that runs north."""
+    """Along a hand-drawn line that runs north: {"street": points, "west": points, "east": points}, and the curbs as "west curb" and "east curb"."""
     line = resample(drawn)
     along = np.gradient(line, axis=0)
     along /= np.hypot(along[:, 0], along[:, 1])[:, None]
@@ -39,8 +40,11 @@ def walks(drawn, street, buildings):
     middle = (offsets["west"][1] + offsets["east"][1]) / 2
     result = {"street": line + right * middle[:, None]}
     for name, (wall, curb) in offsets.items():
+        result[name + " curb"] = line + right * curb[:, None]
         # Nearer the wall than the curb, where the trees, lamps and hydrants are.
-        result[name] = line + right * (wall + (curb - wall) * 0.42)[:, None]
+        room = np.abs(curb - wall)
+        side = np.sign(wall)
+        result[name] = line + right * (wall - side * np.minimum(np.maximum(room * 0.42, CLEAR), room * 0.6))[:, None]
     return {name: resample(points) for name, points in result.items()}
 
 

@@ -1,6 +1,7 @@
 import * as THREE from "three";
 import { Path, Odometer, beltSpeed } from "./path.js";
 import { openCity } from "./city.js";
+import { makeDrawing } from "./draw.js";
 
 const MphPerMps = 2.236936, MetresPerMile = 1609.344;
 const EyeHeight = 2, LookAhead = 14;
@@ -15,10 +16,11 @@ let reading = null, receivedAt = 0, offline = true;
 let failure = "", last = performance.now(), frames = 0, framesSince = last, rate = null;
 
 // --- The scene. Its axes are glTF's: x is east, y is up and -z is north ---
-const renderer = new THREE.WebGLRenderer({ canvas: $("view"), antialias: true, powerPreference: "high-performance" });
+const renderer = new THREE.WebGLRenderer({ canvas: $("view"), powerPreference: "high-performance" });
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 1, 0.1, 2000);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 1500);
 camera.rotation.order = "YXZ";
+const drawing = makeDrawing(renderer, scene, camera);
 
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -38,6 +40,11 @@ function choose(name) {
 }
 $("walk").onchange = () => { if (city) choose($("walk").value); };
 $("place").oninput = () => { if (path) { s = $("place").value / 100 * path.length; heading = height = null; } };
+$("block").onclick = () => {
+  if (!path) return;
+  s = path.nearest(city.block[way > 0 ? 0 : 1]);
+  heading = height = null;
+};
 $("turn").onclick = () => { way = -way; heading = null; };
 
 // --- The treadmill ---
@@ -61,7 +68,7 @@ function frame(now) {
     s = Math.max(0, Math.min(path.length, s + way * shown * $("pace").value * dt));
     moveCamera(dt);
     city.update(camera);
-    renderer.render(scene, camera);
+    drawing.draw();
   }
   showFigures(speed, now);
 }
@@ -113,9 +120,9 @@ addEventListener("keydown", e => {
 // --- Start ---
 function showCredit({ credit, sources }) {
   $("creditText").textContent = credit;
-  for (const { title, url, version, downloaded } of Object.values(sources)) {
+  for (const { title, url, version, licence, downloaded } of Object.values(sources)) {
     const link = Object.assign(document.createElement("a"), { href: url, textContent: title, target: "_blank", rel: "noopener", style: "color:inherit" });
-    $("sources").append(link, ` (version of ${version}, downloaded ${downloaded}) `);
+    $("sources").append(link, ` (${licence ?? `version of ${version}`}, downloaded ${downloaded}) `);
   }
 }
 

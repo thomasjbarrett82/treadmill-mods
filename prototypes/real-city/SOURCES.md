@@ -41,7 +41,7 @@ That is enough for a prototype on the user's own PC. **Before publishing generat
 We always give this credit, and the generator writes each dataset's version and download date into the tiles:
 
 > Contains data from NYC Open Data (Office of Technology and Innovation, City Planning, Parks, Environmental Protection), changed:
-> projected to metres, cleaned and simplified. Façades and street furniture are invented.
+> projected to metres, cleaned and simplified. Façades, shops and most street furniture are invented.
 
 **Units.** Downloads are in degrees (WGS 84). Heights and lengths are in US survey feet, elevations above NAVD 88
 ([footprints](https://github.com/CityOfNewYork/nyc-geo-metadata/blob/master/Metadata/Metadata_BuildingFootprints.md),
@@ -52,11 +52,12 @@ above the sea. For older buildings the datum of `ground_elevation` is not certai
 
 | What | Licence | Note |
 |---|---|---|
-| [ambientCG](https://docs.ambientcg.com/license/), [Poly Haven](https://polyhaven.com/license) | CC0 1.0 | The materials only, not the sites' own logos, texts or renders. List each one used below |
+| Materials from [ambientCG](https://docs.ambientcg.com/license/) | CC0 1.0 | [Road012B](https://ambientcg.com/a/Road012B), [Concrete042A](https://ambientcg.com/a/Concrete042A), [Bricks074](https://ambientcg.com/a/Bricks074), [PaintedPlaster017](https://ambientcg.com/a/PaintedPlaster017), [Plaster003](https://ambientcg.com/a/Plaster003), [Granite005B](https://ambientcg.com/a/Granite005B), [Bark001](https://ambientcg.com/a/Bark001), [WoodFloor040](https://ambientcg.com/a/WoodFloor040). Downloaded when the city is made, not kept in this repo |
+| [Google Fonts](https://github.com/google/fonts/tree/main/ofl): Playfair Display, Bebas Neue, Josefin Sans, Cormorant Garamond, Pacifico | SIL Open Font License 1.1 | Only to draw the shop signs as a picture. The fonts themselves are not passed on |
 | [three.js](https://github.com/mrdoob/three.js/blob/dev/LICENSE) | MIT | The viewer |
-| Kit of parts | Our own | Made by our Blender scripts. What Blender makes is not under Blender's GPL |
+| Kit of parts, leaves, road paint, sky | Our own | Made by our scripts in `kit`, `generator/city/materials.py` and `web/looks.js`. What Blender makes is not under Blender's GPL |
 
-No materials are used yet.
+The shop names are invented, and no façade copies a real one. [Poly Haven](https://polyhaven.com/license) is CC0 too, but nothing of it is used yet.
 
 ## Looked at and not used
 

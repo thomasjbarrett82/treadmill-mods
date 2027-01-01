@@ -49,8 +49,11 @@ def triangulate(area):
     return corners[np.abs(twice) > 1e-7]
 
 
-def lay(mesh, area, terrain, above=0.0):
-    """Lays a flat shape on the terrain."""
+def lay(mesh, area, terrain, above=0.0, turn=0.0):
+    """Lays a flat shape on the terrain. turn rotates its picture, in radians anticlockwise."""
+    if area.is_empty:
+        return
+    grain = np.array([[np.cos(turn), -np.sin(turn)], [np.sin(turn), np.cos(turn)]])
     cells = terrain.triangles()
     shapely.prepare(area)
     cells = cells[shapely.intersects(area, cells)]
@@ -65,7 +68,7 @@ def lay(mesh, area, terrain, above=0.0):
             corners = np.concatenate([flat, z], axis=2)
             normal = np.cross(corners[:, 1] - corners[:, 0], corners[:, 2] - corners[:, 0])
             normal /= np.linalg.norm(normal, axis=1)[:, None]
-            mesh.add(corners, normal, flat)
+            mesh.add(corners, normal, flat @ grain)
 
 
 def curbs(mesh, street, area, terrain):
@@ -91,14 +94,36 @@ def curbs(mesh, street, area, terrain):
             mesh.quad([(*a, za), (*b, zb), (*b, zb + CURB), (*a, za + CURB)], [(0, 0), (length, 0), (length, CURB), (0, CURB)])
 
 
-def box_building(walls, roofs, building, bottom, top):
-    """Plain walls all round, and a flat roof."""
+def box_building(walls, roofs, building, bottom, top, leave_out=()):
+    """Plain walls all round, and a flat roof. leave_out: pieces of wall, as Wall, that something else is put in."""
+    holes = [shapely.LineString([w.a, w.b]).buffer(0.02) for w in leave_out]
     for ring in [building.outline.exterior, *building.outline.interiors]:
         points, run = np.array(ring.coords), 0.0
         for a, b in zip(points[:-1], points[1:]):
             length = float(np.hypot(*(b - a)))
-            walls.quad([(*a, bottom), (*b, bottom), (*b, top), (*a, top)],
-                       [(run, 0), (run + length, 0), (run + length, top - bottom), (run, top - bottom)])
+            whole = shapely.LineString([a, b])
+            for hole in holes:
+                whole = whole.difference(hole)
+            for piece in getattr(whole, "geoms", [whole]):
+                if piece.is_empty or piece.length < 0.03:
+                    continue
+                start, end = sorted((np.array(c) for c in (piece.coords[0], piece.coords[-1])), key=lambda c: np.hypot(*(c - a)))
+                u, v = run + np.hypot(*(start - a)), run + np.hypot(*(end - a))
+                walls.quad([(*start, bottom), (*end, bottom), (*end, top), (*start, top)], [(u, 0), (v, 0), (v, top - bottom), (u, top - bottom)])
             run += length
     flat = triangulate(building.outline)
     roofs.add(np.concatenate([flat, np.full((len(flat), 3, 1), top)], axis=2), np.tile([0.0, 0, 1], (len(flat), 1)), flat)
+
+
+def core(mesh, outline, bottom, top, inset=0.5):
+    """A closed box inside a building with fronts from the kit. It is not drawn, but keeps the sun from shining in at one window and out at another."""
+    if top <= bottom:
+        return
+    for part in shapely.get_parts(outline.buffer(-inset, join_style="mitre")):
+        flat = triangulate(part)
+        for z in (bottom, top):
+            mesh.add(np.concatenate([flat, np.full((len(flat), 3, 1), z)], axis=2), np.tile([0.0, 0, 1], (len(flat), 1)), flat)
+        for ring in [part.exterior, *part.interiors]:
+            points = np.array(ring.coords)
+            for a, b in zip(points[:-1], points[1:]):
+                mesh.quad([(*a, bottom), (*b, bottom), (*b, top), (*a, top)], [(0, 0), (1, 0), (1, 1), (0, 1)])
