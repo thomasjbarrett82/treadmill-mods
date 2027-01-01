@@ -437,5 +437,5 @@ priority ordering (Core design section 1).
 - **Status (2027-01-01):** all six mods have been tested in their games, and incline control has been validated with a real
   treadmill. It stays off until the player turns it on.
 - **Prototype (2027-01-01):** `prototypes/real-places` follows real streets in Google's 3D tiles, in the browser. It works with the
-  simulated bridge, but the user wants a 2 m camera, for which those tiles are too coarse. Next, not started: a city generated from
-  open data. The plan is in `prototypes/real-places/CITY_PLAN.md`.
+  simulated bridge, but the user wants a 2 m camera, for which those tiles are too coarse. In progress: a city generated from
+  open data. The plan and its status are in `prototypes/real-city/CITY_PLAN.md`.

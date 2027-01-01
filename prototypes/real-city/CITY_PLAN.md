@@ -1,7 +1,8 @@
 # Plan: a real city at eye level
 
-Handoff plan, written 2027-01-01. **Nothing in it is built yet.** It follows on from the prototype in this folder
-(see [README.md](README.md)), which works but uses Google's 3D tiles.
+Written 2027-01-01. It follows on from the prototype in [real-places](../real-places/README.md), which works but uses Google's 3D tiles.
+
+**Status:** milestone 0 is done.
 
 ## Goal
 
@@ -14,13 +15,11 @@ First target: about 500 m of Broadway in SoHo, New York.
 - Plausible façades are fine: real layout, building sizes and positions, but the shopfronts need not be the real ones.
 - Open data only, as Google forbids extraction.
 - Our own generator, without a Houdini licence.
-
-## Proposed, not yet confirmed by the user
-
 - New York before Paris; SoHo first, as its repeating cast-iron façades suit a kit of parts.
 - Generator and browser preview first, Unreal only if the façades convince.
-- Our own kit instead of Epic's City Sample: that is a very large download, and its content packs are marked for use in Unreal only.
-- Blender scripts to make the kit. Blender would have to be installed: ask first.
+- Our own kit, made with Blender scripts, instead of Epic's City Sample: that is a very large download, and its content packs are marked for use in Unreal only.
+- The generator is in Python: it has the better geometry libraries and is what Blender uses.
+- A new folder, so that the Google version keeps working for comparison.
 
 ## Rules
 
@@ -29,10 +28,10 @@ First target: about 500 m of Broadway in SoHo, New York.
   [Map Tiles policy](https://developers.google.com/maps/documentation/tile/policies) name 3D building models, terrain models and
   indexing trees from Street View as examples of what is forbidden.
 - The prototype measures ground heights in Google's tiles to place its camera. It stores none, but that may count as extraction too.
-  Do not reuse that (`sampleGround` in `web/app.js`); take heights from open data.
-- Record the source, licence and download date of every dataset and asset in a `SOURCES.md`. Assets in this repo must be our own or CC0.
+  Do not reuse that (`sampleGround` in `../real-places/web/app.js`); take heights from open data.
+- Record the source and licence of every dataset and asset in `SOURCES.md`. The generator records versions and download dates, also in the tiles. Assets in this repo must be our own or CC0.
   Downloaded data and generated tiles are git-ignored.
-- Mapillary and Panoramax photos are CC BY-SA. Models made from them may have to be as well, so use them only to look at, if at all.
+- Mapillary photos are CC BY-SA, and so are some of Panoramax's (IGN's are under Etalab 2.0). Models made from them may have to be as well, so use them only to look at, if at all.
 - The app reads the bridge. If it ever sends anything, only what `protocol/README.md` allows; the safety rules in `AGENTS.md` apply.
 
 ## Shape
@@ -52,31 +51,32 @@ open data --> generator --> tiles (glTF + placements) --> browser preview, later
 | Export | Simple walls and ground as meshes; kit parts as placements (part, position, rotation, scale), **not** merged, so that an engine can instance them |
 | Viewer | Walks a route at 2 m at the speed from the bridge |
 
-Keep the generator independent of any engine and testable without one. Its language is open: C# fits this repo, Python has the better
-geometry libraries and is what Blender uses.
+Keep the generator independent of any engine and testable without one.
 
 ## Data
 
-| Need | Source | Known | To check |
-|---|---|---|---|
-| Buildings | [NYC building footprints](https://github.com/CityOfNewYork/nyc-geo-metadata/blob/master/Metadata/Metadata_BuildingFootprints.md) | Outline, height, ground level; 95% within 2 ft; `MPLUTO_BBL` joins to PLUTO | [Terms of use](https://www.nyc.gov/html/data/terms.html), units |
-| Age, use, floors | [PLUTO](https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/bytes/PLUTODD.pdf) | One record per tax lot, so lots with several buildings are ambiguous | Exact field names, terms |
-| Roads, sidewalks, curbs | NYC planimetric data, or [TUM's New York model](https://www.asg.ed.tum.de/gis/projekte/new-york-city-3d/) | TUM's has LoD2 buildings and street space in CityGML, but streets lie at height 0 | Terms, which is easier |
-| Trees | NYC street tree census | Not looked at yet | Everything |
-| Terrain | NYC or USGS elevation data | Not looked at yet | Everything |
-| Route, crossings | OpenStreetMap | ODbL: credit it, and share derived databases alike | Whether mixing it into tiles makes them a derived database |
-| Materials | [Poly Haven](https://polyhaven.com), ambientCG | CC0 | |
+Terms, units and versions are in [SOURCES.md](SOURCES.md). All of it is New York's open data. Our reading is that it
+may be used, changed and passed on, but a person should read the remaining terms before tiles are published.
+
+| Need | Source | Good to know |
+|---|---|---|
+| Buildings | Footprints | Within about 2 ft if `geom_source` is "Photogrammetric"; about a sixth here is not. One height per building, so setbacks are hidden; 0 or empty means unknown. `ground_elevation` is the lowest ground, in whole feet, and up to 1 m off the street's: stand buildings on our terrain instead. `mappluto_bbl` joins to PLUTO's `bbl` (which ends in `.00000000`) |
+| Age, use, floors | PLUTO ([fields](https://s-media.nyc.gov/agencies/dcp/assets/files/pdf/data-tools/bytes/PLUTODD.pdf)): `yearbuilt`, `numfloors`, `bldgclass`, `histdist` | One record per tax lot, so lots with several buildings are ambiguous. `yearbuilt` may be 0 and `numfloors` empty |
+| Roads, sidewalks, curbs | Planimetric roadbed and sidewalk | They fit the footprints closely. Most sidewalks are rings around their block, but some have no hole |
+| Trees, hydrants | Forestry tree points, hydrants | Trees include dead and removed ones: take `tpstructure` "Full", and not `tpcondition` "Dead" |
+| Terrain | Planimetric elevation points | At each crossing and the middle of each block. Broadway rises from 3.5 m at Canal Street to 11.5 m at Prince Street |
+| Route, crossings | Drawn by hand on the roadbed | No OpenStreetMap, so no share-alike |
+| Materials | ambientCG, [Poly Haven](https://polyhaven.com) | CC0 |
 
 Paris, later: [its tree inventory](https://www.data.gouv.fr/datasets/les-arbres-paris/) is ODbL. Building data was not researched (start with IGN's).
 
 ## Milestones
 
-**0. Check the sources.** Fill in "To check" above for what milestone 1 needs, and write `SOURCES.md`.
+**0. Check the sources (done).** Check the terms and units of what milestone 1 needs, and write `SOURCES.md`.
 *Done when* every source's licence allows this use.
 
 **1. Grey boxes.** Fetch, layout, ground, curbs and plain buildings for the SoHo stretch, walked at 2 m in the browser with the
-simulated bridge. Reuse `server.cs`, `web/path.js` and the HUD; remove the tiles and ground sampling. Cesium is no longer
-needed: three.js is the likely replacement.
+simulated bridge. Copy `server.cs`, `web/path.js` and the HUD from `real-places`, without the tiles and ground sampling. three.js replaces Cesium.
 *Done when* street width, building heights and corners look right, and tests cover projection, footprint cleaning and street-facing walls.
 
 **2. One convincing block. This decides whether to go on.** One cast-iron style, its kit and the ground-floor shopfronts, on both sides of one
@@ -103,7 +103,7 @@ suitable licence turn up.
 
 ## The user's PC (2027-01-01)
 
-RTX 5060 Ti with 16 GB, 32 GB RAM, 100 GB free on C:. Unreal and Blender were not in their usual folders.
+RTX 5060 Ti with 16 GB, 32 GB RAM, 100 GB free on C:. Blender 5.3.1 was to be installed for milestone 2. Unreal was not in its usual folder.
 
 ## Worth knowing
 
@@ -112,8 +112,3 @@ RTX 5060 Ti with 16 GB, 32 GB RAM, 100 GB free on C:. Unreal and Blender were no
 - Epic [rebuilt City Sample with Unreal's own PCG tools](https://www.unrealengine.com/learning/city-sample-gets-a-major-update-with-pcg-and-unreal-mcp-workflows)
   for 5.8, without Houdini. That is from a search summary: the page itself could not be read.
 - The prototype ran only in headless Edge with a simulated treadmill: how smooth it is on the user's screen is unknown.
-
-## Begin here
-
-1. Ask the user to confirm the "Proposed" list.
-2. Do milestone 0, then 1. Neither needs Blender or Unreal.
