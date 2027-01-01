@@ -1,0 +1,6 @@
+# Downloaded data, and everything made from it
+cache/
+web/city/
+.venv/
+__pycache__/
+.pytest_cache/

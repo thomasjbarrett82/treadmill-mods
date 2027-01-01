@@ -2,7 +2,7 @@
 
 Written 2027-01-01. It follows on from the prototype in [real-places](../real-places/README.md), which works but uses Google's 3D tiles.
 
-**Status:** milestone 0 is done.
+**Status:** milestones 0 and 1 are done. Next: milestone 2.
 
 ## Goal
 
@@ -75,7 +75,7 @@ Paris, later: [its tree inventory](https://www.data.gouv.fr/datasets/les-arbres-
 **0. Check the sources (done).** Check the terms and units of what milestone 1 needs, and write `SOURCES.md`.
 *Done when* every source's licence allows this use.
 
-**1. Grey boxes.** Fetch, layout, ground, curbs and plain buildings for the SoHo stretch, walked at 2 m in the browser with the
+**1. Grey boxes (done).** Fetch, layout, ground, curbs and plain buildings for the SoHo stretch, walked at 2 m in the browser with the
 simulated bridge. Copy `server.cs`, `web/path.js` and the HUD from `real-places`, without the tiles and ground sampling. three.js replaces Cesium.
 *Done when* street width, building heights and corners look right, and tests cover projection, footprint cleaning and street-facing walls.
 

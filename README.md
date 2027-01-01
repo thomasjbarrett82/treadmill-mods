@@ -19,7 +19,7 @@ One **bridge** reads the treadmill. Each game has its own **mod**, which connect
 | [`mods/witcher3/`](mods/witcher3/README.md) | **WitcherRun**, for The Witcher 3 (remastered), in C++ and Lua |
 | [`mods/rdr2/`](mods/rdr2/README.md) | **Red Dead Run 2**, for Red Dead Redemption 2's story mode, in C# |
 
-An experiment: [`prototypes/real-places/`](prototypes/real-places/README.md) walks through the real Paris and New York in the browser.
+An experiment: [`prototypes/real-places/`](prototypes/real-places/README.md) walks through the real Paris and New York in the browser. [`prototypes/real-city/`](prototypes/real-city/README.md) does so at eye level, in a city made from open data.
 
 The design and the status are in [PLAN.md](PLAN.md).
 
