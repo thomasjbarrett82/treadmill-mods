@@ -125,7 +125,7 @@ namespace WitcherRun
         number("LookUpAngle", lookUpAngle);
 
         section("DEVICES");
-        note("The bridge program. deploy.ps1 sets this. Its own settings are in the config.local.toml near it.");
+        note("The bridge program. The installer sets this. Its own settings are in the config.local.toml near it.");
         word("BridgeFile", bridgeFile);
         note("Start it with the game, and when you follow the treadmill");
         flag("BridgeAutoStart", bridgeAutoStart);

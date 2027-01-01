@@ -149,7 +149,7 @@ public sealed class ModSettings
             LookInvert={LookInvert}
 
             [DEVICES]
-            ; The bridge program. deploy.ps1 sets this. Its own settings are in the config.local.toml near it.
+            ; The bridge program. The installer sets this. Its own settings are in the config.local.toml near it.
             BridgeFile={BridgeFile}
             ; Start it with the game, and when you follow the treadmill
             BridgeAutoStart={BridgeAutoStart}

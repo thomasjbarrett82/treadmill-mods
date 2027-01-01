@@ -14,39 +14,26 @@ pavement. Sessions are saved as FIT and TCX files. It is the Cyberpunk version o
 
 ## Setup
 
-1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
-   "Desktop development with C++", which builds the mod.
-2. Install [RED4ext](https://github.com/wopss/RED4ext/releases) 1.32 or later: unzip it into the game's folder.
-3. Install [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks/releases) 1.40 or later: unzip it into the game's folder
+1. Install [RED4ext](https://github.com/wopss/RED4ext/releases) 1.32 or later: unzip it into the game's folder.
+2. Install [Cyber Engine Tweaks](https://github.com/maximegmd/CyberEngineTweaks/releases) 1.40 or later: unzip it into the game's folder
    too.
-4. Start the game once. Cyber Engine Tweaks asks for a key for its own window: **do not choose Home, End, Delete or F7**, which this mod
+3. Start the game once. Cyber Engine Tweaks asks for a key for its own window: **do not choose Home, End, Delete or F7**, which this mod
    uses. Close the game again.
-5. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
-   `bridge` folder and run:
-
-   ```powershell
-   dotnet run --project src\IFit.Cli -- scan
-   ```
-
-   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
-6. Close the game, open PowerShell in this folder (`mods\cyberpunk`) and run:
-
-   ```powershell
-   .\deploy.ps1
-   ```
-
-   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
-   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64\Cyberpunk2077.exe>"`.
-   - It says that the bridge is running? Press **End** to stop it, and run it again.
-   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Install [Microsoft's Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe), if you do not have it. The installer checks.
+5. Download `CyberRun-<version>.zip` from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases?q=cyberpunk) and extract the whole zip.
+6. Close the game, turn the treadmill on, close the iFit app, and double-click `Install.cmd`. It finds the game, installs the mod, the
+   [bridge](../../bridge/README.md) and the course builder, and looks for your treadmill. It does not move the belt.
+   - Windows warns about it, because it is not signed? Choose "More info" and "Run anyway".
+   - It does not find the game? Paste the path of the game's folder when it asks.
+   - No treadmill, or to try the mod first? Type S to skip that, and see "Simulated treadmill" below.
 7. Load your game. A message says that CyberRun is loaded. If not, see [Troubleshooting](#troubleshooting).
-8. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
-   pastes it. If you have set up the bridge before, for another mod, it is there already.
+8. If you skipped the treadmill, run `Install.cmd` again later, or press **F7** for the mod's menu and set the address under Bridge, "Treadmill address".
 
 Made for Cyberpunk 2077 2.51, with or without Phantom Liberty. Finish the first act before you go far: until then the game keeps you in
 Watson.
 
-After you update this project, or move its folder, run `deploy.ps1` again.
+To update, run the new version's `Install.cmd`. Your settings, activities and own courses stay. To remove the mod, run `Uninstall.cmd`.
+To change the mod or use the newest source, see [Build it yourself](#build-it-yourself).
 
 ## Play
 
@@ -95,11 +82,11 @@ sets how fast that is by changing V's top speed, the same way the game does. So:
 
 The mod starts the bridge with your game and when you press Home, and the bridge quits when the game closes, even after a
 crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
-its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+its settings, such as the treadmill's address and speed smoothing. They are saved in `config.local.toml`, and
 the bridge restarts to apply them when you leave that menu.
 
-To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
-`deploy.ps1` again.
+To start it yourself instead, turn off "Start automatically" and run `treadmill-bridge.exe` in
+`%LOCALAPPDATA%\Treadmill Bridge`, or `bridge\start.ps1` if you built the mod yourself.
 
 ## Courses and autopilot
 
@@ -143,7 +130,7 @@ If the game takes no keys, as may happen while a Windows setting is open above i
 
 The game need not run for this.
 
-1. Open the folder `Documents\CyberRun` and double-click **Course builder**, which `deploy.ps1` put there. A black window opens, and then a
+1. Open the folder `Documents\CyberRun` and double-click **Course builder**, which the installer put there. A black window opens, and then a
    map in your browser, after a few seconds. If the browser stays closed, open the address that the black window shows.
 2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
 3. **Click** the map to set the start. It goes to the nearest pavement; hold **Alt** to place it exactly there.
@@ -162,7 +149,7 @@ The game need not run for this.
 **To change or delete a course:**
 
 1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
-2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+2. Or choose one of the courses that come with the mod. It opens as a copy. The installer writes the originals again, so those cannot be
    changed.
 3. Change it, and press **Save**.
 4. In the game, start it again rather than resuming it, if you had not finished it.
@@ -217,7 +204,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in `Documents\CyberRun\CyberRunConfig.ini`. Close the game
   before editing it.
-- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
+- The bridge's own settings are in `config.local.toml`, which the Bridge menu changes. It is in `%LOCALAPPDATA%\Treadmill Bridge`, or in
+  this project's `bridge` folder if you built the mod yourself.
 - The mod means to leave nothing in your saved games. Stop following before you save, to be sure.
 
 ## Troubleshooting
@@ -284,6 +272,35 @@ Scripts in Cyber Engine Tweaks can reach the game but not the bridge, and a RED4
 The course builder is a program of its own that uses the mod's code for the map and the way. `src/CourseBuilder` reads and draws the city; the rest, with the
 page, is in [`mods/shared/course-builder`](../shared/course-builder), which the other mods use too. To try it without your own files:
 `build\course-builder.exe --folder <any folder>`.
+
+## Build it yourself
+
+Instead of downloading a release. First install what the game needs, as in [Setup](#setup).
+
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" under [Play](#play).
+3. Close the game, open PowerShell in this folder (`mods\cyberpunk`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64\Cyberpunk2077.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
+   pastes it. If you have set up the bridge before, for another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Tests
 

@@ -14,40 +14,27 @@ marker or the road. Sessions are saved as FIT and TCX files. It is the Skyrim ve
 
 ## Setup
 
-1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
-   "Desktop development with C++", which builds the mod.
-2. Install [SKSE](https://skse.silverlock.org/), the version for your Skyrim. From now on, start the game with `skse64_loader.exe`.
-3. Install [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), the file for your version. Without
+1. Install [SKSE](https://skse.silverlock.org/), the version for your Skyrim. From now on, start the game with `skse64_loader.exe`.
+2. Install [Address Library for SKSE Plugins](https://www.nexusmods.com/skyrimspecialedition/mods/32444), the file for your version. Without
    it the game stops with an error when it starts.
-4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
-   `bridge` folder and run:
-
-   ```powershell
-   dotnet run --project src\IFit.Cli -- scan
-   ```
-
-   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
-5. Close the game, open PowerShell in this folder (`mods\skyrim`) and run:
-
-   ```powershell
-   .\deploy.ps1
-   ```
-
-   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
-   - The game is elsewhere? Add `-SkyrimDir "<the folder with SkyrimSE.exe>"`.
-   - It says that the bridge is running? Press **End** to stop it, and run it again.
-   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+3. Install [Microsoft's Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe), if you do not have it. The installer checks.
+4. Download `SkyRun-<version>.zip` from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases?q=skyrim) and extract the whole zip.
+5. Close the game, turn the treadmill on, close the iFit app, and double-click `Install.cmd`. It finds the game, installs the mod, the
+   [bridge](../../bridge/README.md) and the course builder, and looks for your treadmill. It does not move the belt.
+   - Windows warns about it, because it is not signed? Choose "More info" and "Run anyway".
+   - It does not find the game? Paste the path of the game's folder when it asks.
+   - No treadmill, or to try the mod first? Type S to skip that, and see "Simulated treadmill" below.
 6. Start the game with `skse64_loader.exe` and load your game. A message says that SkyRun is loaded. If not, see
    [Troubleshooting](#troubleshooting).
-7. Press **F7** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
-   another mod, it is there already.
+7. If you skipped the treadmill, run `Install.cmd` again later, or press **F7** for the mod's menu and set the address under Bridge, "Treadmill address".
 
 Made for Skyrim 1.7.104 with SKSE 2.3. Not for Skyrim VR, nor the 2011 edition.
 
 Not compatible with True Directional Movement, which also takes over the camera. Mods that change how fast you walk or
 run are fine: measure the speeds again.
 
-After you update this project, or move its folder, run `deploy.ps1` again.
+To update, run the new version's `Install.cmd`. Your settings, activities and own courses stay. To remove the mod, run `Uninstall.cmd`.
+To change the mod or use the newest source, see [Build it yourself](#build-it-yourself).
 
 ## Play
 
@@ -92,11 +79,11 @@ weapon or sneaking slows you down.
 
 The mod starts the bridge with the game and when you press Home, and the bridge quits when the game closes, even after a
 crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
-its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+its settings, such as the treadmill's address and speed smoothing. They are saved in `config.local.toml`, and
 the bridge restarts to apply them when you leave that menu.
 
-To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
-`deploy.ps1` again.
+To start it yourself instead, turn off "Start automatically" and run `treadmill-bridge.exe` in
+`%LOCALAPPDATA%\Treadmill Bridge`, or `bridge\start.ps1` if you built the mod yourself.
 
 ## Courses and autopilot
 
@@ -136,7 +123,7 @@ are in [GTBikeV](https://github.com/gtbikev/courses)'s format, with positions as
 
 The game need not run for this.
 
-1. Open the folder `Documents\My Games\Skyrim Special Edition\SkyRun` and double-click **Course builder**, which `deploy.ps1` put there. A
+1. Open the folder `Documents\My Games\Skyrim Special Edition\SkyRun` and double-click **Course builder**, which the installer put there. A
    black window opens, and then a map in your browser, after a few seconds. If the browser stays closed, open the address that the black
    window shows.
 2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
@@ -157,7 +144,7 @@ The game need not run for this.
 **To change or delete a course:**
 
 1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
-2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+2. Or choose one of the courses that come with the mod. It opens as a copy. The installer writes the originals again, so those cannot be
    changed.
 3. Change it, and press **Save**.
 4. In the game, start it again rather than resuming it, if you had not finished it.
@@ -208,7 +195,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in
   `Documents\My Games\Skyrim Special Edition\SkyRun\SkyRunConfig.ini`. Close the game before editing it.
-- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
+- The bridge's own settings are in `config.local.toml`, which the Bridge menu changes. It is in `%LOCALAPPDATA%\Treadmill Bridge`, or in
+  this project's `bridge` folder if you built the mod yourself.
 - The mod stores nothing in your saved games. A weather you have forced is the exception: give it back before you save.
 
 ## Troubleshooting
@@ -259,6 +247,35 @@ The course builder uses the same code, and draws the land from the heights in th
 plugins from the game's `Plugins.txt`. The rest of it is in [`mods/shared/course-builder`](../shared/course-builder), and works in metres. To try it without your
 own files: `build\course-builder.exe --folder <any folder>`.
 
+## Build it yourself
+
+Instead of downloading a release. First install what the game needs, as in [Setup](#setup).
+
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" under [Play](#play).
+3. Close the game, open PowerShell in this folder (`mods\skyrim`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-SkyrimDir "<the folder with SkyrimSE.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Press **F7** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
+
 ## Tests
 
 ```powershell
@@ -271,5 +288,5 @@ and stops the real bridge, set `GTRUN_TEST_BRIDGE` to the path of `treadmill-bri
 ## Libraries
 
 [CommonLibSSE-NG](https://github.com/alandtse/CommonLibSSE-NG), which finds the way into the game, is under the GPL 3 or later,
-with exceptions for modding. If you give `SkyRun.dll` to others, the GPL applies to it: offer them the source too. Building it for
-yourself asks nothing of you. The course builder does not contain it. The others are Dear ImGui, nlohmann/json, cpp-httplib (only in the course builder), zlib, spdlog, rapidcsv, Xbyak and DirectXTK.
+with exceptions for modding. So the GPL applies to the `SkyRun.dll` in the releases, whose source is this repository at the release's tag, and to any that you
+give to others. Building it for yourself asks nothing of you. The course builder does not contain it. The others are Dear ImGui, nlohmann/json, cpp-httplib (only in the course builder), zlib, spdlog, rapidcsv, Xbyak and DirectXTK.

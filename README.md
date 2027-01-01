@@ -26,7 +26,8 @@ The design and the status are in [PLAN.md](PLAN.md).
 ## Begin
 
 1. Choose your game's mod in the table above and open its README.
-2. Follow **Setup** there. It also builds the [bridge](bridge/README.md) and asks for your treadmill's address, so there is nothing to do for the bridge first.
+2. Follow **Setup** there: download a zip from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases) and run its `Install.cmd`. That
+   also installs the [bridge](bridge/README.md) and finds your treadmill. You do not need this source code or any developer tools.
 3. Follow **Play** to walk, and **Walk a course** to follow one.
 4. Follow **Make your own courses** to click one together on a map, in your browser. Every mod has a course builder.
 

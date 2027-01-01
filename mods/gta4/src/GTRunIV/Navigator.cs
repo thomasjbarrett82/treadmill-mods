@@ -152,7 +152,7 @@ public sealed class Navigator
             if (wander == null)
             {
                 StopWandering();
-                screen.Notice("No destinations found. Run deploy.ps1 to install the courses.");
+                screen.Notice("No destinations found. Install the mod again to get the courses.");
             }
             else screen.Notice("Next stop: " + wander.Name);
         }

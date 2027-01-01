@@ -150,7 +150,7 @@ namespace WitcherRun
     {
         auto how = launch();
         std::error_code error;
-        if (!std::filesystem::is_regular_file(how.program, error)) { Say("Bridge not found: run deploy.ps1"); return; }
+        if (!std::filesystem::is_regular_file(how.program, error)) { Say("Bridge not found: install the mod again"); return; }
         Say("Starting the bridge");
         std::filesystem::create_directories(how.output.parent_path(), error);
         Forget();

@@ -15,7 +15,7 @@ public sealed class Frontier(string folder) : Game
     public override string Courses => Path.Combine(folder, "Courses");
     public override string SettingsFile => Path.Combine(folder, "RedDeadRun2Config.ini");
 
-    /// The map that comes with the mod. deploy.ps1 puts it there.
+    /// The map that comes with the mod. The installer puts it there.
     public const string ShippedRoads = "roads.default.txt";
 
     string Saved => Path.Combine(folder, RoadBook.FileName);
@@ -24,7 +24,7 @@ public sealed class Frontier(string folder) : Game
     string Roads => File.Exists(Saved) ? Saved : Default;
 
     public override string? Missing => File.Exists(Roads) ? null : $"""
-        There is no map. Run the mod's deploy.ps1 again, which installs one. Or save it in the game:
+        There is no map. Install the mod again, which brings one. Or save it in the game:
 
           1. Start Red Dead Redemption 2 and load your game.
           2. In the mod's menu, choose Options, Advanced, "Save the map for the course builder".

@@ -1,0 +1,2 @@
+# Windows' command interpreter can misread a script without CRLF.
+*.cmd text eol=crlf

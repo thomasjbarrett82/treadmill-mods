@@ -13,34 +13,21 @@ map waypoint. Sessions are saved as FIT and TCX files. It is the Red Dead versio
 
 ## Setup
 
-1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
-2. Install [Script Hook RDR2](http://www.dev-c.com/rdr2/scripthookrdr2/) by Alexander Blade: put `ScriptHookRDR2.dll` and `dinput8.dll` in
+1. Install [Script Hook RDR2](http://www.dev-c.com/rdr2/scripthookrdr2/) by Alexander Blade: put `ScriptHookRDR2.dll` and `dinput8.dll` in
    the game's folder, the one with `RDR2.exe`. It must support your version of the game, or the game stops with "Unknown game version".
-3. Install [ScriptHookRDR2DotNet-V2](https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases) 2.2.0: put `ScriptHookRDRDotNet.asi`,
+2. Install [ScriptHookRDR2DotNet-V2](https://github.com/Halen84/ScriptHookRDR2DotNet-V2/releases) 2.2.0: put `ScriptHookRDRDotNet.asi`,
    `ScriptHookRDRDotNet.ini` and `ScriptHookRDRNetAPI.dll` in the same folder.
-4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
-   `bridge` folder and run:
+3. Download `RedDeadRun2-<version>.zip` from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases?q=rdr2) and extract the whole zip.
+4. Close the game, turn the treadmill on, close the iFit app, and double-click `Install.cmd`. It finds the game, installs the mod, the
+   [bridge](../../bridge/README.md) and the course builder, and looks for your treadmill. It does not move the belt.
+   - Windows warns about it, because it is not signed? Choose "More info" and "Run anyway".
+   - It does not find the game? Paste the path of the game's folder when it asks.
+   - No treadmill, or to try the mod first? Type S to skip that, and see "Simulated treadmill" below.
+5. Load your game. A message says that Red Dead Run 2 is loaded. If not, see [Troubleshooting](#troubleshooting).
+6. If you skipped the treadmill, run `Install.cmd` again later, or press **F9** for the mod's menu and set the address under Bridge, "Treadmill address".
 
-   ```powershell
-   dotnet run --project src\IFit.Cli -- scan
-   ```
-
-   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
-5. Close the game, open PowerShell in this folder (`mods\rdr2`) and run:
-
-   ```powershell
-   .\deploy.ps1
-   ```
-
-   It builds the bridge, the mod and the course builder, and installs them.
-   - The game is elsewhere? Add `-RdrDir "<the folder with RDR2.exe>"`.
-   - It says that the bridge is running? Press **End** to stop it, and run it again.
-   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
-6. Load your game. A message says that Red Dead Run 2 is loaded. If not, see [Troubleshooting](#troubleshooting).
-7. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
-   another mod, it is there already.
-
-After you update this project, or move its folder, run `deploy.ps1` again.
+To update, run the new version's `Install.cmd`. Your settings, activities and own courses stay. To remove the mod, run `Uninstall.cmd`.
+To change the mod or use the newest source, see [Build it yourself](#build-it-yourself).
 
 ## Play
 
@@ -78,11 +65,11 @@ The speed, pace and distance on screen are always the treadmill's.
 
 The mod starts the bridge with the game and when you press Home, and the bridge quits when the game closes, even after a
 crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
-its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+its settings, such as the treadmill's address and speed smoothing. They are saved in `config.local.toml`, and
 the bridge restarts to apply them when you leave that menu.
 
-To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
-`deploy.ps1` again.
+To start it yourself instead, turn off "Start automatically" and run `treadmill-bridge.exe` in
+`%LOCALAPPDATA%\Treadmill Bridge`, or `bridge\start.ps1` if you built the mod yourself.
 
 ## Courses and autopilot
 
@@ -123,7 +110,7 @@ The autopilot does not watch for wagons, trains or animals. To add courses, use 
 
 The game need not run.
 
-1. Open the folder `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2` and double-click **Course builder**, which `deploy.ps1` put
+1. Open the folder `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2` and double-click **Course builder**, which the installer put
    there. A black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
 2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
 3. **Click** the map to set the start. It goes to the nearest road or trail; hold **Alt** to place it exactly there.
@@ -141,7 +128,7 @@ The game need not run.
 **To change or delete a course:**
 
 1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
-2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+2. Or choose one of the courses that come with the mod. It opens as a copy. The installer writes the originals again, so those cannot be
    changed.
 3. Change it, and press **Save**.
 4. In the game, start it again rather than resuming it, if you had not finished it.
@@ -193,7 +180,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in `Documents\Rockstar Games\Red Dead Redemption 2\RedDeadRun2\RedDeadRun2Config.ini`.
   Close the game before editing it.
-- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
+- The bridge's own settings are in `config.local.toml`, which the Bridge menu changes. It is in `%LOCALAPPDATA%\Treadmill Bridge`, or in
+  this project's `bridge` folder if you built the mod yourself.
 
 ## Troubleshooting
 
@@ -240,6 +228,34 @@ The positions of places, courses and sights are those of buildings, from the lis
 For the course builder, the mod goes through the map in squares and saves the points it finds (`Core/RoadSurvey.cs`, `Core/RoadBook.cs`), and the builder works out
 the links in the same way. The map that comes with the mod is [`map/roads.txt`](map/README.md), which `deploy.ps1` installs as `roads.default.txt`;
 one saved in the game is `roads.txt`, and goes first. The rest of the builder is in `src/CourseBuilder` and [`mods/shared/course-builder`](../shared/course-builder).
+
+## Build it yourself
+
+Instead of downloading a release. First install what the game needs, as in [Setup](#setup).
+
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
+2. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" under [Play](#play).
+3. Close the game, open PowerShell in this folder (`mods\rdr2`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them.
+   - The game is elsewhere? Add `-RdrDir "<the folder with RDR2.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Tests
 

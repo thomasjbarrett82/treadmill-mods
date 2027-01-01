@@ -7,3 +7,6 @@ obj/
 *.user
 TestResults/
 publish/
+
+# Made by release/release.ps1
+dist/

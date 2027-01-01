@@ -92,6 +92,13 @@ mods/rdr2/       Red Dead Run 2: src, tests, courses, deploy.ps1
    - The game writes a position as three numbers of 8 bytes, but the hook's Vector3 has 4 for each. Use `GameVector` wherever the game fills one in.
    - Positions of places and courses are those of buildings, from a public list. The mod goes on to the nearest road.
 
+11. **Written 2027-01-01:** releases for people without the source (`release/`): a zip per mod with `Install.cmd`, on GitHub and Nexus Mods, all starting at 1.0.0.
+   Decided on the way:
+   - Each mod has its own version and tag, and they share one installed bridge, which is never replaced by an older one.
+   - The bridge and the C# course builders carry .NET with them, so the zips are large but need no runtime. The C++ ones need Microsoft's Visual C++ runtime.
+   - Built on the user's PC, not by GitHub: the C# mods compile against script hooks that come with the installed games.
+   - The bridge can look for treadmills (`--scan`), so the `ifit` tool, which can set the belt's speed, is not shipped.
+
 **Linux:** Windows first. Bluetooth is behind `IBleConnection`, so a BlueZ version can be added. Before claiming support,
 someone with a Linux PC must read a treadmill for five minutes, and each game's mod loader must be checked under Proton.
 
@@ -427,8 +434,8 @@ priority ordering (Core design section 1).
   never sent from software.
 - **Secrets:** the treadmill's activation code lives only in a git-ignored local config, never committed.
 - **Keep this file current:** update the phase checklists and the roadmap table as milestones finish.
-- **Status (2026-12-26):** Phases 1 to 3 written and tested outside the game. Phases 2 and 3 still need their in-game
-  checks, and incline control has never been tried on the real treadmill.
+- **Status (2027-01-01):** all six mods have been tested in their games, and incline control has been validated with a real
+  treadmill. It stays off until the player turns it on.
 - **Prototype (2027-01-01):** `prototypes/real-places` follows real streets in Google's 3D tiles, in the browser. It works with the
   simulated bridge, but the user wants a 2 m camera, for which those tiles are too coarse. Next, not started: a city generated from
   open data. The plan is in `prototypes/real-places/CITY_PLAN.md`.

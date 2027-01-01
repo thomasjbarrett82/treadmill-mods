@@ -13,6 +13,7 @@ const string Usage = """
     treadmill-bridge [--sim] [--log] [--config FILE] [--port N] [--activities FOLDER]
                      [--game PID] [--output FILE]
     treadmill-bridge --find-code [--config FILE]
+    treadmill-bridge --scan
 
       --sim          pretend speeds, without a treadmill
       --log          record speed and mode changes in the logs folder
@@ -20,6 +21,7 @@ const string Usage = """
       --port N       instead of the one in the config
       --activities FOLDER  where to save walks, instead of Documents\Treadmill Activities
       --find-code    find the treadmill's activation code, save it in the config, allow incline control there, and quit
+      --scan         show the address, code and name of each iFit treadmill near, and quit
 
     For a game that starts the bridge by itself:
       --game PID     stop when this process ends
@@ -42,6 +44,7 @@ for (int i = 0; i < args.Length; i++)
         case "--port" when i + 1 < args.Length && int.TryParse(args[i + 1], out int n) && n is >= 1 and <= 65535: port = n; i++; break;
         case "--game" when i + 1 < args.Length && int.TryParse(args[i + 1], out int id): gameId = id; i++; break;
         case "--output" when i + 1 < args.Length: output = args[++i]; break;
+        case "--scan": return await Scan.RunAsync(() => IFitScanner.FindAllAsync(), Console.Out, Console.Error);
         case "-h" or "--help": Console.WriteLine(Usage); return 0;
         default: Console.Error.WriteLine($"Unknown option: {args[i]}\n\n{Usage}"); return 2;
     }
@@ -66,7 +69,7 @@ try
     config = path == null ? new Config() : Config.Load(path);
     if (port is { } other) config = config with { Port = other };
     if (findCode) return await FindCodeAsync();
-    if (!sim && config.Address == "") throw new ConfigException("no treadmill address in config.local.toml (`ifit scan` shows it)");
+    if (!sim && config.Address == "") throw new ConfigException("no treadmill address in config.local.toml (`treadmill-bridge --scan` shows it)");
     Log.Secret = config.Incline.ActivationCode;
     Log.ListenToLibrary();
     tracker = new SpeedTracker(config.EmaS, config.StaleS);
@@ -143,7 +146,7 @@ string? Asked(int key, EventWaitHandle stop) =>
 
 async Task<int> FindCodeAsync()
 {
-    if (path == null || config.Address == "") throw new ConfigException("set the treadmill's address first (`ifit scan` shows it)");
+    if (path == null || config.Address == "") throw new ConfigException("set the treadmill's address first (`treadmill-bridge --scan` shows it)");
     using var stop = new EventWaitHandle(false, EventResetMode.ManualReset, StopEvent(), out bool alone);
     if (!alone) throw new ConfigException("another bridge is running; stop it first");
     using var cancel = new CancellationTokenSource();

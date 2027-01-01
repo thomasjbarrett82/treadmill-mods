@@ -12,37 +12,24 @@ map waypoint. Sessions are saved as FIT and TCX files.
 
 ## Setup
 
-1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
-2. Install these in the game's folder, the one with `GTA5_Enhanced.exe`, as their pages say:
+1. Install these in the game's folder, the one with `GTA5_Enhanced.exe`, as their pages say:
    - [ScriptHookV](https://www.dev-c.com/gtav/scripthookv/)
    - [ScriptHookVDotNet Enhanced](https://github.com/Chiheb-Bacha/ScriptHookVDotNetEnhanced/releases)
-3. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
-4. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
-   `bridge` folder and run:
-
-   ```powershell
-   dotnet run --project src\IFit.Cli -- scan
-   ```
-
-   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
-5. Close the game, open PowerShell in this folder (`mods\gta5`) and run:
-
-   ```powershell
-   .\deploy.ps1
-   ```
-
-   It builds the bridge, the mod and the course builder, and installs them.
-   - The game is elsewhere? Add `-GtaDir "<the folder with GTA5_Enhanced.exe>"`.
-   - It says that the bridge is running? Press **End** to stop it, and run it again.
-   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
-6. Start Story Mode. A message says that GTRunV is loaded. If not, see [Troubleshooting](#troubleshooting).
-7. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
-   another mod, it is there already.
+2. Turn BattlEye off: in the Rockstar launcher's settings, or with the Steam launch option `-nobattleye`.
+3. Download `GTRunV-<version>.zip` from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases?q=gta5) and extract the whole zip.
+4. Close the game, turn the treadmill on, close the iFit app, and double-click `Install.cmd`. It finds the game, installs the mod, the
+   [bridge](../../bridge/README.md) and the course builder, and looks for your treadmill. It does not move the belt.
+   - Windows warns about it, because it is not signed? Choose "More info" and "Run anyway".
+   - It does not find the game? Paste the path of the game's folder when it asks.
+   - No treadmill, or to try the mod first? Type S to skip that, and see "Simulated treadmill" below.
+5. Start Story Mode. A message says that GTRunV is loaded. If not, see [Troubleshooting](#troubleshooting).
+6. If you skipped the treadmill, run `Install.cmd` again later, or press **F9** for the mod's menu and set the address under Bridge, "Treadmill address".
 
 Tested together: GTA V Enhanced 1.0.1158.16, ScriptHookV 3889.0/1158.13, SHVDN Enhanced 1.1.0.6. A game update
 can break them, so hold back updates.
 
-After you update this project, or move its folder, run `deploy.ps1` again.
+To update, run the new version's `Install.cmd`. Your settings, activities and own courses stay. To remove the mod, run `Uninstall.cmd`.
+To change the mod or use the newest source, see [Build it yourself](#build-it-yourself).
 
 ## Play
 
@@ -74,11 +61,11 @@ animations look slow at true speed. The speed, pace and distance on screen are a
 
 The mod starts the bridge with the game and when you press Home, and the bridge quits when the game closes, even after a
 crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
-its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+its settings, such as the treadmill's address and speed smoothing. They are saved in `config.local.toml`, and
 the bridge restarts to apply them when you leave that menu.
 
-To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
-`deploy.ps1` again.
+To start it yourself instead, turn off "Start automatically" and run `treadmill-bridge.exe` in
+`%LOCALAPPDATA%\Treadmill Bridge`, or `bridge\start.ps1` if you built the mod yourself.
 
 ## Courses and autopilot
 
@@ -119,7 +106,7 @@ To add more, use the course builder below, or put the files in `Documents\Rockst
 
 The game need not run.
 
-1. Open the folder `Documents\Rockstar Games\GTAV Enhanced\GTRunV` and double-click **Course builder**, which `deploy.ps1` put there. A
+1. Open the folder `Documents\Rockstar Games\GTAV Enhanced\GTRunV` and double-click **Course builder**, which the installer put there. A
    black window opens, and then a map in your browser. If the browser stays closed, open the address that the black window shows.
 2. Zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
 3. **Click** the map to set the start. It goes to the nearest road; hold **Alt** to place it exactly there.
@@ -137,7 +124,7 @@ The game need not run.
 **To change or delete a course:**
 
 1. Press **Open…** and choose one of your courses, or press **Delete** beside it, which moves it to the Recycle Bin.
-2. Or choose one of the courses that come with the mod. It opens as a copy. `deploy.ps1` writes the originals again, so those cannot be
+2. Or choose one of the courses that come with the mod. It opens as a copy. The installer writes the originals again, so those cannot be
    changed.
 3. Change it, and press **Save**.
 4. In the game, start it again rather than resuming it, if you had not finished it.
@@ -195,7 +182,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in `Documents\Rockstar Games\GTAV Enhanced\ModSettings\GTRunVConfig.ini`. Press Insert
   in the game to reload after editing it, before using the menu, which saves over the file.
-- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
+- The bridge's own settings are in `config.local.toml`, which the Bridge menu changes. It is in `%LOCALAPPDATA%\Treadmill Bridge`, or in
+  this project's `bridge` folder if you built the mod yourself.
 
 ## Troubleshooting
 
@@ -221,6 +209,34 @@ The mod has been walked with, and has saved the map for the course builder. Stil
 The map that comes with the mod is [`map/roads.txt`](map/README.md), which `deploy.ps1` installs as `roads.default.txt` in
 `Documents\Rockstar Games\GTAV Enhanced\GTRunV`. One saved in the game is `roads.txt` there, and goes first. The rest of the builder is in `src/CourseBuilder`
 and [`mods/shared/course-builder`](../shared/course-builder).
+
+## Build it yourself
+
+Instead of downloading a release. First install what the game needs, as in [Setup](#setup).
+
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later.
+2. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" under [Play](#play).
+3. Close the game, open PowerShell in this folder (`mods\gta5`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them.
+   - The game is elsewhere? Add `-GtaDir "<the folder with GTA5_Enhanced.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Press **F9** for the mod's menu, choose Bridge, "Treadmill address", and type the address. If you have set up the bridge before, for
+   another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Tests
 

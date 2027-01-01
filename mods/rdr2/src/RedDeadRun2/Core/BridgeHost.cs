@@ -148,7 +148,7 @@ public sealed class BridgeHost : IDisposable
         var how = launch();
         if (!File.Exists(how.Program))
         {
-            status = "Bridge not found: run deploy.ps1";
+            status = "Bridge not found: install the mod again";
             return;
         }
         status = "Starting the bridge";

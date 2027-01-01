@@ -246,7 +246,7 @@ namespace CyberRun
             if (saved > 0 && saved < count) AddCourse(course, saved, std::format("Resume at {}/{}", saved + 1, count));
             AddCourse(course, 0, saved > 0 ? "Start again" : std::format("{} waypoints", count));
         }
-        if (courses.items.size() == 1) courses.items.emplace_back("No courses found", "Run deploy.ps1 to install them.");
+        if (courses.items.size() == 1) courses.items.emplace_back("No courses found", "Install the mod again to get them.");
     }
 
     void ModMenu::AddCourse(const Course& course, int index, std::string note)

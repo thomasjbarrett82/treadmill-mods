@@ -275,7 +275,7 @@ public sealed partial class ModMenu
             if (saved > 0 && saved < count) courses.Items.Add(CourseItem(course, saved, $"Resume at {saved + 1}/{count}"));
             courses.Items.Add(CourseItem(course, 0, saved > 0 ? "Start again" : $"{count} waypoints"));
         }
-        if (courses.Items.Count == 1) courses.Items.Add(new MenuItem("No courses found", "Run deploy.ps1 to install them."));
+        if (courses.Items.Count == 1) courses.Items.Add(new MenuItem("No courses found", "Install the mod again to get them."));
     }
 
     MenuItem CourseItem(Course course, int index, string note) =>

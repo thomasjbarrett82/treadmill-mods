@@ -1,0 +1,50 @@
+[size=5][b]CyberRun[/b][/size]
+Walk or run on an iFit treadmill to move your character in [b]Cyberpunk 2077 2.51[/b].
+
+A small program, the treadmill bridge, reads the treadmill over Bluetooth, and the mod moves your character at the matching pace: a walk up to 4.0 mph, a jog from 4.1 and a sprint from 8. Steer with the camera, or let the autopilot follow a course, your map marker or the pavement.
+
+[list]
+[*]Comes with courses around Night City, and a course builder to click together your own on a map in your browser
+[*]Saves your sessions as FIT and TCX files
+[*]Can tilt the treadmill with the hills in the game, if you turn that on
+[*]Has a simulated treadmill, to try it without one
+[/list]
+
+[size=4][b]Requirements[/b][/size]
+[list]
+[*]An iFit treadmill with Bluetooth, and Bluetooth in your PC
+[*]Windows 10 version 2004 or later
+[*][url=https://github.com/wopss/RED4ext/releases]RED4ext 1.32 or later[/url]
+[*][url=https://github.com/maximegmd/CyberEngineTweaks/releases]Cyber Engine Tweaks 1.40 or later[/url]
+[*][url=https://aka.ms/vc14/vc_redist.x64.exe]Microsoft's Visual C++ runtime[/url]
+[/list]
+
+[size=4][b]Install[/b][/size]
+[b]Download it manually. Vortex and Mod Organizer cannot install this mod[/b], because it also installs the treadmill bridge and your courses outside the game's folder.
+[list=1]
+[*]Install the requirements above, and close the game.
+[*]Turn the treadmill on and close the iFit app.
+[*]Extract the whole zip and double-click Install.cmd. It finds the game and your treadmill.
+[/list]
+If Cyber Engine Tweaks asks for a key for its own window, do not choose Home, End, Delete or F7. Works with or without Phantom Liberty.
+
+Windows may warn about Install.cmd, because it is not signed. It is a readable script, as is files\install.ps1, which it runs. To update, run the new version's Install.cmd. To remove the mod, run Uninstall.cmd.
+
+[size=4][b]Play[/b][/size]
+Press [b]Home[/b] to follow the treadmill, and start the belt from its console. [b]Delete[/b] turns the autopilot on and off, [b]F7[/b] opens the menu, and [b]End[/b] stops the bridge.
+The full guide, with troubleshooting, is [url=https://github.com/thomasjbarrett82/treadmill-mods/blob/main/mods/cyberpunk/README.md]on GitHub[/url].
+
+[size=4][b]Safety[/b][/size]
+[list]
+[*]Use the treadmill's own controls, and wear the safety key.
+[*]The mod never starts, stops or changes the speed of the belt. [b]Stopping the mod or the game does not stop the belt.[/b]
+[*]Incline control moves the treadmill. It is off until you turn it on. Start with a low limit.
+[/list]
+
+[size=4][b]Credits and permissions[/b][/size]
+[list]
+[*][url=https://github.com/wopss/RED4ext.SDK]RED4ext.SDK[/url], MIT
+[*]Treadmill connection: a port of [url=https://github.com/ianchi/ifit]ianchi/ifit[/url], MIT
+[*]Other libraries: see files\licences in the download
+[/list]
+The mod is open source under the MIT licence, except for what is listed under Credits. The source is [url=https://github.com/thomasjbarrett82/treadmill-mods]on GitHub[/url]. This project has nothing to do with iFit or the makers of the game.

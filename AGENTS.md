@@ -47,6 +47,11 @@ mods\witcher3\build\course-builder.exe --folder <temp>  # its course builder, wi
 
 # Build the bridge and a mod, and install the mod into the game (which must be closed)
 mods\<game>\deploy.ps1
+
+# Releases: a zip per mod in dist, for people without the source
+release\release.ps1 <game> -Trial                       # of the files as they are now, to try
+release\test-install.ps1 -Mod <game>                    # tests the installer with that zip, on made-up folders
+release\release.ps1 <game> -Publish                     # tags the pushed commit and makes a draft on GitHub: only when the user asks
 ```
 
 There is no separate linter; the C# projects under `bridge` and `mods/*/src` treat warnings as errors.
@@ -67,6 +72,15 @@ the map tests, if the game is not in Steam's usual folder.
 
 `IFit.Core` is a C# port of ianchi/ifit; `golden.json` in its tests is recorded output of the original that the port must
 reproduce. `bridge/IFIT.md` lists the deliberate differences.
+
+**Releases** (`release/`). Each mod has its own version and tag (`gta4-v1.0.0`). `release.ps1` builds in a git worktree at a neutral path, so that no local file or
+path gets in, and runs on the user's PC, as the C# mods compile against the installed script hooks. `install.ps1` is the same for every mod and runs on players' PCs in Windows
+PowerShell 5.1; `mods/<game>/mod.psd1` says what is different.
+
+- Keep `mod.psd1`, the files that `release.ps1` stages, and `deploy.ps1` in step. To release, raise the version in `mod.psd1` and in the `.csproj` or `CMakeLists.txt`
+  (also `Plugin.cpp` for Cyberpunk), and in `bridge/Directory.Build.props` if the bridge changed: the installer never replaces a newer bridge.
+- All released mods share one bridge in `%LOCALAPPDATA%\Treadmill Bridge`, so **a newer bridge must keep accepting the messages of older mods**.
+- `SkyRun.dll` is released under the GPL, and the Witcher mod may not be sold. Do not ship the `ifit` tool: it can set the belt's speed.
 
 **Protocol** (`protocol/README.md`). `protocol/samples/*.jsonl` is read by the tests of the bridge and of every mod, so a
 protocol change means updating the README, the samples, the bridge and every mod.

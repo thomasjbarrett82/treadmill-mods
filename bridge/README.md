@@ -4,14 +4,15 @@ Reads the treadmill over Bluetooth and passes its speed on to the game mods. It 
 
 ## Setup
 
-For a game, follow the Setup of its [mod](../README.md) instead: its `deploy.ps1` builds the bridge too. To use the bridge by itself, you need Windows 10 version
+For a game, follow the Setup of its [mod](../README.md) instead: its installer brings the bridge too, and puts it in
+`%LOCALAPPDATA%\Treadmill Bridge`, where all mods share it. To use the bridge by itself, you need Windows 10 version
 2004 or later, Bluetooth, and the .NET 10 SDK or later.
 
 1. Turn the treadmill on and close the iFit app.
 2. Open PowerShell in this folder and find the treadmill's address:
 
    ```powershell
-   dotnet run --project src\IFit.Cli -- scan
+   .\start.ps1 --scan
    ```
 3. If there is no `config.local.toml` yet, make one: `Copy-Item config.example.toml config.local.toml`
 4. Open it in a text editor and set `address`.
@@ -43,6 +44,8 @@ dotnet publish src\Treadmill.Bridge -r win-x64 --self-contained -p:PublishSingle
 ```powershell
 .\start.ps1 --find-code     # tries the known codes, saves the one that works, and allows incline control
 ```
+
+Validated with a real treadmill. Try yours with a low `max_pct` first, as others may behave differently.
 
 Keep the code secret. Incline control also has to be turned on in the mod. The bridge can set the incline and nothing
 else.

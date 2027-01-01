@@ -1,7 +1,7 @@
 # Copy to config.local.toml (git-ignored) and edit. Every setting except address is optional.
 # The bridge only reads from the treadmill unless you enable [incline].
 
-address = "AA:BB:CC:DD:EE:FF"  # from `ifit scan`
+address = "AA:BB:CC:DD:EE:FF"  # from `treadmill-bridge --scan`
 
 ema_s = 1.0           # speed smoothing, in seconds
 stale_s = 2.0         # stop the character after this long without a good reading

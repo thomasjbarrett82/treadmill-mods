@@ -14,36 +14,23 @@ road. Sessions are saved as FIT and TCX files. It is the Witcher version of [GTR
 
 ## Setup
 
-1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
-   "Desktop development with C++", which builds the mod.
-2. Install [TW3SE](https://www.nexusmods.com/witcher3/mods/13837) 1.4.5 or later, a script extender, as its page says. Its own menu is on
+1. Install [TW3SE](https://www.nexusmods.com/witcher3/mods/13837) 1.4.5 or later, a script extender, as its page says. Its own menu is on
    F2.
-3. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
-   `bridge` folder and run:
-
-   ```powershell
-   dotnet run --project src\IFit.Cli -- scan
-   ```
-
-   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" below.
-4. Close the game, open PowerShell in this folder (`mods\witcher3`) and run:
-
-   ```powershell
-   .\deploy.ps1
-   ```
-
-   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
-   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64_dx12\witcher3.exe>"`.
-   - It says that the bridge is running? Press **End** to stop it, and run it again.
-   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+2. Install [Microsoft's Visual C++ runtime](https://aka.ms/vc14/vc_redist.x64.exe), if you do not have it. The installer checks.
+3. Download `WitcherRun-<version>.zip` from the [releases](https://github.com/thomasjbarrett82/treadmill-mods/releases?q=witcher3) and extract the whole zip.
+4. Close the game, turn the treadmill on, close the iFit app, and double-click `Install.cmd`. It finds the game, installs the mod, the
+   [bridge](../../bridge/README.md) and the course builder, and looks for your treadmill. It does not move the belt.
+   - Windows warns about it, because it is not signed? Choose "More info" and "Run anyway".
+   - It does not find the game? Paste the path of the game's folder when it asks.
+   - No treadmill, or to try the mod first? Type S to skip that, and see "Simulated treadmill" below.
 5. Start the DirectX 12 version and load your game. A message says that WitcherRun is loaded. If not, see
    [Troubleshooting](#troubleshooting).
-6. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
-   pastes it. If you have set up the bridge before, for another mod, it is there already.
+6. If you skipped the treadmill, run `Install.cmd` again later, or press **F7** for the mod's menu and set the address under Bridge, "Treadmill address".
 
 Made for version 5.02 with DirectX 12 (`bin\x64_dx12`). The DirectX 11 version does not work.
 
-After you update this project, or move its folder, run `deploy.ps1` again.
+To update, run the new version's `Install.cmd`. Your settings, activities and own courses stay. To remove the mod, run `Uninstall.cmd`.
+To change the mod or use the newest source, see [Build it yourself](#build-it-yourself).
 
 ## Play
 
@@ -90,11 +77,11 @@ may be a little off, while it learns how fast the animations are. A very slow be
 
 The mod starts the bridge with your game and when you press Home, and the bridge quits when the game closes, even after a
 crash. If one is already running, the mod uses that. **Bridge** in the menu shows its state, starts and stops it, and has all
-its settings, such as the treadmill's address and speed smoothing. They are saved in `bridge\config.local.toml`, and
+its settings, such as the treadmill's address and speed smoothing. They are saved in `config.local.toml`, and
 the bridge restarts to apply them when you leave that menu.
 
-To start it yourself instead, turn off "Start automatically" and use `bridge\start.ps1`. If you move this folder, run
-`deploy.ps1` again.
+To start it yourself instead, turn off "Start automatically" and run `treadmill-bridge.exe` in
+`%LOCALAPPDATA%\Treadmill Bridge`, or `bridge\start.ps1` if you built the mod yourself.
 
 ## Courses and autopilot
 
@@ -136,7 +123,7 @@ it looks for a way around, and after about 16 seconds hops a few metres ahead.
 
 The game need not run for this.
 
-1. Open the folder `Documents\WitcherRun` and double-click **Course builder**, which `deploy.ps1` put there. A black window opens, and then
+1. Open the folder `Documents\WitcherRun` and double-click **Course builder**, which the installer put there. A black window opens, and then
    a map in your browser, after up to about 20 seconds. If the browser stays closed, open the address that the black window shows.
 2. Choose a land at the top, and zoom in with the wheel on where you want to walk, or type a place in **Go to**. Drag the map to move it.
 3. **Click** the map to set the start. It goes to the nearest road; hold **Alt** to place it exactly there.
@@ -207,7 +194,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 - The menu has every setting, including the keys. They are kept in `Documents\WitcherRun\WitcherRunConfig.ini`. Close the game
   before editing it.
-- The bridge's own settings are in `bridge\config.local.toml`, which the Bridge menu changes.
+- The bridge's own settings are in `config.local.toml`, which the Bridge menu changes. It is in `%LOCALAPPDATA%\Treadmill Bridge`, or in
+  this project's `bridge` folder if you built the mod yourself.
 - A game saved while you follow the treadmill notes that Geralt could not be hurt and was left alone, and the mod undoes both when that game is
   loaded. **Without the mod they might stay**, so stop following before you save if you mean to remove it.
 
@@ -271,6 +259,35 @@ from the game's files: `Pins.cpp` and `GameText.cpp` have those formats, and
 - The course builder is a program of its own that uses the mod's code for the map and the way. `src/CourseBuilder` reads and draws the game's lands;
   the rest, with the page, is in [`mods/shared/course-builder`](../shared/course-builder), which CyberRun uses too. To try it
   without your own files: `build\course-builder.exe --folder <any folder>`.
+
+## Build it yourself
+
+Instead of downloading a release. First install what the game needs, as in [Setup](#setup).
+
+1. Install the [.NET SDK](https://dotnet.microsoft.com/download) 10 or later, and [Visual Studio](https://visualstudio.microsoft.com/) with
+   "Desktop development with C++", which builds the mod.
+2. Find your treadmill's address, such as `AA:BB:CC:DD:EE:FF`. Turn the treadmill on, close the iFit app, open PowerShell in this project's
+   `bridge` folder and run:
+
+   ```powershell
+   dotnet run --project src\IFit.Cli -- scan
+   ```
+
+   Without a treadmill, or to try the mod first, skip this: see "Simulated treadmill" under [Play](#play).
+3. Close the game, open PowerShell in this folder (`mods\witcher3`) and run:
+
+   ```powershell
+   .\deploy.ps1
+   ```
+
+   It builds the bridge, the mod and the course builder, and installs them. The first time, it downloads and compiles libraries, which takes several minutes.
+   - The game is elsewhere? Add `-GameDir "<the folder that has bin\x64_dx12\witcher3.exe>"`.
+   - It says that the bridge is running? Press **End** to stop it, and run it again.
+   - PowerShell says that running scripts is disabled? Use `powershell -ExecutionPolicy Bypass -File .\deploy.ps1`.
+4. Copy the treadmill's address (Ctrl+C). In the game, press **F7** for the mod's menu, and under Bridge choose "Treadmill address", which
+   pastes it. If you have set up the bridge before, for another mod, it is there already.
+
+After you update this project, or move its folder, run `deploy.ps1` again.
 
 ## Tests
 
