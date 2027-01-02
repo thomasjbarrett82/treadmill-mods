@@ -338,10 +338,11 @@ other hardware, deferred until someone can test it.
 - Most `run` courses are 3.6 to 7.7 km in a straight line between waypoints, so progress is saved and can be resumed.
 
 ### 5. Incline control (`Slope.cs`; in the bridge `InclineFollower.cs`), opt-in
-- The slope is measured from ground height 10 m and 20 m ahead, and smoothed over about 5 s.
+- The slope is measured from ground height 10 m and 20 m ahead, and smoothed over about 2 s.
 - Target = slope × scale (default 1), within the mod's limits (default 0 to 6 %), the bridge's (default 0 to 10 %) and
-  the treadmill's own. Each change is 0.5 to 2 %, at most every 10 s, and only while the belt moves. It works from the
-  incline the treadmill reports, so a lost request is made again.
+  the treadmill's own. Each change is 0.5 to 2 %, at most every 3 s, and only while the belt moves. It works from the
+  incline the treadmill reports, so a lost request is made again, after 10 s. It was 5 s and 10 s
+  until 2027-01-02, when the user found the treadmill 5 to 10 s behind the game.
 - Off by default on both sides. Practice mode shows the changes without sending any.
 - The bridge puts the incline back to `reset_pct` when following stops, incline control is turned off, the bridge quits
   (End or Ctrl+C), or 10 s after the game that asked disconnects. It never touches an incline it did not change. If

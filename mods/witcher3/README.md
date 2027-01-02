@@ -185,7 +185,7 @@ rest becomes a second activity, and the distance on screen starts again from 0. 
 Velen is mostly flat. Skellige and Kaer Morhen are steep.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
-most every 10 seconds, and only while the belt is moving. It goes back to `reset_pct` when you stop following, when
+most every 3 seconds, and only while the belt is moving. It goes back to `reset_pct` when you stop following, when
 you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 **If Bluetooth drops, or you close the bridge's window, the incline stays where it is.** Use the console.

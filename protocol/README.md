@@ -54,7 +54,7 @@ when the player starts following the treadmill until they stop.
 | `discard_activity` | Deletes the recording. The session goes on without one |
 | `end_session` | Saves the recording if it has a minute of movement, and puts the incline back |
 
-With `incline` on, the treadmill follows the slope during a session: 0.5 to 2% at a time, at most every 10 seconds,
+With `incline` on, the treadmill follows the slope during a session: 0.5 to 2% at a time, at most every 3 seconds,
 only while the belt is moving and a `slope_pct` came in the last 2 seconds, and within the limits of the player, the bridge's
 config and the treadmill. If the game disappears, the session ends after 10 seconds.
 

@@ -42,7 +42,7 @@ public class InclineFollowerTests
             if (rig.Sent.Count == count) continue;
             Assert.InRange(rig.Actual, 0, 6);
             Assert.InRange(Math.Abs(rig.Actual - before), 0.5, 2);
-            Assert.True(rig.Now - at > 9.9);
+            Assert.True(rig.Now - at > 2.9);
             (before, at) = (rig.Actual, rig.Now);
             if (i == 4999) Assert.Equal(6, rig.Actual);
         }
@@ -51,6 +51,49 @@ public class InclineFollowerTests
         rig.Run(1, double.NaN);
         Assert.False(double.IsNaN(rig.Follower.GradePct));
         Assert.InRange(rig.Sent.Count, sent, sent + 1);
+    }
+
+    [Fact]
+    public void Follows_a_hill_within_seconds()
+    {
+        var rig = new InclineRig();
+        rig.Run(60, 0);
+        rig.Run(4, 4);
+        Assert.InRange(rig.Actual, 2, 4);
+        rig.Run(8, 4);
+        Assert.Equal(4, rig.Actual);
+        rig.Run(4, 0);
+        Assert.InRange(rig.Actual, 0, 2);
+    }
+
+    [Fact]
+    public void A_slope_between_two_steps_does_not_tilt_to_and_fro()
+    {
+        var rig = new InclineRig();
+        rig.Run(30, 2);
+        int sent = rig.Sent.Count;
+        for (int i = 0; i < 50; i++) rig.Run(6, i % 2 == 0 ? 2.1 : 2.35);
+        Assert.Equal(sent, rig.Sent.Count);
+    }
+
+    [Fact]
+    public void Does_not_repeat_itself_while_the_treadmill_is_on_its_way()
+    {
+        var rig = new InclineRig { Lost = true };
+        rig.Run(30, 2, moving: false); // until the smoothed slope is there
+        rig.Run(9, 2);
+        Assert.Single(rig.Sent);
+    }
+
+    [Fact]
+    public void Asks_again_soon_after_it_was_put_back()
+    {
+        var rig = new InclineRig();
+        rig.Run(30, 2, moving: false);
+        rig.Run(1, 2);
+        rig.Follower.PutBack(); // as when a new session begins
+        rig.Run(4, 2);
+        Assert.Equal(new double?[] { 2, null, 2 }, rig.Sent);
     }
 
     [Theory]

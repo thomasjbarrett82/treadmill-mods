@@ -13,6 +13,9 @@ namespace GTRunIV;
 /// The script the game runs: moves the player on foot at the treadmill's pace.
 public sealed class Runner : Script
 {
+    /// Where the next start of the mod finds what this one was doing: an environment variable lasts as long as the game.
+    const string ResumeVariable = "GTRUNIV_RESUME";
+
     readonly ModSettings settings = ModSettings.Load();
     readonly Screen screen = new();
     readonly BridgeClient bridge;
@@ -53,7 +56,11 @@ public sealed class Runner : Script
         KeyUp += (_, e) => { held.Remove(e.Key); menu.ReleaseKey(e.Key); };
         PerFrameDrawing += OnDraw;
         // ScriptHookDotNet does not tell a script that it ends. By now the game can no longer be called: see Mover.CleanUp.
-        AppDomain.CurrentDomain.DomainUnload += (_, _) => LeaveBridge();
+        AppDomain.CurrentDomain.DomainUnload += (_, _) =>
+        {
+            Environment.SetEnvironmentVariable(ResumeVariable, !active ? null : navigator.Autopilot ? "autopilot" : "follow");
+            LeaveBridge();
+        };
         screen.Notice($"GTRunIV loaded. {settings.ToggleKey}: follow the treadmill. {settings.MenuKey}: menu.");
         if (settings.Problem != null) screen.Notice(settings.Problem);
     }
@@ -99,6 +106,18 @@ public sealed class Runner : Script
         }
     }
 
+    /// ScriptHookDotNet ends the mod and starts it afresh when a saved game is loaded. Carries on following, but not with a
+    /// course or a random walk, as the character is somewhere else now.
+    void Resume()
+    {
+        string? was = Environment.GetEnvironmentVariable(ResumeVariable);
+        Environment.SetEnvironmentVariable(ResumeVariable, null);
+        if (string.IsNullOrEmpty(was)) return;
+        navigator.Autopilot = was == "autopilot";
+        SetActive(true);
+        screen.Notice($"Still following the treadmill. {settings.ToggleKey} stops it.");
+    }
+
     /// Ends the walk but keeps the bridge running, so that reloading the mod does not lose the treadmill. It stops by itself
     /// when the game closes.
     void LeaveBridge()
@@ -116,6 +135,7 @@ public sealed class Runner : Script
         {
             // ScriptHookDotNet then ends the script.
             Log("Stopped by an error", error);
+            active = false; // so that the next start does not resume it
             foreach (Action step in new Action[] { () => mover.Halt(evenIfBusy: true), navigator.Dispose, menu.Hide, LeaveBridge })
                 try { step(); }
                 catch (Exception) { }
@@ -157,6 +177,7 @@ public sealed class Runner : Script
         {
             begun = true;
             Mover.CleanUp();
+            Resume();
         }
 
         Guard(menu.Process);

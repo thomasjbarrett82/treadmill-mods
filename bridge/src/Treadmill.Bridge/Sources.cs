@@ -25,7 +25,7 @@ sealed class TreadmillSource(Func<ITreadmill> make, Action<Sample> onSample, Clo
     const double RequestLifeS = 10, MaxRaisePct = 2;
 
     public double ReconnectDelayS { get; init; } = 5; // Windows needs a gap between Bluetooth connections
-    public double InclineGapS { get; init; } = 10;
+    public double InclineGapS { get; init; } = InclineFollower.MinIntervalSeconds;
     public double ResetGapS { get; init; } = 2;
 
     /// Pct null = reset.

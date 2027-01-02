@@ -174,7 +174,7 @@ rest becomes a second activity, and the distance on screen starts again from 0.
 2. In the game's menu, under Incline. "Practice mode" shows the changes without sending them, and needs only this step.
 
 Stand on the treadmill, wearing the safety key, the first time you try it. The incline changes by 0.5 to 2% at a time, at
-most every 10 seconds, and only while the belt is moving. It goes back to `reset_pct` when you stop following, when
+most every 3 seconds, and only while the belt is moving. It goes back to `reset_pct` when you stop following, when
 you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 
 **If Bluetooth drops, or you close the bridge's window, the incline stays where it is.** Use the console.
@@ -189,6 +189,8 @@ you quit the bridge with End or Ctrl+C, or 10 seconds after the game closes.
 ## Troubleshooting
 
 - **No message when the game loads:** look in `ScriptHookDotNet.log` in the game folder.
+- **After loading a saved game:** the mod starts again and goes on following the treadmill, as a new activity. Choose your course again
+  from the menu. If the menu does not open either, look in `ScriptHookDotNet.log`: after `SCRIPTS TERMINATED!` the script should start again.
 - **The mod stops or its menu closes by itself:** look in `Documents\Rockstar Games\GTA IV\GTRunIV\errors.log`. To start the mod
   again, open ScriptHookDotNet's console and type `reloadscripts`.
 - **The number pad does nothing in the menu:** turn Num Lock on.

@@ -8,16 +8,18 @@ public enum InclineMode { Off, Practice, On }
 /// treadmill back afterwards.
 public sealed class InclineFollower
 {
-    public const double MinStep = 0.5, MaxStep = 2, MinIntervalSeconds = 10, SmoothingSeconds = 5;
+    public const double MinStep = 0.5, MaxStep = 2, MinIntervalSeconds = 3, RepeatSeconds = 10, SmoothingSeconds = 2;
+    /// More than half a step, or a slope between two steps would tilt the treadmill to and fro.
+    const double MinDifference = 0.4;
 
     readonly Func<double?, bool> send;
-    double? askedAt;
+    double? askedAt, asked;
     bool changed; // we asked for an incline and have not put it back
 
     /// send gets a percentage, or null for "put it back", and returns false if it could not be sent.
     public InclineFollower(Func<double?, bool> send) => this.send = send;
 
-    /// The slope in the game, in percent, smoothed over about five seconds.
+    /// The slope in the game, in percent, smoothed over about two seconds.
     public double GradePct { get; private set; }
 
     /// What practice mode would have set.
@@ -36,10 +38,12 @@ public sealed class InclineFollower
 
         // Working from the treadmill's own reading means a lost request is simply made again.
         double target = Math.Max(min, Math.Min(max, GradePct * scale));
+        if (Math.Abs(target - current) < MinDifference) return;
         target = Math.Max(current - MaxStep, Math.Min(current + MaxStep, target));
         target = Math.Max(min, Math.Min(max, Math.Round(target * 2, MidpointRounding.AwayFromZero) / 2));
         if (Math.Abs(target - current) < MinStep) return;
-        askedAt = now;
+        if (target == asked && now - askedAt < RepeatSeconds) return; // it may still be on its way there
+        (askedAt, asked) = (now, target);
         if (mode == InclineMode.Practice) PracticePct = target;
         else if (send(target)) changed = true;
     }
@@ -50,6 +54,7 @@ public sealed class InclineFollower
     /// Asks for the treadmill to be put back if we changed it. Safe to call on every tick.
     public void PutBack()
     {
+        asked = null;
         if (changed && send(null)) changed = false;
     }
 }
