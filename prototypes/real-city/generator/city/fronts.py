@@ -188,7 +188,7 @@ def dress(scene, building, wall, ground, signs, main=True, corners=(0, 0)):
     run("crown", plan.crown, crown / CROWN)
     for u in edges:
         front.place("bracket", min(max(u, 0.16), wall.length - 0.16), plan.crown, 1, crown / CROWN, crown / CROWN)
-    front.quad("back", wall.length, 0, plan.crown, plan.top - 0.05, -0.34)  # the back of the crown, seen from other roofs
+    front.quad("back", wall.length, 0, plan.crown, plan.top - 0.05, -0.35 * crown / CROWN - 0.02)  # the back of the crown, seen from other roofs
     if plan.floors and (style == "brick" or style == "iron" and same.random() < 0.22) and wall.length > 5 and len(plan.floors) >= 3 and main:
         for n, (z0, _) in enumerate(plan.floors):
             rise = z0 - plan.floors[n - 1][0] if n else 4.2
@@ -241,6 +241,15 @@ def _shop(front, building, plan, edges, centres, opening, bay, walk, rng, same, 
             bays[unit[(len(unit) - 1) // 2] if len(unit) != 2 else unit[0]] = "shop_door"
         for i in unit:
             kinds[i] = "inside_" + kind + ("_door" if bays[i] == "shop_door" else "_b" if kind == "clothes" and i % 2 else "")
+    rooms(front, building, plan.shop_top, edges, centres, opening, step, bays, kinds, [unit for unit, _ in units], main, corners)
+    for unit, kind in units if main else []:
+        _sign(front, plan, bays, unit, kind, centres, bay, step, rng, signs)
+
+
+def rooms(front, building, shop_top, edges, centres, opening, step, bays, kinds, units, main=True, corners=(0, 0)):
+    """The windows and doors of the ground floor, and the shops behind them. bays: the part for each bay, kinds: the room behind it, units: which bays are one shop."""
+    bay, width = edges[1] - edges[0], front.width
+    tall = lambda z: (shop_top - z) / GROUND
     # Shops reach as far back as the building does. Side windows near a corner have a screen behind the glass, as the chief front's shop is there.
     depth = 0
     while depth < DEEP + 0.3 and building.outline.contains(shapely.Point(front.point(width / 2, -depth - 0.25))):
@@ -261,17 +270,15 @@ def _shop(front, building, plan, edges, centres, opening, bay, walk, rng, same, 
             front.place(kinds[i], u, step[i], bay / BAY, deep, tall(step[i]))
             open_.append(i)
         else:
-            front.quad("screen", edges[i], edges[i + 1], step[i], plan.shop_top, -1.3 if kind == "shop_door" else -0.3)
-    partition = {unit[0] for unit, _ in units}
+            front.quad("screen", edges[i], edges[i + 1], step[i], shop_top, -1.3 if kind == "shop_door" else -0.3)
+    partition = {unit[0] for unit in units}
     for i in open_:  # side walls where a shop ends
-        z0, z1, back = step[i] - 0.1, plan.shop_top, -DEEP * deep
+        z0, z1, back = step[i] - 0.1, shop_top, -DEEP * deep
         for u, ends, turn in ((edges[i], i - 1 not in open_ or i in partition, 1), (edges[i + 1], i + 1 not in open_ or i + 1 in partition, -1)):
             if ends:
                 near, rear = front.point(u, -0.3), front.point(u, back)
                 a, b = (rear, near) if turn < 0 else (near, rear)
                 front.scene.mesh("shop_wall").quad([(*b, z0), (*a, z0), (*a, z1), (*b, z1)], [(0, 0), (-back, 0), (-back, z1 - z0), (0, z1 - z0)])
-    for unit, kind in units if main else []:
-        _sign(front, plan, bays, unit, kind, centres, bay, step, rng, signs)
 
 
 def _sign(front, plan, bays, shown, kind, centres, bay, step, rng, signs):

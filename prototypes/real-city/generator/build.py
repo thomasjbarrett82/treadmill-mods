@@ -7,11 +7,12 @@ import time
 import numpy as np
 import shapely
 
-from city import area, fetch, fronts, furniture, gltf, layout, materials, mesh, route, terrain
+from city import area, fetch, fronts, furniture, gltf, known, layout, materials, mesh, portrait, route, terrain
 
 HERE = Path(__file__).resolve().parent.parent
 CREDIT = ("Contains data from NYC Open Data (Office of Technology and Innovation, City Planning, Parks, Environmental Protection), changed: "
-          "projected to metres, cleaned and simplified. Façades, shops and most street furniture are invented.")
+          "projected to metres, cleaned and simplified. The fronts between Broome and Spring Street were modelled after photos from Wikimedia Commons, listed here with their "
+          "authors and licences, or from the city's landmark report; the shops are of different years. Other fronts, the insides of shops and most street furniture are invented.")
 CURBSTONE = 0.18
 
 
@@ -25,13 +26,16 @@ def main():
     options.out.mkdir(parents=True, exist_ok=True)
     sources = fetch.fetch(options.cache, options.refresh)
     textures, signs, more = materials.make(options.cache, options.out / "textures")
-    sources |= more
+    names = {sign[0]: place for sign, place in zip(materials.SIGNS, signs)}
+    credited = json.loads((HERE / "generator" / "photos.json").read_text("utf8"))
+    sources |= more | {photo: credited[photo] for photo in known.photos()} | {"report": known.REPORT}
     load = lambda name: layout.load(options.cache, name)
 
     region = area.region()
     street = layout.read_street(load("roads"), region)
     ground = terrain.Terrain(region.bounds, *layout.read_heights(load("heights")))
     buildings = [b for b in layout.read_buildings(load("buildings"), load("lots")) if region.covers(b.outline)]
+    known.correct(buildings)
     for building in buildings:
         building.ground = float(ground.at(shapely.get_coordinates(building.outline.exterior)).min())
     layout.find_walls(buildings, street)
@@ -44,7 +48,10 @@ def main():
     for building in buildings:
         walls = [(w, main, corners) for w, main, corners in dressed.get(building.id, []) if block.intersects(shapely.LineString([w.a, w.b]))]
         for wall, main, corners in walls:
-            fronts.dress(scene, building, wall, ground, signs, main, corners)
+            if real := known.of(building):
+                portrait.dress(scene, building, wall, ground, real, names, main, corners)
+            else:
+                fronts.dress(scene, building, wall, ground, signs, main, corners)
         if walls:
             mesh.core(scene.mesh("core"), building.outline, building.ground + 4, building.ground + building.height - 0.3)
             opened.append(building.outline)

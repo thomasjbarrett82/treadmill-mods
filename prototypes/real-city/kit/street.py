@@ -105,10 +105,10 @@ def pit():
 
 def manhole():
     p = Part("manhole")
-    p.lathe([(0.4, 0), (0.4, 0.012)], "iron", count=36)
+    p.lathe([(0.4, -0.02), (0.4, 0.02)], "iron", count=36)  # clear of a sloping road
     if Detail.full:
         for r in (0.1, 0.2, 0.3):
-            p.lathe([(r + 0.03, 0.012), (r + 0.026, 0.018)], "iron", count=28)
+            p.lathe([(r + 0.03, 0.02), (r + 0.026, 0.026)], "iron", count=28)
     return p
 
 

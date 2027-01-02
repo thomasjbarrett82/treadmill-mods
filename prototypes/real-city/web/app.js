@@ -18,7 +18,7 @@ let failure = "", last = performance.now(), frames = 0, framesSince = last, rate
 // --- The scene. Its axes are glTF's: x is east, y is up and -z is north ---
 const renderer = new THREE.WebGLRenderer({ canvas: $("view"), powerPreference: "high-performance" });
 const scene = new THREE.Scene();
-const camera = new THREE.PerspectiveCamera(62, 1, 0.15, 1500);
+const camera = new THREE.PerspectiveCamera(62, 1, 0.3, 1500);
 camera.rotation.order = "YXZ";
 const drawing = makeDrawing(renderer, scene, camera);
 
@@ -120,9 +120,9 @@ addEventListener("keydown", e => {
 // --- Start ---
 function showCredit({ credit, sources }) {
   $("creditText").textContent = credit;
-  for (const { title, url, version, licence, downloaded } of Object.values(sources)) {
+  for (const { title, url, version, licence, downloaded, taken } of Object.values(sources)) {
     const link = Object.assign(document.createElement("a"), { href: url, textContent: title, target: "_blank", rel: "noopener", style: "color:inherit" });
-    $("sources").append(link, ` (${licence ?? `version of ${version}`}, downloaded ${downloaded}) `);
+    $("sources").append(link, ` (${licence ?? `version of ${version}`}, ${taken ? `taken ${taken}` : `downloaded ${downloaded}`}) `);
   }
 }
 

@@ -6,7 +6,8 @@ import { Haze, SunFrom, makeGlass, makeSky, materials } from "./looks.js";
 const ShadowSize = 75;
 const Cell = 24, Storey = 14; // metres: parts are drawn, hidden and simplified by the cell
 const Near = 22; // within this distance of a cell its parts are shown in full
-const Tinted = new Set(["paint", "frame", "cloth", "board", "door", "stone"]);
+const Tinted = new Set(["paint", "frame", "cloth", "board", "door", "stone", "iron"]);
+const Untinted = { iron: new THREE.Color(0x1c1f20) }; // others are white
 const NoShadow = new Set(["glass", "dark", "ceiling", "marking", "sign_light", "sign_dark", "glass_light", "glass_dark", "screen", "road", "sidewalk", "curb", "shop_wall", "earth"]);
 
 /** Returns what city.json holds, and update(camera) to call before every frame. */
@@ -122,7 +123,7 @@ function placeParts(about, kit, material, probes, scene) {
         places.forEach(([x, y, z, yaw, wide, deep, tall, look], i) => {
           turn.setFromAxisAngle(up, yaw);
           mesh.setMatrixAt(i, matrix.compose(new THREE.Vector3(x, z, -y), turn, new THREE.Vector3(wide, tall, deep)));
-          if (Tinted.has(name)) mesh.setColorAt(i, tints[look]?.[name] ?? white);
+          if (Tinted.has(name)) mesh.setColorAt(i, tints[look]?.[name] ?? Untinted[name] ?? white);
         });
         mesh.castShadow = !NoShadow.has(name) && !part.startsWith("inside_");
         mesh.receiveShadow = true;

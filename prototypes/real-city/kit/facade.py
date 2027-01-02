@@ -211,7 +211,7 @@ def brick_window():
 def shop_column():
     p = Part("shop_column")
     p.box(-0.24, 0.24, 0, 0.5, 0, GROUND, "paint", 0.01)
-    p.box(-0.25, 0.25, -0.2, 0.05, 0, 0.16, "granite", 0.012)
+    p.box(-0.25, 0.25, -0.2, 0.05, -0.01, 0.16, "granite", 0.012)
     p.box(-0.23, 0.23, -0.18, 0.05, 0.16, 0.8, "paint", 0.012)
     p.box(-0.16, 0.16, -0.2, 0, 0.27, 0.69, "paint", 0.02)
     p.moulding([(0.18, 0.8), (0.2, 0.82), (0.2, 0.86), (0.14, 0.89)], -0.24, 0.24, "paint", back=0.05)
@@ -231,9 +231,9 @@ def transom(p, y):
     for x in (-0.33, 0.33):
         p.box(x - 0.022, x + 0.022, y, y + 0.06, 3.24, GROUND - 0.08, "frame")
     p.quad([(-OPEN, y + 0.03, 3.24), (OPEN, y + 0.03, 3.24), (OPEN, y + 0.03, GROUND), (-OPEN, y + 0.03, GROUND)], "glass")
-    p.box(-OPEN, OPEN, y, y + 0.08, GROUND - 0.08, GROUND, "frame", 0.01)
+    p.box(-OPEN, OPEN, y, y + 0.08, GROUND - 0.08, GROUND - 0.006, "frame", 0.01)
     for x in (-1, 1):
-        p.box(x * OPEN - 0.055, x * OPEN + 0.055, y, y + 0.08, 0.1, GROUND, "frame", 0.01)
+        p.box(x * OPEN - 0.055, x * OPEN + 0.055, y, y + 0.08, 0.1, GROUND - 0.006, "frame", 0.01)
 
 
 def shop_window():
@@ -273,7 +273,7 @@ def shop_door():
         p.tube([(side * 0.05, back + 0.01, 0.95), (side * 0.05, back - 0.06, 0.97), (side * 0.05, back - 0.06, 1.38), (side * 0.05, back + 0.01, 1.4)], 0.013, "brass")
     p.box(-half, half, back, back + 0.08, 2.36, 2.44, "frame", 0.01)
     p.quad([(-half, back + 0.03, 2.44), (half, back + 0.03, 2.44), (half, back + 0.03, 3.1), (-half, back + 0.03, 3.1)], "glass")
-    p.quad([(-OPEN, back + 0.1, 3.1), (OPEN, back + 0.1, 3.1), (OPEN, y, 3.1), (-OPEN, y, 3.1)], "ceiling")
+    p.quad([(-OPEN, back + 0.1, 3.11), (OPEN, back + 0.1, 3.11), (OPEN, y, 3.11), (-OPEN, y, 3.11)], "ceiling")  # a little above the edge of the frame
     transom(p, y)
     return p
 
@@ -282,7 +282,7 @@ def entry():
     """The door to the floors above: panelled wood, with a letter slot and bells."""
     p = Part("entry")
     y = 0.3
-    p.box(-OPEN, OPEN, 0.0, 0.7, -0.02, 0.03, "granite")
+    p.box(-OPEN + 0.006, OPEN - 0.006, 0.006, 0.7, -0.02, 0.03, "granite")
     for side in (-1, 1):
         p.box(min(side * OPEN, side * 0.62), max(side * OPEN, side * 0.62), y - 0.12, y + 0.3, 0, GROUND, "paint")
         p.box(min(side * 0.9, side * 0.69), max(side * 0.9, side * 0.69), y - 0.145, y, 0.3, 2.9, "paint", 0.015)
@@ -375,8 +375,78 @@ def fire_escape(name, stair):
     return p
 
 
+# --- Parts for the real fronts, whose walls and mouldings the generator makes itself: see generator/city/portrait.py ---
+
+WIDE, HIGH = 1.2, 2.4  # a sash; the generator scales it to its opening
+
+
+def column_tall():
+    """A column over two storeys, 8 m high, whose foot and capital keep their size."""
+    p, y = Part("column_tall"), -0.03
+    p.box(-0.24, 0.24, 0, 0.25, 0, 8, "paint", 0.01)
+    p.box(-0.24, 0.24, -0.21, 0.05, 0, 0.3, "paint", 0.012)
+    p.lathe([(0.2, 0.3), (0.215, 0.35), (0.2, 0.4), (0.17, 0.43), (0.185, 0.47), (0.165, 0.51)], "paint", y=y, half=True)
+    p.lathe([(0.165, 0.51), (0.165, 3), (0.145, 7.3)], "paint", y=y, half=True)
+    p.lathe([(0.145, 7.3), (0.165, 7.33), (0.14, 7.37), (0.15, 7.5), (0.18, 7.64), (0.22, 7.76)], "paint", y=y, half=True)
+    if Detail.full:
+        for z, out in ((7.38, 0.16), (7.52, 0.18)):  # leaves
+            for i in range(5):
+                a = math.pi * (1 + (i + 0.5) / 5)
+                x, yy = out * math.cos(a), y + out * math.sin(a)
+                p.box(x - 0.03, x + 0.03, yy - 0.03, yy + 0.03, z, z + 0.16, "paint", 0.012)
+    p.box(-0.25, 0.25, -0.25, 0.05, 7.76, 7.88, "paint", 0.012)
+    p.box(-0.23, 0.23, -0.2, 0.05, 7.88, 8, "paint", 0.01)
+    return p
+
+
+def sash(name, across, panes, high=0.5, middle=True):
+    """Windows side by side in one opening. panes: how many across and up each half is divided. high: where the halves meet. The room behind is part of it."""
+    p, y, top = Part(name), 0.17, HIGH
+    half, step, rail = WIDE / 2, WIDE / across, 0.045
+    for i in range(across):
+        x0, x1 = -half + i * step, -half + (i + 1) * step
+        cut = top * high
+        for a, b, back in ((0, cut, 0.045), (cut, top, 0.0)):
+            f = y + (back if middle else 0)
+            p.box(x0, x0 + rail, f, f + 0.06, a, b, "frame", 0.006)
+            p.box(x1 - rail, x1, f, f + 0.06, a, b, "frame", 0.006)
+            p.box(x0, x1, f, f + 0.06, a, a + (0.07 if a == 0 else rail), "frame", 0.006)
+            p.box(x0, x1, f, f + 0.06, b - rail, b, "frame", 0.006)
+            for k in range(1, panes[0]):
+                x = x0 + step * k / panes[0]
+                p.box(x - 0.011, x + 0.011, f + 0.01, f + 0.045, a, b, "frame")
+            for k in range(1, panes[1]):
+                z = a + (b - a) * k / panes[1]
+                p.box(x0, x1, f + 0.01, f + 0.045, z - 0.011, z + 0.011, "frame")
+            p.quad([(x0, f + 0.03, a), (x1, f + 0.03, a), (x1, f + 0.03, b), (x0, f + 0.03, b)], "glass")
+    room(p, half, 0, top, y + 0.13)
+    return p
+
+
+def shade(name, share):
+    """A roller blind behind a sash."""
+    p, half, bottom = Part(name), WIDE / 2 - 0.04, HIGH * (1 - share)
+    p.quad([(-half, 0.285, bottom), (half, 0.285, bottom), (half, 0.285, HIGH), (-half, 0.285, HIGH)], "blind")
+    return p
+
+
+def balusters():
+    """One metre of balustrade, 0.6 m high."""
+    p = Part("balusters")
+    p.box(-0.5, 0.5, -0.19, 0.0, 0, 0.08, "paint", 0.01)
+    p.box(-0.5, 0.5, -0.21, 0.02, 0.5, 0.6, "paint", 0.012)
+    for i in range(5):
+        p.lathe([(0.035, 0.08), (0.055, 0.14), (0.07, 0.22), (0.035, 0.34), (0.03, 0.42), (0.05, 0.5)], "paint", x=-0.4 + i * 0.2, y=-0.095, count=12)
+    return p
+
+
+def real_parts():
+    return [column_tall(), sash("sash_one", 1, (1, 1)), sash("sash_two", 1, (2, 1)), sash("sash_six", 1, (3, 2)), sash("sash_pair", 2, (1, 1)), sash("sash_three", 3, (1, 1)),
+            sash("sash_grid", 2, (4, 2), 0.72), sash("sash_plain", 1, (1, 1), 0.2, False), sash("sash_bronze", 3, (1, 1), 0.68, False), shade("shade_low", 0.7), shade("shade_high", 0.3), balusters()]
+
+
 def parts():
     half_circle = OPEN - 0.1
     return [column(True), column(False), window("window_flat", 0), window("window_low", 0.35), window("window_round", half_circle), blind("blind_low", 0.75), blind("blind_high", 0.3),
             *(corner(name, side) for name in MOULDINGS for side in (-1, 1)), belt(), crown(), bracket(), pier(), spandrel(), strip(), brick_window(), shop_column(), shop_window(), shop_door(), entry(), shutter(), sign_board(), awning(),
-            fire_escape("fire_escape", True), fire_escape("fire_landing", False)]
+            fire_escape("fire_escape", True), fire_escape("fire_landing", False), *real_parts()]

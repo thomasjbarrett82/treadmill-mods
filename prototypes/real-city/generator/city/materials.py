@@ -9,6 +9,8 @@ import zipfile
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageFont
 
+from .known import NAMES
+
 # our name: (ambientCG's name, pixels, metres that the picture covers)
 MATERIALS = {
     "road": ("Road012B", "2K", 5.0),
@@ -27,8 +29,9 @@ FONTS = {
     "round": "ofl/josefinsans/JosefinSans%5Bwght%5D.ttf",
     "fine": "ofl/cormorantgaramond/CormorantGaramond%5Bwght%5D.ttf",
     "script": "ofl/pacifico/Pacifico-Regular.ttf",
+    "sans": "ofl/inter/Inter%5Bopsz%2Cwght%5D.ttf",
 }
-# Invented names, and the kind of shop if the name says so. None is meant to be a real shop.
+# Invented names, and the kind of shop if the name says so. None is meant to be a real shop. The real names follow them, as the kind "real".
 SIGNS = [
     ("HOLLIS & WREN", "serif", ""), ("NORTHLIGHT", "round", "gallery"), ("Marigold", "script", ""), ("TALLOW STREET", "narrow", ""), ("ODDMENT", "round", ""),
     ("FERN & FOLLY", "serif", ""), ("Quillon", "fine", ""), ("BRASS MONDAY", "narrow", ""), ("SALTBOX GOODS", "narrow", "shelves"), ("Ottoline", "script", "clothes"),
@@ -38,7 +41,7 @@ SIGNS = [
     ("TIN SPARROW", "narrow", ""), ("Winterbourne", "fine", "clothes"), ("PILLAR & POST", "serif", "shelves"), ("LOWTIDE", "round", ""), ("Juniper Row", "script", ""),
     ("SECOND STOREY", "narrow", "gallery"), ("MOSS & MERCER", "serif", "clothes"), ("Halcyon Room", "fine", "gallery"), ("OLD THIMBLE", "serif", "clothes"), ("PENNY ORCHARD", "round", ""),
     ("GREY HERON", "narrow", "clothes"), ("Bellwether", "script", ""), ("THE LONG WALL", "fine", "gallery"), ("CINDER & CLAY", "serif", "shelves"), ("FOXGLOVE", "round", ""), ("TWO ANCHORS", "narrow", ""),
-]
+] + [(text, font, "real") for text, font in NAMES]
 SLABS, SLAB = 4, 1.5  # the sidewalk picture shows 4 x 4 slabs of 1.5 m
 
 
@@ -157,7 +160,7 @@ def _signs(cache, width=2048, row=128):
         while True:
             face = ImageFont.truetype(files[font], size)
             if "wght" in FONTS[font]:
-                face.set_variation_by_axes([600])
+                face.set_variation_by_axes([600 if axis["minimum"] >= 100 else axis["default"] for axis in face.get_variation_axes()])
             box = draw.textbbox((0, 0), text, font=face)
             if box[2] - box[0] < width // 2 - 24 and box[3] - box[1] < row - 20:
                 break
@@ -181,6 +184,9 @@ def make(cache, out):
         for kind, image in zip(("color", "normal", "rough"), maps):
             image.save(out / f"{name}_{kind}.jpg", quality=90)
         about[name] = {"metres": metres}
+        if name == "brick":  # the same without its own colour, for walls whose colour is known
+            grey = np.asarray(maps[0].convert("L"), float)
+            Image.fromarray(np.clip(232 * (grey / grey.mean()) ** 0.8, 0, 255).astype(np.uint8)).save(out / "masonry_color.jpg", quality=90)
         sources[asset] = {"title": asset, "url": f"https://ambientcg.com/a/{asset}", "licence": "CC0 1.0",
                           "downloaded": _day(cache / "materials" / f"{asset}_{pixels}.zip")}
     _worn_paint().save(out / "marking.png")

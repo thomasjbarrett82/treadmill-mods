@@ -2,7 +2,8 @@
 
 Written 2027-01-01. It follows on from the prototype in [real-places](../real-places/README.md), which works but uses Google's 3D tiles.
 
-**Status:** milestones 0 and 1 are done. Milestone 2 is built and waits for the user to walk it: `start.ps1`, then "Go to the finished block".
+**Status:** milestones 0 and 1 are done. Milestone 2 was walked on 2027-01-02: it looked and ran well, but the invented fronts were nothing like the real ones.
+It has been rebuilt with the real fronts, and waits for the user to walk it again: `start.ps1`, then "Go to the finished block".
 Do not begin milestone 3 before the user has decided.
 
 ## Goal
@@ -13,8 +14,8 @@ First target: about 500 m of Broadway in SoHo, New York.
 ## Decided by the user
 
 - A 2 m camera. Google's 3D tiles are not good enough for that.
-- Plausible façades are fine: real layout, building sizes and positions, but the shopfronts need not be the real ones.
-- Open data only, as Google forbids extraction.
+- The fronts must resemble the real ones (2027-01-02). This replaces the first decision, that plausible ones would do.
+- Open data and openly licensed photos only, as Google forbids extraction.
 - Our own generator, without a Houdini licence.
 - New York before Paris; SoHo first, as its repeating cast-iron façades suit a kit of parts.
 - Generator and browser preview first, Unreal only if the façades convince.
@@ -32,7 +33,13 @@ First target: about 500 m of Broadway in SoHo, New York.
   Do not reuse that (`sampleGround` in `../real-places/web/app.js`); take heights from open data.
 - Record the source and licence of every dataset and asset in `SOURCES.md`. The generator records versions and download dates, also in the tiles. Assets in this repo must be our own or CC0.
   Downloaded data and generated tiles are git-ignored.
-- Mapillary photos are CC BY-SA, and so are some of Panoramax's (IGN's are under Etalab 2.0). Models made from them may have to be as well, so use them only to look at, if at all.
+- Real fronts are modelled from openly licensed photos (CC0, CC BY, CC BY-SA), first of all from Wikimedia Commons. Take numbers, shapes, colours and names from them, never the pictures themselves.
+  List every photo with its author and licence in `SOURCES.md` and `generator/photos.json`. Most are CC BY-SA, so treat what is modelled from them as CC BY-SA if it is ever published.
+- If Commons has no photo of a building, search the web for one under CC0, CC BY or CC BY-SA (`generator/find_photos.py`; then Flickr and a general search). NC and ND licences are not used.
+  The search is a step of its own and never part of the build. Somebody must look at each photo: that its own page gives the licence, that whoever posted it took it, and that it shows the right building.
+- If there is no photo anywhere, use what the city's landmark report and records say (`report` in `known.py`), and guess the rest. Only what neither shows is invented.
+- What is guessed or invented is marked so in the notes. Never pass off a guess as the real thing.
+- No two surfaces of different looks may lie in one plane, as they flicker. `generator/overlaps.py` finds them in the finished city, and fails if one is larger than 50 square centimetres.
 - The app reads the bridge. If it ever sends anything, only what `protocol/README.md` allows; the safety rules in `AGENTS.md` apply.
 
 ## Shape
@@ -47,7 +54,8 @@ open data --> generator --> tiles (glTF + placements) --> browser preview, later
 |---|---|
 | Fetch | Downloads the data for one bounding box once, and keeps it in a git-ignored cache |
 | Layout | Projects to local metres (x east, y north, z up), cleans footprints, joins them with PLUTO, finds which walls face a street |
-| Façades | Rules from height, age and use to a style, then floors and bays. Seeded by the building's ID, so it always looks the same |
+| Real fronts | A description of each building, made by eye from photos (`known.py`), is built with true openings, mouldings and shopfronts (`portrait.py`) |
+| Invented fronts | For buildings without a description. Rules from height, age and use to a style, then floors and bays. Seeded by the building's ID, so it always looks the same |
 | Kit | Windows, doors, cornices, shopfronts with rooms behind them, fire escapes, lamps, hydrants, trees: modular, each in two levels of detail |
 | Export | Simple walls and ground as meshes; kit parts as placements (part, position, rotation, scale), **not** merged, so that an engine can instance them |
 | Viewer | Walks a route at 2 m at the speed from the bridge |
@@ -80,13 +88,20 @@ Paris, later: [its tree inventory](https://www.data.gouv.fr/datasets/les-arbres-
 simulated bridge. Copy `server.cs`, `web/path.js` and the HUD from `real-places`, without the tiles and ground sampling. three.js replaces Cesium.
 *Done when* street width, building heights and corners look right, and tests cover projection, footprint cleaning and street-facing walls.
 
-**2. One convincing block (built, not yet judged by the user). This decides whether to go on.** One cast-iron style, its kit and the ground-floor shopfronts, on both sides of one
-block, with sidewalk, lamps and trees.
-*Done when* the user has walked it and says it holds up at 2 m. If not, stop or rethink before doing more.
+**2. One convincing block (rebuilt, not yet judged by the user). This decides whether to go on.** The real fronts on both sides of one
+block, with their shopfronts, sidewalk, lamps and trees.
+*Done when* the user has walked it and says it holds up at 2 m and resembles the real street. If not, stop or rethink before doing more.
+
+- All 36 footprints from 477 to 541 Broadway are described, 34 of them from photos. No photo was found of 477-479 and 481 Broadway, south of Broome Street on the west side:
+  they are made from the landmark report, so their windows, columns and cornices are right in number and kind, but their colours and shops are guesses. 481 may have changed since the report of 1973.
+- Guessed: how deep things are, the heights of single storeys, most of the side-street fronts, and the ground floors that no photo shows (among them 496, 510, 518, 525 and 530 to 538).
+  The shops are of different years, 2010 to 2024. The insides of shops are invented.
+- Simplified: 495's copper roof stands upright instead of sloping; carved ornament is only hinted at; 486 is without its turrets.
+- 529 Broadway: the city's data has the height of an older building, so 26.5 m is a guess from its six floors.
 
 **3. The whole stretch.** More styles by age and use, corner buildings, setbacks, odd lots, blank side walls, parked cars if models with a
 suitable licence turn up.
-The rules for fronts already work on any street wall (`area.detailed()` says which get them), but have only been looked at on and around the one block.
+Each needs its photos and a description in `known.py`; Commons has many as far as Prince Street. The invented fronts remain for the rest.
 *Done when* 500 m has no obviously broken building and runs at 60 fps on the user's PC.
 
 **4. Unreal.** Import tiles and placements as instanced meshes, lighting, a 2 m camera, and the bridge's TCP connection read directly. Ask before installing it.
@@ -112,7 +127,7 @@ version, as the installer's request for administrator rights went unanswered). U
 
 - A [free generator](https://forums.unrealengine.com/t/free-city-generator-real-city-districts-in-unreal-engine-5-8-2-houdini-22-epic-city-sample/2838564)
   does this for City Sample, but needs Houdini Indie or commercial, and its licence forbids redistribution. Do not copy from it.
-- The viewer draws the block at about 110 to 120 fps at 2560 x 1440 on this PC, measured in headless Edge without a frame limit.
+- With the real fronts the viewer draws the block at 130 to 145 fps in a 2560 x 1440 window on this PC, standing still, in headless Edge without a frame limit.
 - Epic [rebuilt City Sample with Unreal's own PCG tools](https://www.unrealengine.com/learning/city-sample-gets-a-major-update-with-pcg-and-unreal-mcp-workflows)
   for 5.8, without Houdini. That is from a search summary: the page itself could not be read.
 - The prototype ran only in headless Edge with a simulated treadmill: how smooth it is on the user's screen is unknown.

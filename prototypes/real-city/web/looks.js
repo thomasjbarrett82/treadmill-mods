@@ -106,14 +106,17 @@ export function materials(about, anisotropy) {
     paint: () => relief("paint", 0xffffff, 0.12), stone: () => relief("stone", 0xffffff, 0.5), brick: () => rough("brick"),
     frame: () => plain(0xffffff, 0.5), door: () => plain(0xffffff, 0.42), board: () => plain(0xffffff, 0.45), cloth: () => new THREE.MeshStandardMaterial({ roughness: 0.95, normalMap: maps("paint").normalMap, normalScale: new THREE.Vector2(0.15, 0.15) }),
     dark: () => new THREE.MeshBasicMaterial({ color: 0x14161a }), ceiling: () => new THREE.MeshBasicMaterial({ color: 0x35363a }), blind: () => plain(0xd9d2c0, 0.9),
-    brass: () => plain(0xb08d4a, 0.32, 0.9), iron: () => plain(0x1c1f20, 0.55, 0.3), steel: () => plain(0x8b8f90, 0.45, 0.7), silver: () => plain(0xb9bcbc, 0.4, 0.6),
+    brass: () => plain(0xb08d4a, 0.32, 0.9), iron: () => plain(0xffffff, 0.55, 0.3), steel: () => plain(0x8b8f90, 0.45, 0.7), silver: () => plain(0xb9bcbc, 0.4, 0.6),
     green: () => plain(0x1f4a35, 0.5, 0.2), blue: () => plain(0x1c3f7a, 0.4, 0.2), yellow: () => plain(0xc99a1c, 0.5), bag: () => plain(0x202225, 0.35), earth: () => plain(0x4a3a2b, 1),
     wood: () => plain(0x6b5644, 0.9), tar: () => plain(0x3a3835, 0.95), lantern: () => new THREE.MeshStandardMaterial({ color: 0xf4eeda, roughness: 0.3, emissive: 0x3a362a }),
     light_off: () => plain(0x20110e, 0.3), light_green: () => new THREE.MeshBasicMaterial({ color: 0x3dffb0 }),
     bark: () => rough("bark", 0x9c8f80), leaves: () => leaves(picture("leaves.png", true, anisotropy)),
   };
+  const masonry = () => { const map = picture("masonry_color.jpg", true, anisotropy); map.repeat.setScalar(1 / about.textures.brick.metres); return map; };
+  const real = { brick: c => rough("brick", c, { map: masonry() }), stone: c => relief("stone", c, 0.5), paint: c => relief("paint", c, 0.12), flat: c => plain(c, 0.5) }; // "brick-b0543c": walls of real fronts
   const made = {};
   return name => made[name] ??= make[name] ? make[name]()
+    : /^(brick|stone|paint|flat)-[0-9a-f]{6}$/.test(name) ? real[name.slice(0, 5).replace("-", "")](parseInt(name.slice(-6), 16))
     : name.startsWith("far_") ? front("far.jpg", name.slice(4)) : name.startsWith("farshop_") ? front("far_shop.jpg", name.slice(8))
     : name.startsWith("brick_") ? rough("brick", about.colours.brick[name.slice(6)]) : name.startsWith("inside_") ? baked(name) : plain(0xff00ff, 1);
 }
